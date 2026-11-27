@@ -1,5 +1,11 @@
 # Roadmap
 
+## Customer family signing request
+- [x] Use Parent/Guardian Legal Name on signing forms that allow minors.
+- [x] Require separate first and last names for every added child, retaining multiple children in one signature.
+- [x] Verified real individual/mobile and group signatures: incomplete names blocked, two complete children saved together with legacy combined names; ten tests passed. Test template archived.
+- [ ] Customer account email change: awaiting customer verification; do not bypass email ownership checks.
+
 ## Purchase credit recovery
 - [x] Fix ambiguous credit grants in payment processing, purchase recovery, and automatic recharge.
 - [x] Four purchase-credit tests passed; deployed fixes, replayed the customer's already-credited payment without duplicates, and checked signed-in Verify Purchase. No new paid purchase or automatic charge was made.

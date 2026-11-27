@@ -16,6 +16,8 @@ import { VideoEmbed } from "@/components/VideoEmbed";
 import { DriverVerificationFields } from "@/components/DriverVerificationFields";
 import { emptyDriverDetails, isGolfCartContent, validateDriverDetails } from "@/lib/golf-cart-template";
 import { uploadDriverLicense } from "@/lib/driver-license-upload";
+import { MinorNameFields } from "@/components/MinorNameFields";
+import { emptyMinor, minorFullName, serializeMinors, validateMinorDetails, type MinorDetails } from "@/lib/minor-details";
 
 export default function GroupSigningPage() {
   useNoindex();
@@ -43,7 +45,7 @@ export default function GroupSigningPage() {
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [licenseConsent, setLicenseConsent] = useState(false);
   const isGolfCart = isGolfCartContent(envelope?.template_content);
-  const [minors, setMinors] = useState<{ name: string; age: string }[]>([]);
+  const [minors, setMinors] = useState<MinorDetails[]>([]);
   const [guardianAttested, setGuardianAttested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -59,39 +61,22 @@ export default function GroupSigningPage() {
       return next;
     });
 
-  const addMinor = () => setMinors((m) => [...m, { name: "", age: "" }]);
+  const addMinor = () => setMinors((m) => [...m, emptyMinor()]);
   const removeMinor = (i: number) => {
     setMinors((m) => m.filter((_, idx) => idx !== i));
     setMinorErrors({});
     setGuardianError(null);
   };
-  const updateMinor = (i: number, field: "name" | "age", value: string) => {
+  const updateMinor = (i: number, field: keyof MinorDetails, value: string) => {
     setMinors((m) => m.map((row, idx) => (idx === i ? { ...row, [field]: value } : row)));
     clearMinorError(i);
   };
 
   const validateMinors = () => {
     const errors: Record<number, string> = {};
-    minors.forEach((m, i) => {
-      const name = m.name.trim();
-      const age = m.age.trim();
-      if (!name) {
-        errors[i] = "Enter the child's full name, or remove this row.";
-        return;
-      }
-      if (name.length > 100) {
-        errors[i] = "Name must be 100 characters or less.";
-        return;
-      }
-      if (age) {
-        if (!/^\d{1,2}$/.test(age)) {
-          errors[i] = "Age must be a number (0–17).";
-          return;
-        }
-        if (Number(age) > 17) {
-          errors[i] = "Minors must be under 18. Adults should sign their own waiver.";
-        }
-      }
+    minors.forEach((minor, index) => {
+      const error = validateMinorDetails(minor);
+      if (error) errors[index] = error;
     });
     setMinorErrors(errors);
     return errors;
@@ -202,9 +187,7 @@ export default function GroupSigningPage() {
       toast.error("Please take a photo before signing");
       return;
     }
-    const cleanMinors = minors
-      .map((m) => ({ name: m.name.trim(), age: m.age.trim() }))
-      .filter((m) => m.name.length > 0);
+    const cleanMinors = serializeMinors(minors);
 
     const errors = validateMinors();
     if (Object.keys(errors).length > 0) {
@@ -422,8 +405,8 @@ export default function GroupSigningPage() {
                 {templateContent.replace(
                   /\{\{minor_names\}\}/g,
                   minors
-                    .filter((m) => m.name.trim())
-                    .map((m) => (m.age.trim() ? `${m.name.trim()} (age ${m.age.trim()})` : m.name.trim()))
+                    .filter((m) => minorFullName(m))
+                    .map((m) => (m.age.trim() ? `${minorFullName(m)} (age ${m.age.trim()})` : minorFullName(m)))
                     .join(", ")
                 )}
                 <div
@@ -467,10 +450,10 @@ export default function GroupSigningPage() {
           <div {...({ inert: scrolledToEnd && (!requireVideo || videoWatched) ? undefined : "" } as any)} aria-disabled={!(scrolledToEnd && (!requireVideo || videoWatched))} className={`space-y-6 transition-opacity ${scrolledToEnd && (!requireVideo || videoWatched) ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Full Legal Name *</Label>
-                    <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" />
+                    <Label htmlFor="signer-full-name">{envelope?.allow_minors !== false ? "Parent/Guardian Legal Name" : "Full Legal Name"} *</Label>
+                    <Input id="signer-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" />
                   </div>
                   <div className="space-y-2">
                     <Label>Initials *</Label>
@@ -512,36 +495,10 @@ export default function GroupSigningPage() {
                   {minors.length > 0 && (
                     <div className="space-y-2">
                       {minors.map((m, i) => (
-                        <div key={i} className="space-y-1">
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              value={m.name}
-                              onChange={(e) => updateMinor(i, "name", e.target.value)}
-                              placeholder="Child's full name"
-                              maxLength={100}
-                              aria-invalid={!!minorErrors[i]}
-                              aria-describedby={minorErrors[i] ? `minor-error-${i}` : undefined}
-                              className={`flex-1 ${minorErrors[i] ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                            />
-                            <Input
-                              value={m.age}
-                              onChange={(e) => updateMinor(i, "age", e.target.value)}
-                              placeholder="Age"
-                              inputMode="numeric"
-                              maxLength={2}
-                              aria-invalid={!!minorErrors[i]}
-                              className={`w-20 ${minorErrors[i] ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                            />
-                            <Button type="button" variant="ghost" size="sm" onClick={() => removeMinor(i)}>
-                              Remove
-                            </Button>
-                          </div>
-                          {minorErrors[i] && (
-                            <p id={`minor-error-${i}`} className="text-xs text-destructive">
-                              {minorErrors[i]}
-                            </p>
-                          )}
-                        </div>
+                        <MinorNameFields key={i} value={m} index={i}
+                          error={minorErrors[i]}
+                          onChange={(field, value) => updateMinor(i, field, value)}
+                          onRemove={() => removeMinor(i)} />
                       ))}
 
                       <div className="flex items-start gap-3 pt-1">

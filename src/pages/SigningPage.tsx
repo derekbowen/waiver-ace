@@ -17,6 +17,8 @@ import { getRecognizedSigner, rememberSigner } from "@/lib/signer-recognition";
 import { DriverVerificationFields } from "@/components/DriverVerificationFields";
 import { emptyDriverDetails, isGolfCartContent, validateDriverDetails } from "@/lib/golf-cart-template";
 import { uploadDriverLicense } from "@/lib/driver-license-upload";
+import { MinorNameFields } from "@/components/MinorNameFields";
+import { emptyMinor, minorFullName, serializeMinors, validateMinorDetails, type MinorDetails } from "@/lib/minor-details";
 
 function FrontDeskDone({ name, returnTo }: { name: string; returnTo: string }) {
   const navigate = useNavigate();
@@ -71,16 +73,22 @@ export default function SigningPage() {
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [licenseConsent, setLicenseConsent] = useState(false);
   const isGolfCart = isGolfCartContent(templateSource?.content);
-  const [minors, setMinors] = useState<{ name: string; age: string }[]>([]);
+  const [minors, setMinors] = useState<MinorDetails[]>([]);
   const [guardianAttested, setGuardianAttested] = useState(false);
   const [guestEmail, setGuestEmail] = useState("");
   const isKiosk =
     envelope?.signer_email === "kiosk@placeholder.local" ||
     envelope?.payload?.source === "kiosk";
-  const addMinor = () => setMinors((m) => [...m, { name: "", age: "" }]);
-  const removeMinor = (i: number) => setMinors((m) => m.filter((_, idx) => idx !== i));
-  const updateMinor = (i: number, field: "name" | "age", value: string) =>
+  const [minorErrors, setMinorErrors] = useState<Record<number, string>>({});
+  const addMinor = () => setMinors((m) => [...m, emptyMinor()]);
+  const removeMinor = (i: number) => {
+    setMinors((m) => m.filter((_, idx) => idx !== i));
+    setMinorErrors({});
+  };
+  const updateMinor = (i: number, field: keyof MinorDetails, value: string) => {
     setMinors((m) => m.map((row, idx) => (idx === i ? { ...row, [field]: value } : row)));
+    setMinorErrors((errors) => { const next = { ...errors }; delete next[i]; return next; });
+  };
   // Re-render the document as the guest types so it always names the actual signer.
   const templateContent = useMemo(() => {
     if (!templateSource) return "";
@@ -88,7 +96,7 @@ export default function SigningPage() {
       customer_name: fullName.trim(),
       date: templateSource.date,
       rental_date: templateSource.date,
-      minor_names: minors.map((m) => m.name.trim()).filter(Boolean).join(", ") || "None",
+      minor_names: minors.map((m) => minorFullName(m)).filter(Boolean).join(", ") || "None",
     });
   }, [templateSource, fullName, minors]);
   const [submitting, setSubmitting] = useState(false);
@@ -216,15 +224,15 @@ export default function SigningPage() {
       toast.error("Please take a photo before signing");
       return;
     }
-    const cleanMinors = minors
-      .map((m) => ({ name: m.name.trim(), age: m.age.trim() }))
-      .filter((m) => m.name.length > 0);
-    if (minors.some((m) => !m.name.trim())) {
-      toast.error("Please enter a name for each minor, or remove the empty row");
-      return;
-    }
-    if (cleanMinors.some((m) => m.age && (!/^\d{1,2}$/.test(m.age) || Number(m.age) > 17))) {
-      toast.error("Each minor's age must be a number from 0 to 17");
+    const cleanMinors = serializeMinors(minors);
+    const errors: Record<number, string> = {};
+    minors.forEach((minor, index) => {
+      const error = validateMinorDetails(minor);
+      if (error) errors[index] = error;
+    });
+    setMinorErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error("Please enter each child's first and last name and check their age");
       return;
     }
     if (cleanMinors.length > 0 && !guardianAttested) {
@@ -481,10 +489,10 @@ export default function SigningPage() {
           <div {...({ inert: scrolledToEnd && (!requireVideo || videoWatched) ? undefined : "" } as any)} aria-disabled={!(scrolledToEnd && (!requireVideo || videoWatched))} className={`space-y-6 transition-opacity ${scrolledToEnd && (!requireVideo || videoWatched) ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Full Legal Name *</Label>
-                    <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" />
+                    <Label htmlFor="signer-full-name">{envelope?.allow_minors !== false ? "Parent/Guardian Legal Name" : "Full Legal Name"} *</Label>
+                    <Input id="signer-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" />
                   </div>
                   <div className="space-y-2">
                     <Label>Initials *</Label>
@@ -536,25 +544,10 @@ export default function SigningPage() {
                   {minors.length > 0 && (
                     <div className="space-y-2">
                       {minors.map((m, i) => (
-                        <div key={i} className="flex gap-2 items-center">
-                          <Input
-                            value={m.name}
-                            onChange={(e) => updateMinor(i, "name", e.target.value)}
-                            placeholder="Child's full name"
-                            className="flex-1"
-                          />
-                          <Input
-                            value={m.age}
-                            onChange={(e) => updateMinor(i, "age", e.target.value.replace(/\D/g, ""))}
-                            placeholder="Age"
-                            inputMode="numeric"
-                            maxLength={2}
-                            className="w-20"
-                          />
-                          <Button type="button" variant="ghost" size="sm" onClick={() => removeMinor(i)}>
-                            Remove
-                          </Button>
-                        </div>
+                        <MinorNameFields key={i} value={m} index={i}
+                          error={minorErrors[i]}
+                          onChange={(field, value) => updateMinor(i, field, value)}
+                          onRemove={() => removeMinor(i)} />
                       ))}
 
                       <div className="flex items-start gap-3 pt-1">
