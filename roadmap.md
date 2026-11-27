@@ -4,7 +4,7 @@
 - [x] Use Parent/Guardian Legal Name on signing forms that allow minors.
 - [x] Require separate first and last names for every added child, retaining multiple children in one signature.
 - [x] Verified real individual/mobile and group signatures: incomplete names blocked, two complete children saved together with legacy combined names; ten tests passed. Test template archived.
-- [ ] Customer account email change: user confirmed access to the old inbox; initiate verified change to info@insideoutplayclub.com, keeping the existing account and credits. Customer must complete verification; do not bypass email ownership checks.
+- [ ] Customer account email change: verified change request accepted; info@insideoutplayclub.com is pending on the existing storybookyyj@gmail.com account. Blocked only on customer completing emailed confirmation; account and credits remain unchanged.
 
 ## Purchase credit recovery
 - [x] Fix ambiguous credit grants in payment processing, purchase recovery, and automatic recharge.
