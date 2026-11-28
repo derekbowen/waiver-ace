@@ -165,6 +165,32 @@ export type Database = {
           },
         ]
       }
+      completion_email_dispatches: {
+        Row: {
+          created_at: string
+          envelope_id: string
+          message_id: string
+        }
+        Insert: {
+          created_at?: string
+          envelope_id: string
+          message_id: string
+        }
+        Update: {
+          created_at?: string
+          envelope_id?: string
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "completion_email_dispatches_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_scans: {
         Row: {
           analysis_json: Json | null
@@ -1282,6 +1308,66 @@ export type Database = {
           },
         ]
       }
+      waiver_document_versions: {
+        Row: {
+          envelope_id: string
+          evidence_hash: string
+          file_size: number
+          id: string
+          org_id: string
+          page_count: number
+          pdf_hash: string
+          previous_storage_key: string | null
+          reason: string
+          reconstructed_at: string
+          signed_at: string | null
+          storage_key: string
+        }
+        Insert: {
+          envelope_id: string
+          evidence_hash: string
+          file_size: number
+          id?: string
+          org_id: string
+          page_count: number
+          pdf_hash: string
+          previous_storage_key?: string | null
+          reason: string
+          reconstructed_at?: string
+          signed_at?: string | null
+          storage_key: string
+        }
+        Update: {
+          envelope_id?: string
+          evidence_hash?: string
+          file_size?: number
+          id?: string
+          org_id?: string
+          page_count?: number
+          pdf_hash?: string
+          previous_storage_key?: string | null
+          reason?: string
+          reconstructed_at?: string
+          signed_at?: string | null
+          storage_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waiver_document_versions_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waiver_document_versions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallets: {
         Row: {
           auto_recharge_enabled: boolean
@@ -1475,6 +1561,7 @@ export type Database = {
         }
         Returns: number
       }
+      authorize_document_maintenance: { Args: never; Returns: boolean }
       bump_rate_limit: {
         Args: { p_key: string; p_scope: string }
         Returns: number
@@ -1513,9 +1600,26 @@ export type Database = {
         Returns: boolean
       }
       email_queue_dispatch: { Args: never; Returns: undefined }
+      enqueue_completion_email: {
+        Args: { p_envelope_id: string; p_message_id: string; p_payload: Json }
+        Returns: boolean
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      finalize_waiver_document: {
+        Args: {
+          p_envelope_id: string
+          p_evidence_hash: string
+          p_expected_updated_at: string
+          p_file_size: number
+          p_page_count: number
+          p_pdf_hash: string
+          p_reason: string
+          p_storage_key: string
+        }
+        Returns: undefined
       }
       find_waivers_by_email: {
         Args: { p_email: string }

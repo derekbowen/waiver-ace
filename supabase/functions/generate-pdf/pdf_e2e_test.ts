@@ -171,6 +171,10 @@ Deno.test({
     assert(!verifyErr && sessionRes.session, `verifyOtp failed: ${verifyErr?.message}`);
     const accessToken = sessionRes.session!.access_token;
 
+    // Completion creates the canonical file; ordinary downloads never regenerate it.
+    const complete=await fetch(`${SUPABASE_URL}/functions/v1/send-completion-email`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${SERVICE_ROLE_KEY}`},body:JSON.stringify({envelope_id:envelopeId})});
+    assertEquals(complete.status,200);
+    await complete.arrayBuffer();
     // Call generate-pdf as the org admin.
     const pdfRes = await fetch(`${SUPABASE_URL}/functions/v1/generate-pdf`, {
       method: "POST",
@@ -182,8 +186,11 @@ Deno.test({
       body: JSON.stringify({ envelope_id: envelopeId }),
     });
     assertEquals(pdfRes.status, 200, `generate-pdf failed: ${pdfRes.status}`);
-    assertEquals(pdfRes.headers.get("content-type"), "application/pdf");
-    const returnedBytes = new Uint8Array(await pdfRes.arrayBuffer());
+    const download=await pdfRes.json();
+    assertEquals(download.expires_in,60);
+    const fileResponse=await fetch(download.download_url);
+    assertEquals(fileResponse.status,200);
+    const returnedBytes = new Uint8Array(await fileResponse.arrayBuffer());
     assert(returnedBytes.length > 100, "PDF response too small");
     // Basic PDF signature check.
     const header = new TextDecoder().decode(returnedBytes.slice(0, 4));

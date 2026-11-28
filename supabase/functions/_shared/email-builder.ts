@@ -4,6 +4,7 @@
  * DM Sans body, navy primary (#162a4a), clean white layout.
  */
 
+import { deliveryIdentity } from './email-retry.ts';
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -287,6 +288,8 @@ export async function sendEmail(params: {
   from?: string;
   templateName?: string;
   envelopeId?: string;
+  idempotencyKey?: string;
+  durable?: boolean;
 }): Promise<{ success: boolean; id?: string; error?: string; attempts?: number }> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
@@ -300,9 +303,25 @@ export async function sendEmail(params: {
   for (const recipient of recipients) {
     // Stable per-recipient identity so retries are deduped upstream and
     // all log rows for this email correlate on the same message_id.
-    const messageId = crypto.randomUUID();
+    const messageId = params.idempotencyKey ? await deliveryIdentity(params.idempotencyKey,recipient) : crypto.randomUUID();
+    if(params.idempotencyKey) {
+      const client=adminClient();
+      if(!client)throw new Error('Persistent delivery logging unavailable');
+      const {data:sent,error}=await client.from('email_send_log').select('id').eq('message_id',messageId).eq('status','sent').limit(1);
+      if(error)throw error;
+      if(sent?.length)continue;
+    }
     const idempotencyKey = messageId;
     const unsubscribeToken = await getUnsubscribeToken(recipient);
+
+    if(params.durable) {
+      const client=adminClient();
+      if(!client || !params.envelopeId || !params.idempotencyKey || !unsubscribeToken)throw new Error('Durable receipt configuration required');
+      const {error}=await client.rpc('enqueue_completion_email',{p_message_id:messageId,p_envelope_id:params.envelopeId,p_payload:{message_id:messageId,idempotency_key:messageId,to:recipient,from:params.from || 'Rental Waivers <noreply@rentalwaivers.com>',sender_domain:'notify.rentalwaivers.com',subject:params.subject,html:params.html,text:textBody,purpose:'transactional',label:templateName,unsubscribe_token:unsubscribeToken,queued_at:new Date().toISOString(),envelope_id:params.envelopeId}});
+      if(error)throw error;
+      await logDelivery({message_id:messageId,template_name:templateName,recipient_email:recipient,status:'pending',metadata:{envelope_id:params.envelopeId,queued:true}});
+      continue;
+    }
 
     await logDelivery({
       message_id: messageId,

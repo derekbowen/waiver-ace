@@ -64,7 +64,7 @@ const WaiverCompletedEmail = ({
           )}
           <Hr style={hr} />
           <Text style={footer}>
-            This document is stored securely for 2 years. {isHostCopy
+            This document follows the organization’s configured retention commitment. New organizations default to seven years; no automatic legal-document deletion is enabled. {isHostCopy
               ? 'Access it anytime from your dashboard.'
               : 'Contact the host if you need another copy.'}
           </Text>

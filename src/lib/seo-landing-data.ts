@@ -43,7 +43,7 @@ export const seoLandingPages: SeoLandingPage[] = [
     faqItems: [
       { question: "Are digital pool waivers legally binding?", answer: "Yes. Electronic signatures are legally binding under the ESIGN Act and UETA in all 50 US states. Our waivers capture full name, drawn signature, timestamp, and IP address for maximum enforceability." },
       { question: "Can guests sign before they arrive?", answer: "Absolutely. That's the whole point. Send waivers via email when they book, and they sign from their phone before showing up." },
-      { question: "How long are signed waivers stored?", answer: "By default, 7 years. You can configure retention periods up to 99 years in your organization settings." },
+      { question: "How long are signed waivers stored?", answer: "New organizations default to seven years. Existing retention commitments are preserved, and no automatic legal-document deletion is enabled." },
       { question: "Do I need a subscription?", answer: "No. Rental Waivers uses a pay-per-waiver model starting at just 6.25¢ per waiver. No monthly fees." },
     ],
     ctaHeadline: "Protect your pool rental business today",

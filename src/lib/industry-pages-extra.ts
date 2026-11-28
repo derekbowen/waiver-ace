@@ -76,7 +76,7 @@ export const extraIndustryPages: IndustryPage[] = niches.map((n) => ({
     { question: "How are minor / guardian waivers handled?", answer: "When a date of birth indicates a minor, the form automatically requires a guardian section with the guardian's full legal name, relationship, and a separate drawn signature. Both signatures appear on the final PDF." },
     { question: `What does this cost for a ${n.activity} business?`, answer: `Pricing starts at 6.25¢ per signed waiver in volume packs. A venue collecting 8,000 waivers/year typically pays $500 for the 8,000-credit pack (standard waivers, excluding premium feature charges) — roughly half what a Smartwaiver or WaiverForever subscription costs annually, with $0 in off-season months.` },
     { question: "Can guests sign before they arrive?", answer: "Yes. Send the waiver link in your booking confirmation email or text. Guests sign at home, your front desk just scans them in. Drastically faster check-in for parties and corporate groups." },
-    { question: "What happens to old waivers?", answer: "All waivers are retained indefinitely on your account by default. You can export everything to PDF, JSON, or CSV at any time, and bulk-archive on a schedule that matches your insurance carrier's retention requirements." },
+    { question: "What happens to old waivers?", answer: "New organizations default to seven years of retention. Existing organization commitments are preserved. No automatic legal-document deletion is enabled; signed waivers remain available for download and export." },
   ],
   relatedLanding: n.slug.replace("-waiver-software", "-waivers"),
   relatedTemplate: n.slug.replace("-waiver-software", "-waiver-template"),

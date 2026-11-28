@@ -157,14 +157,12 @@ export default function SignedWaivers() {
         body: { envelope_id: w.id },
       });
       if (error) throw error;
-      const blob = data instanceof Blob ? data : new Blob([data as any], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
+      if (!data?.download_url) throw new Error("Signed PDF download unavailable");
       const a = document.createElement("a");
-      a.href = url;
-      const safeName = (w.signer_name || w.signer_email).replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-      a.download = `signed-waiver-${safeName}-${w.id.slice(0, 8)}.pdf`;
+      a.href = data.download_url;
+      a.target = "_blank";
+      a.rel = "noopener";
       a.click();
-      URL.revokeObjectURL(url);
     } catch (err: any) {
       toast.error(err?.message || "Could not download this waiver");
     } finally {

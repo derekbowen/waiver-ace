@@ -159,14 +159,12 @@ export default function EnvelopeDetail() {
       });
       if (error) throw error;
 
-      // data is already an ArrayBuffer or Blob
-      const blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
+      if (!data?.download_url) throw new Error("Signed PDF download unavailable");
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `waiver-${id?.slice(0, 8)}.pdf`;
+      a.href = data.download_url;
+      a.target = "_blank";
+      a.rel = "noopener";
       a.click();
-      URL.revokeObjectURL(url);
     } catch (err: any) {
       toast.error(err.message || "Failed to generate PDF");
     } finally {

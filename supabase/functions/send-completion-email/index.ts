@@ -1,59 +1,13 @@
+import { isTrustedServiceBearer } from '../_shared/service-auth.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
 import { confirmReservationAfterSigning } from "../_shared/guesty.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-// Minimal PDF builder
-function buildPdf(lines: string[]): Uint8Array {
-  const enc = (s: string) => new TextEncoder().encode(s);
-  const pdfEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-
-  const pageLines: string[] = [];
-  pageLines.push("BT");
-  pageLines.push("/F1 10 Tf");
-  let y = 750;
-  for (const line of lines) {
-    if (y < 50) {
-      pageLines.push(`1 0 0 1 50 ${y} Tm`);
-      pageLines.push(`(${pdfEscape("[content continues...]")}) Tj`);
-      break;
-    }
-    pageLines.push(`1 0 0 1 50 ${y} Tm`);
-    pageLines.push(`(${pdfEscape(line)}) Tj`);
-    y -= 14;
-  }
-  pageLines.push("ET");
-  const stream = pageLines.join("\n");
-
-  const objects: string[] = [];
-  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-  objects.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-  objects.push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj`);
-  objects.push(`4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj`);
-  objects.push("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj");
-
-  let body = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  for (const obj of objects) {
-    offsets.push(body.length);
-    body += obj + "\n";
-  }
-  const xrefStart = body.length;
-  body += `xref\n0 ${objects.length + 1}\n`;
-  body += "0000000000 65535 f \n";
-  for (const off of offsets) {
-    body += `${String(off).padStart(10, "0")} 00000 n \n`;
-  }
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
-  body += `startxref\n${xrefStart}\n%%EOF`;
-  return enc(body);
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { ensureWaiverDocument } from '../_shared/waiver-document.ts';
+import { z } from 'npm:zod@3.25.76';
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -72,7 +26,8 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const { envelope_id, signing_token, group_token, group_signer_name, group_signer_email } = await req.json();
+    const input=z.object({envelope_id:z.string().uuid(),signing_token:z.string().uuid().optional(),group_token:z.string().min(1).max(200).optional(),group_signer_name:z.string().max(255).optional(),group_signer_email:z.string().email().optional()}).parse(await req.json());
+    const { envelope_id, signing_token, group_token, group_signer_name, group_signer_email } = input;
 
     if (!envelope_id) {
       return new Response(JSON.stringify({ error: "envelope_id required" }), {
@@ -87,8 +42,7 @@ serve(async (req) => {
     // envelope UUIDs.
     const authHeader = req.headers.get("Authorization") || "";
     const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    const isServiceRole =
-      bearer.length > 0 && bearer === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const isServiceRole = await isTrustedServiceBearer(Deno.env.get("SUPABASE_URL") || "",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",bearer);
 
     const { data: envelope, error: envErr } = await supabase
       .from("envelopes")
@@ -136,99 +90,30 @@ serve(async (req) => {
       .eq("id", (envelope.template_versions as any)?.template_id)
       .single();
 
+    let groupSignature: any = null;
+    if (envelope.is_group_waiver) {
+      const { data: signatures, error } = await supabase.from('group_signatures')
+        .select('id, signer_name, signer_email, signed_at').eq('envelope_id',envelope_id)
+        .order('signed_at',{ascending:false}).limit(100);
+      if(error)throw error;
+      groupSignature=(signatures || []).find(s=>s.signer_name===group_signer_name && s.signer_email===group_signer_email);
+      if(!groupSignature)return new Response(JSON.stringify({error:'Recorded group signature required'}),{status:409,headers:{...corsHeaders,'Content-Type':'application/json'}});
+    }
     const orgName = org?.name || "Rental Waivers";
     const templateName = template?.name || "Waiver Agreement";
-    const signerName = group_signer_name || envelope.signer_name || "Guest";
-    const signerEmail = group_signer_email || envelope.signer_email;
+    const signerName = groupSignature?.signer_name || envelope.signer_name || "Guest";
+    const signerEmail = groupSignature?.signer_email || envelope.signer_email;
     const isGroup = envelope.is_group_waiver;
-    const signedDate = new Date().toLocaleDateString("en-US", {
-      year: "numeric", month: "long", day: "numeric",
-    });
-    const signedDateTime = new Date().toLocaleString("en-US", {
-      year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
-      timeZone: "UTC", timeZoneName: "short",
-    });
-
-    // --- Auto-generate PDF and store it ---
-    let pdfDownloadUrl = "";
-    try {
-      const content = (envelope.template_versions as any)?.content?.body || "";
-      const payload = (envelope.payload as Record<string, any>) || {};
-      let rendered = content;
-      Object.entries(payload).forEach(([key, value]) => {
-        rendered = rendered.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), String(value || ""));
-      });
-      rendered = rendered.replace(/\{\{customer_name\}\}/g, envelope.signer_name || "");
-      rendered = rendered.replace(/\{\{date\}\}/g, envelope.signed_at ? new Date(envelope.signed_at).toLocaleDateString() : "");
-
-      const sigData = (envelope.signature_data as Record<string, any>) || {};
-
-      const lines: string[] = [
-        `Organization: ${orgName}`,
-        `Document: ${templateName}`,
-        `Envelope ID: ${envelope.id}`,
-        "",
-        "---",
-        "",
-      ];
-
-      for (const paragraph of rendered.split("\n")) {
-        if (paragraph.length <= 80) {
-          lines.push(paragraph);
-        } else {
-          const words = paragraph.split(" ");
-          let current = "";
-          for (const word of words) {
-            if ((current + " " + word).length > 80) {
-              lines.push(current);
-              current = word;
-            } else {
-              current = current ? current + " " + word : word;
-            }
-          }
-          if (current) lines.push(current);
-        }
-      }
-
-      lines.push("");
-      lines.push("---");
-      lines.push("");
-      lines.push("SIGNATURE");
-      lines.push(`Full Name: ${sigData.full_name || envelope.signer_name || ""}`);
-      lines.push(`Initials: ${sigData.initials || ""}`);
-      lines.push(`Signed at: ${sigData.signed_at_utc || envelope.signed_at || ""}`);
-      lines.push(`Email: ${envelope.signer_email}`);
-      lines.push(`IP Address: ${envelope.ip_address || "N/A"}`);
-      lines.push(`User Agent: ${(sigData.user_agent || envelope.user_agent || "N/A").slice(0, 80)}`);
-      lines.push(`Electronic Consent: ${sigData.agreed_to_electronic_signing ? "Yes" : "N/A"}`);
-
-      const pdfBytes = buildPdf(lines);
-
-      // Compute SHA-256 hash
-      const hashBuffer = await crypto.subtle.digest("SHA-256", pdfBytes);
-      const pdfHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-      // Store in private bucket
-      const storageKey = `waivers/${envelope.org_id}/${envelope.id}.pdf`;
-      await supabase.storage
-        .from("waiver-pdfs")
-        .upload(storageKey, pdfBytes, { contentType: "application/pdf", upsert: true });
-
-      // Update envelope with pdf info
-      await supabase.from("envelopes").update({
-        pdf_storage_key: storageKey,
-        pdf_hash: pdfHash,
-      }).eq("id", envelope_id);
-
-      // Generate a time-limited signed URL for the email (valid 7 days)
-      const { data: signedUrl } = await supabase.storage
-        .from("waiver-pdfs")
-        .createSignedUrl(storageKey, 7 * 24 * 60 * 60); // 7 days
-
-      pdfDownloadUrl = signedUrl?.signedUrl || "";
-    } catch (pdfErr) {
-      console.error("Non-fatal: PDF generation failed:", pdfErr);
-    }
+    const signedAt=groupSignature?.signed_at || envelope.signed_at;
+    if(!signedAt)throw new Error('Signed timestamp required');
+    const deliveryKey=`waiver-completed:${envelope.id}:${groupSignature?.id || 'individual'}`;
+    const signedDate = new Date(signedAt).toLocaleDateString("en-US", {year:"numeric",month:"long",day:"numeric"});
+    const signedDateTime = new Date(signedAt).toLocaleString("en-US",{timeZone:"UTC",timeZoneName:"short"});
+    // One canonical generator. Fail closed: never report a completed receipt without its signed PDF.
+    const storageKey=await ensureWaiverDocument(supabase,envelope);
+    const {data:link,error:linkError}=await supabase.storage.from('waiver-pdfs').createSignedUrl(storageKey,7*24*60*60);
+    if(linkError || !link)throw linkError || new Error('Signed PDF link unavailable');
+    const pdfDownloadUrl=link.signedUrl;
 
     // --- Guesty write-back: confirm the reservation now that the waiver is signed ---
     try {
@@ -332,7 +217,7 @@ serve(async (req) => {
               { label: 'Document', value: templateName },
               { label: 'Signed by', value: signerName },
               { label: 'Date', value: signedDate },
-              { label: 'Envelope ID', value: `<code style="font-family:monospace;font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${envelope_id.slice(0, 8)}…</code>` },
+              { label: 'Waiver ID', value: `<code style="font-family:monospace;font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${envelope_id.slice(0, 8)}…</code>` },
               ...(envelope.booking_id ? [{ label: 'Booking', value: envelope.booking_id }] : []),
             ],
           },
@@ -350,17 +235,18 @@ serve(async (req) => {
           to: signerEmail,
           subject: customSubject ? fillTokens(customSubject) : `✓ Waiver Signed — Your copy from ${orgName}`,
           html: signerHtml,
+          envelopeId: envelope_id, templateName: "waiver-completed", idempotencyKey: deliveryKey+":signer", durable: true,
         })
       );
     }
 
     // 2. Notification to admin(s)/host — with PDF download link
-    const { data: admins } = await supabase
-      .from("profiles")
-      .select("email")
-      .eq("org_id", envelope.org_id);
-
-    const adminEmails = (admins || []).map((a: any) => a.email).filter(Boolean);
+    const {data:adminRoles,error:rolesError}=await supabase.from('user_roles').select('user_id').eq('org_id',envelope.org_id).eq('role','admin');
+    if(rolesError)throw rolesError;
+    const adminIds=(adminRoles || []).map(r=>r.user_id);
+    const {data:admins,error:adminsError}=adminIds.length ? await supabase.from('profiles').select('email').eq('org_id',envelope.org_id).in('user_id',adminIds) : {data:[],error:null};
+    if(adminsError)throw adminsError;
+    const adminEmails = [...new Set((admins || []).map(a=>a.email).filter(Boolean))];
 
     if (adminEmails.length > 0) {
       const adminHtml = buildEmail({
@@ -400,22 +286,24 @@ serve(async (req) => {
           to: adminEmails,
           subject: `${isGroup ? 'Group waiver signed' : 'Waiver signed'} by ${signerName} — ${templateName}${envelope.booking_id ? ` (Booking ${envelope.booking_id})` : ""}`,
           html: adminHtml,
+          envelopeId: envelope_id, templateName: "waiver-completed", idempotencyKey: deliveryKey+":admin", durable: true,
         })
       );
     }
 
     const results = await Promise.allSettled(emails);
-    const sent = results.filter((r) => r.status === "fulfilled").length;
+    const sent = results.filter((r) => r.status === "fulfilled" && r.value?.success === true).length;
+    if(sent !== results.length)throw new Error("One or more confirmation deliveries failed; retry with the same signature");
 
     return new Response(
-      JSON.stringify({ success: true, emails_sent: sent, pdf_generated: !!pdfDownloadUrl }),
+      JSON.stringify({ success: true, emails_queued: sent, pdf_generated: !!pdfDownloadUrl }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("Error sending completion email:", error);
     return new Response(
       JSON.stringify({ error: (error as Error).message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: error instanceof z.ZodError ? 400 : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

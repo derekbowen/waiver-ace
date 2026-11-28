@@ -1,5 +1,15 @@
 # Roadmap
 
+## Approved reliability repairs
+- [ ] Incident evidence preserved; database history deletion and daily three-day cleanup remain separate pending actions until owner confirms backup availability (owner reaffirmed deferral).
+- [x] Diagnose missing-queue historical failures; managed wake-on-enqueue receipts, bounded retries and persistent identities; two fresh QA receipts accepted once each; no backlog replay.
+- [x] Canonical Unicode multipage PDFs, immutable versions, three identified missing PDFs plus one additional signed group recovered; 268 truncated and five uncertain legacy originals retained with replacements; real account download verified.
+- [x] Evidence-supported atomic ledger-only reconciliation: wallets unchanged at 249 and 242; ledgers match; prices preserved.
+- [x] New organization retention default corrected to seven years; existing commitments unchanged; public retention claims reconciled; no legal-document deletion.
+- [x] 22 focused tests and three canonical PDF tests passed; live concurrent standard/group signing, duplicate receipt identity and organization isolation verified; readiness report delivered without publishing.
+- [ ] Reminder scheduling remains inactive; reactivation needs a safe prospective boundary so historical unsigned waivers are not emailed.
+- [ ] Inbox arrival and production retry fault injection remain unverified; provider acceptance is confirmed, not inbox delivery.
+
 ## Production pricing consistency repair
 - [x] Audit signup, paid packages, waiver deductions, emails, translations, SEO, and iOS purchase restrictions.
 - [x] Centralize verified pricing; enforce exactly-once signup/purchases and completion-only standard deductions.

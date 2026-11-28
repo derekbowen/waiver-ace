@@ -745,8 +745,8 @@ A secure vault for your rental documents — contracts, insurance certificates, 
 
 ### Storage details
 - **100 MB free** storage per organization
-- **90-day retention** for manually uploaded documents
-- **2-year retention** for auto-generated waiver PDFs
+- **Seven years by default** for new organizations; existing retention commitments remain unchanged
+- Documents follow your organization’s configured retention commitment; no automatic legal-document deletion is enabled
 - Supported file types: PDF, DOCX, images, and more
 
 ### Waiver PDFs

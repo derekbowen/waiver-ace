@@ -12,3 +12,7 @@
 - Each additional golf cart driver signs separately through existing signing workflows; staff verifies licenses and authorization, because a signature is not identity verification.
 - Waiver acknowledgments are independent template presets identifying the original waiver by title, revision and reference; no automatic two-document sequencing or linking is implied.
 - Auto-recharge uses the latest deduction as its Stripe idempotency key and is checked during wallet refresh; concurrent workers cannot double-charge one balance-depletion cycle.
+- Signed PDF creation uses one shared Unicode multipage renderer and immutable evidence-addressed storage versions; transactional finalization records reconstruction separately and ordinary downloads only authorize existing files, so concurrent requests cannot overwrite signed evidence.
+- Completion email identities derive from the recorded signature and recipient; provider idempotency plus persistent sent logs prevent repeated requests from redelivering, while failures must not be counted as successful confirmations.
+- Completion receipts are atomically queued once per identity using the managed wake-on-enqueue worker; retry schedules must disarm after drain, so idle operations never require permanent polling.
+- Reliability maintenance is service-only across organizations and otherwise same-organization-admin scoped; explicit waiver IDs are required for reconstruction to prevent accidental bulk replacement.
