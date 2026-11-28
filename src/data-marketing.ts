@@ -1,4 +1,5 @@
 import type { Integration } from '@/components/marketing/types';
+import { CREDIT_PACKAGES as VERIFIED_PACKAGES } from '@/lib/credit-packages';
 
 export const CONTACT_EMAIL = 'hello@rentalwaivers.com';
 
@@ -98,12 +99,10 @@ export const ADDITIONAL_TOOLS = [
 { name: 'Listing Analyzer', body: 'Listing copy review. Not part of the waiver product.' }];
 
 
-export const CREDIT_PACKAGES = [
-{ credits: 200, price: 20, perSignature: '10¢', label: 'Starter' },
-{ credits: 550, price: 50, perSignature: '9¢', label: 'Small portfolio' },
-{ credits: 1250, price: 100, perSignature: '8¢', label: 'Recommended', recommended: true },
-{ credits: 3500, price: 250, perSignature: '7¢', label: 'Growing' },
-{ credits: 8000, price: 500, perSignature: '6¢', label: 'High volume' }];
+export const CREDIT_PACKAGES = VERIFIED_PACKAGES.map((p) => ({
+  credits: p.credits, price: p.price, perSignature: p.perWaiver,
+  label: p.label, recommended: p.popular,
+}));
 
 
 export const INTEGRATIONS: Integration[] = [

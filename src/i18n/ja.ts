@@ -9,5 +9,5 @@ export const ja: TranslationKeys = {
   settings: { title: "設定", subtitle: "組織を管理", orgName: "組織名", retention: "PDF保持期間（年）", createOrg: "組織を作成", saveChanges: "変更を保存" },
   team: { title: "チームメンバー", subtitle: "チームを管理し、新しいメンバーを招待", invite: "メンバーを招待", sendInvite: "招待を送信", pendingInvites: "保留中の招待", currentMembers: "現在のメンバー", you: "あなた" },
   analytics: { title: "分析", subtitle: "免責事項のパフォーマンスと使用状況", exportCsv: "CSVエクスポート", totalEnvelopes: "封筒合計", completionRate: "完了率", monthlyUsage: "月間使用量", waiversOverTime: "免責事項の推移（30日間）", statusBreakdown: "ステータス内訳" },
-  pricing: { title: "プランを選択", subtitle: "使用分だけお支払い — すべてのプランに{rate}/免責事項の超過料金が含まれます", manageSubscription: "サブスクリプション管理", currentPlan: "現在のプラン", getStarted: "始める", switchPlan: "プラン変更", downgrade: "ダウングレード" },
+  pricing: { title: "プリペイドクレジット", subtitle: "署名済みの同意書にのみ課金 — 月額契約は不要です。", manageSubscription: "サブスクリプション管理", currentPlan: "現在のプラン", getStarted: "始める", switchPlan: "プラン変更", downgrade: "ダウングレード" },
 };

@@ -9,5 +9,5 @@ export const ko: TranslationKeys = {
   settings: { title: "설정", subtitle: "조직 관리", orgName: "조직 이름", retention: "PDF 보관 기간(년)", createOrg: "조직 만들기", saveChanges: "변경 사항 저장" },
   team: { title: "팀원", subtitle: "팀을 관리하고 새 멤버를 초대하세요", invite: "멤버 초대", sendInvite: "초대 보내기", pendingInvites: "대기 중인 초대", currentMembers: "현재 멤버", you: "나" },
   analytics: { title: "분석", subtitle: "면책 조항 성과 및 사용 현황", exportCsv: "CSV 내보내기", totalEnvelopes: "총 봉투", completionRate: "완료율", monthlyUsage: "월간 사용량", waiversOverTime: "면책 조항 추이 (30일)", statusBreakdown: "상태 분류" },
-  pricing: { title: "플랜 선택", subtitle: "사용한 만큼 지불 — 모든 플랜에 {rate}/면책 조항 초과 요금 포함", manageSubscription: "구독 관리", currentPlan: "현재 플랜", getStarted: "시작하기", switchPlan: "플랜 변경", downgrade: "다운그레이드" },
+  pricing: { title: "선불 크레딧", subtitle: "서명이 완료된 동의서에만 과금 — 월 구독 필수 아님.", manageSubscription: "구독 관리", currentPlan: "현재 플랜", getStarted: "시작하기", switchPlan: "플랜 변경", downgrade: "다운그레이드" },
 };

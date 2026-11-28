@@ -1,3 +1,4 @@
+import { CREDIT_PACKAGES } from "@/lib/credit-packages";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -5,18 +6,16 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle, Coins, Zap, Shield, Clock } from "lucide-react";
 import { InternalLinks } from "@/components/InternalLinks";
 
-const packages = [
-  { credits: "200", price: "$20", per: "10¢", best: "" },
-  { credits: "550", price: "$50", per: "9¢", best: "" },
-  { credits: "1,250", price: "$100", per: "8¢", best: "Most Popular" },
-  { credits: "8,000", price: "$500", per: "6¢", best: "Best Value" },
-];
+const packages = CREDIT_PACKAGES.map((p) => ({
+  credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: p.perWaiver,
+  best: p.popular ? "Most Popular" : p.id === "pkg_8000" ? "Best Value" : "",
+}));
 
 export default function PricingPublicPage() {
   return (
     <SeoPageLayout
       metaTitle="RentalWaivers Pricing — Pay Per Waiver, No Subscription Required"
-      metaDescription="RentalWaivers charges per waiver signed — not per month. Starting at 6¢ per signature. No monthly fees, no contracts, no off-season charges. See pricing."
+      metaDescription="RentalWaivers charges per waiver signed — not per month. Starting at 6.25¢ per signature. No monthly fees, no contracts, no off-season charges. See pricing."
       canonicalPath="/pricing-info"
     >
       <SeoHero
@@ -27,7 +26,7 @@ export default function PricingPublicPage() {
       />
 
       <section className="container max-w-4xl pb-16">
-        <div className="grid md:grid-cols-4 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {packages.map((pkg) => (
             <Card key={pkg.credits} className={`text-center relative ${pkg.best ? "border-primary shadow-lg" : ""}`}>
               {pkg.best && (
@@ -89,7 +88,7 @@ export default function PricingPublicPage() {
             <div className="space-y-2">
               {[
                 "Unlimited waiver templates",
-                "QR code generation",
+                "QR signing links (printed signs cost 5 credits)",
                 "Email waiver delivery",
                 "Group signing links",
                 "Mobile-optimized signing",
@@ -112,7 +111,7 @@ export default function PricingPublicPage() {
       </SeoSection>
 
       <SeoSection title="How Much Will You Actually Pay?">
-        <p className="text-sm text-muted-foreground mb-6">Real-world cost examples for different rental businesses:</p>
+        <p className="text-sm text-muted-foreground mb-6">Estimated standard-waiver credit usage value for different rental businesses (not standalone checkout offers; prepaid packs are purchased separately):</p>
         <ComparisonTable
           headers={["Business Type", "Annual Waivers", "RentalWaivers Cost", "Smartwaiver Cost", "You Save"]}
           rows={[
@@ -146,7 +145,7 @@ export default function PricingPublicPage() {
       <SeoFaq items={[
         { question: "Do I need a credit card to sign up?", answer: "No. Create your account and receive 100 free credits immediately. No credit card, no commitment. You only pay when you need more credits." },
         { question: "Do credits expire?", answer: "No. Credits never expire. Buy them when you need them and use them at your own pace." },
-        { question: "What counts as a credit?", answer: "One credit is used when a waiver is signed by a customer. Creating templates, sending waivers, viewing your dashboard, and all other features are free." },
+        { question: "What counts as a credit?", answer: "One credit is used when a waiver is signed by a customer. Creating templates, sending waivers, viewing your dashboard, and managing your account are free. Premium features add +1 credit each for branding, photo capture, and safety videos. Printed QR signs cost 5 credits; document uploads cost 2; Contract Scanner costs 10; Listing Analyzer costs 40." },
         { question: "Can I get a refund on unused credits?", answer: "Credits are non-refundable but never expire. We recommend starting with a smaller package and scaling up as needed." },
         { question: "Is there a free trial?", answer: "Better than a trial — every new account gets 100 free credits with full platform access. Use them to test everything before purchasing." },
         { question: "Do you offer enterprise pricing?", answer: "For organizations processing 10,000+ waivers per month, contact us for volume pricing. We can create custom credit packages for high-volume operators." },

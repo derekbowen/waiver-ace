@@ -563,13 +563,13 @@ export const blogArticles: BlogArticle[] = [
 <h3>Digital Waiver Costs</h3>
 <ul>
 <li><strong>Platform subscription:</strong> $0-$50/month = $0-$600/year (many platforms, including Rental Waivers, charge per waiver instead of monthly fees)</li>
-<li><strong>Per-waiver cost:</strong> $0.06-$0.25 × 5,000 = $300-$1,250/year</li>
+<li><strong>Per-waiver cost:</strong> $0.0625-$0.25 × 5,000 = $312.50-$1,250/year</li>
 <li><strong>Staff time for filing:</strong> $0 (automatic)</li>
 <li><strong>Staff time for retrieval:</strong> Average 10 seconds × 20 searches = 3 minutes total ≈ $0</li>
 <li><strong>Storage space:</strong> $0 (cloud-based)</li>
-<li><strong>Total annual cost: $300-$1,850</strong></li>
+<li><strong>Total annual cost: $312.50-$1,850</strong></li>
 </ul>
-<h3>Annual Savings: $1,125-$3,025</h3>
+<h3>Illustrative Annual Savings: $1,125-$3,012.50</h3>
 <p>And this doesn't account for the most valuable savings: reduced check-in time. A rental operation that processes guests 5 minutes faster per group can serve 15-20% more customers during peak hours. At $50-$200 per rental, that additional capacity can translate to $10,000+ in additional annual revenue.</p>`
       },
       {

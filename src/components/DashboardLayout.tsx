@@ -31,6 +31,7 @@ import {
   ScanLine,
   Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isNativeIOS } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -63,6 +64,8 @@ const mobileMoreItems = navItems.slice(4); // Analytics, Team, API Keys, Webhook
 
 export function DashboardLayout({ children }: {children: React.ReactNode;}) {
   const location = useLocation();
+  const visibleNavItems = isNativeIOS() ? navItems.filter((item) => item.href !== "/pricing") : navItems;
+  const visibleMoreItems = isNativeIOS() ? mobileMoreItems.filter((item) => item.href !== "/pricing") : mobileMoreItems;
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
@@ -94,7 +97,7 @@ export function DashboardLayout({ children }: {children: React.ReactNode;}) {
         </div>
 
         <nav className="flex-1 space-y-1 p-4">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + "/");
             return (
               <Link
@@ -171,7 +174,7 @@ export function DashboardLayout({ children }: {children: React.ReactNode;}) {
               </Button>
             </div>
             <nav className="px-2">
-              {mobileMoreItems.map((item) => {
+              {visibleMoreItems.map((item) => {
                 const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + "/");
                 return (
                   <Link

@@ -80,7 +80,7 @@ export default function WaiverSoftwarePage() {
             headers={["Model", "How It Works", "Best For", "Typical Cost"]}
             rows={[
               ["Monthly Subscription", "Fixed fee regardless of usage", "High-volume, year-round operations", "$18–$260+/month"],
-              ["Pay-Per-Waiver", "Pay only when a waiver is signed", "Seasonal, variable-volume, or cost-conscious ops", "6¢–10¢ per waiver"],
+              ["Pay-Per-Waiver", "Pay only when a waiver is signed", "Seasonal, variable-volume, or cost-conscious ops", "6.25¢–10¢ per waiver"],
             ]}
           />
           <p>For rental businesses — especially seasonal operations like kayak, boat, and ski rentals — the pay-per-waiver model often saves 40–70% annually compared to subscriptions. You're not paying $49/month through the winter when your shop is closed.</p>
@@ -126,7 +126,7 @@ export default function WaiverSoftwarePage() {
         <ComparisonTable
           headers={["Software", "Pricing", "Rental Focus", "Best For"]}
           rows={[
-            ["RentalWaivers", "Pay-per-waiver (6¢–10¢)", "✅ Built for rentals", "Seasonal & rental businesses"],
+            ["RentalWaivers", "Pay-per-waiver (6.25¢–10¢)", "✅ Built for rentals", "Seasonal & rental businesses"],
             ["Smartwaiver", "$18–$260+/month", "❌ Generic", "High-volume year-round ops"],
             ["WaiverForever", "$18–$260/month", "❌ Generic", "Activity-focused businesses"],
             ["WaiverFile", "$19+/month", "❌ Generic", "Small businesses"],
@@ -164,7 +164,7 @@ export default function WaiverSoftwarePage() {
       <SeoFaq items={[
         { question: "What is waiver software?", answer: "Waiver software is a digital platform that lets businesses create, distribute, and store liability waivers electronically. Customers sign on any device, and signed waivers are stored securely in the cloud with full audit trails." },
         { question: "Are digital waivers legally binding?", answer: "Yes. Under the E-SIGN Act and UETA, electronic signatures carry the same legal weight as ink signatures in all 50 US states. Quality waiver software captures timestamps, IP addresses, and device info for legal defensibility." },
-        { question: "How much does waiver software cost?", answer: "Costs range from $10–$260+/month for subscription models. RentalWaivers uses a pay-per-waiver model starting at 6¢ per signature — no monthly fees." },
+        { question: "How much does waiver software cost?", answer: "Costs range from $10–$260+/month for subscription models. RentalWaivers uses a pay-per-waiver model starting at 6.25¢ per signature — no monthly fees." },
         { question: "Can customers sign on their phone?", answer: "Yes. Modern waiver software is mobile-first. Customers sign on their phone in under 60 seconds without downloading an app." },
         { question: "How do I send waivers to customers?", answer: "Via email, SMS text link, QR code at your location, embedded on your website, or through a tablet kiosk at check-in." },
         { question: "Can I use my existing waiver language?", answer: "Absolutely. Paste your existing liability waiver text into the template editor, or start with one of our pre-built templates and customize it." },

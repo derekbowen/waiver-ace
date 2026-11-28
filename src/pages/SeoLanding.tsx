@@ -1,3 +1,4 @@
+import { CREDIT_PACKAGES } from "@/lib/credit-packages";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { getLandingPageBySlug } from "@/lib/seo-landing-data";
 import { Button } from "@/components/ui/button";
@@ -140,7 +141,7 @@ export default function SeoLanding() {
             </Button>
           </Link>
         </div>
-        <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6¢</p>
+        <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6.25¢</p>
       </section>
 
       {/* Pain Points */}
@@ -241,12 +242,7 @@ export default function SeoLanding() {
         </h2>
         <p className="text-muted-foreground mb-8">No monthly fees. No subscriptions. Pay per waiver.</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { credits: "200", price: "$20", per: "10¢/ea" },
-            { credits: "550", price: "$50", per: "9¢/ea" },
-            { credits: "1,250", price: "$100", per: "8¢/ea" },
-            { credits: "8,000", price: "$500", per: "6¢/ea" },
-          ].map((pkg) => (
+          {CREDIT_PACKAGES.map((p) => ({ credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: `${p.perWaiver}/ea` })).map((pkg) => (
             <Card key={pkg.credits} className="text-center">
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold text-primary">{pkg.credits}</div>

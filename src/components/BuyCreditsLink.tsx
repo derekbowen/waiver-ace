@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { isNativeIOS } from "@/lib/platform";
 
-export const IOS_CREDITS_MESSAGE = "Credits are managed on the website.";
+export const IOS_CREDITS_MESSAGE = "Contact your account administrator.";
 
 /**
  * "Add credits" link on the web. Inside the native iOS app it renders a neutral

@@ -264,7 +264,7 @@ const TOOLS: Tool[] = [
           booking_id: args.booking_id ?? null,
           status: "sent",
           is_group_waiver: false,
-          credits_charged: cost,
+          credits_charged: 0,
           expires_at: args.expires_in_days
             ? new Date(Date.now() + Number(args.expires_in_days) * 86400000).toISOString()
             : null,
@@ -300,7 +300,7 @@ const TOOLS: Tool[] = [
       return {
         id: envelope.id,
         signing_url: `${APP_ORIGIN}/waiver/${envelope.signing_token}`,
-        credits_charged: cost,
+        credits_charged: 0,
         email_sent: !emailErr,
       };
     },

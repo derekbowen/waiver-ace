@@ -6,7 +6,7 @@ export default defineTool({
   name: "send_waiver",
   title: "Send a waiver",
   description:
-    "Create a waiver from a template and email it to the signer. Deducts credits from the account, the same as sending from the app.",
+    "Create a waiver from a template and email it to the signer. Creation is free; credits are deducted only when the guest completes signing.",
   inputSchema: {
     template_id: z.string().uuid().describe("Template to send (see list_templates)."),
     signer_email: z.string().trim().email().describe("Email address of the person who must sign."),
@@ -71,7 +71,7 @@ export default defineTool({
         booking_id: args.booking_id ?? null,
         status: "sent",
         is_group_waiver: false,
-        credits_charged: cost,
+        credits_charged: 0,
         expires_at: args.expires_in_days
           ? new Date(Date.now() + args.expires_in_days * 86400000).toISOString()
           : null,
@@ -114,7 +114,7 @@ export default defineTool({
     const waiver = {
       id: envelopeId,
       signing_url: `https://www.rentalwaivers.com/waiver/${String(envelopeRow.signing_token)}`,
-      credits_charged: cost,
+      credits_charged: 0,
       email_sent: emailSent,
     };
 

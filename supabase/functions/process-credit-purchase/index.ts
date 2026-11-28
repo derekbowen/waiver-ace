@@ -27,10 +27,7 @@ serve(async (req) => {
       });
     }
 
-    // Verify the signature when the signing secret is configured and matches.
-    // If verification is unavailable (missing/rotated secret), fall back to
-    // re-fetching the session straight from Stripe's API by id — the payload
-    // itself is never trusted, only what Stripe returns to us.
+    // Fail closed: a Stripe API lookup is not webhook authentication.
     let session: Stripe.Checkout.Session | null = null;
     let verified = false;
 
@@ -45,36 +42,18 @@ serve(async (req) => {
         session = event.data.object as Stripe.Checkout.Session;
         verified = true;
       } catch (sigErr) {
-        console.error("Signature verification failed, falling back to Stripe API lookup:", (sigErr as Error).message);
-      }
-    } else {
-      console.error("STRIPE_WEBHOOK_SECRET is not configured — using Stripe API lookup fallback");
-    }
-
-    if (!session) {
-      let sessionId = "";
-      try {
-        const parsed = JSON.parse(body);
-        if (parsed?.type !== "checkout.session.completed") {
-          return new Response(JSON.stringify({ received: true }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-        sessionId = parsed?.data?.object?.id || "";
-      } catch (_parseErr) {
-        sessionId = "";
-      }
-
-      if (!sessionId.startsWith("cs_")) {
-        return new Response(JSON.stringify({ error: "Unverified payload" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        console.error("Stripe webhook signature rejected");
+        return new Response(JSON.stringify({ error: "Invalid webhook signature" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-
-      // Authoritative read from Stripe — an attacker cannot fake this.
-      session = await stripe.checkout.sessions.retrieve(sessionId);
+    } else {
+      return new Response(JSON.stringify({ error: "Webhook verification unavailable" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+
+    if (!session) throw new Error("Verified checkout session required");
 
     if (session.payment_status !== "paid") {
       return new Response(JSON.stringify({ received: true, skipped: "not paid" }), {

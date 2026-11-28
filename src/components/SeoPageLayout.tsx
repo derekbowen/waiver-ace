@@ -129,7 +129,7 @@ export function SeoHero({ badge, h1, subtitle, description }: { badge: string; h
           </Button>
         </Link>
       </div>
-      <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6¢</p>
+      <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6.25¢</p>
     </section>
   );
 }

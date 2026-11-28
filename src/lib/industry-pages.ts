@@ -111,7 +111,7 @@ export const industryPages: IndustryPage[] = [
       { step: 4, title: "Records stored for 7+ years", description: "Access any waiver instantly. Filter by vessel, date, or renter name. Download PDFs for insurance or legal needs." },
     ],
     fieldsNeeded: ["Captain/renter full legal name", "Boater safety certificate number", "Number of passengers", "Passenger names (via group signing)", "Vessel assigned (name/hull number)", "Life jacket acknowledgment", "Trip plan/destination area", "Emergency contact"],
-    useCaseExample: { business: "Sunset Marina Pontoon Rentals, Lake of the Ozarks", scenario: "A pontoon rental business rents 20 boats daily during summer, averaging 6 passengers each. That's 120 individual waivers daily, 3,600 per month during peak season.", outcome: "Using RentalWaivers group signing: captain receives the link at booking, shares with passengers, and everyone signs before arriving at the dock. Cost: 14,000 seasonal waivers × 6¢ = $840. Previous Smartwaiver cost: $3,120/year ($260/month × 12). Annual savings: $2,280." },
+    useCaseExample: { business: "Sunset Marina Pontoon Rentals, Lake of the Ozarks", scenario: "A pontoon rental business rents 20 boats daily during summer, averaging 6 passengers each. That's 120 individual waivers daily, 3,600 per month during peak season.", outcome: "Using RentalWaivers group signing: captain receives the link at booking, shares with passengers, and everyone signs before arriving at the dock. Cost: 14,000 seasonal waivers × 6.25¢ = $875 of credit usage; prepaid packs are sold separately. Previous Smartwaiver cost: $3,120/year ($260/month × 12). Estimated usage-value savings: $2,245." },
     legalNotes: [
       "Most states require boater safety certification for motorboat operation — verify and document",
       "USCG regulations apply to vessels on navigable waterways — include compliance language",
@@ -168,7 +168,7 @@ const additionalIndustries: IndustryPage[] = [
       "Have a state-licensed attorney review your waiver for local compliance",
     ],
     faqItems: [
-      { question: `How much does waiver software cost for ${name.toLowerCase()} rentals?`, answer: `Pay-per-waiver starting at 6¢. A typical ${name.toLowerCase()} rental shop processing 1,000 waivers/year pays about $80. No monthly fees.` },
+      { question: `How much does waiver software cost for ${name.toLowerCase()} rentals?`, answer: `Pay-per-waiver starting at 6.25¢. A typical ${name.toLowerCase()} rental shop processing 1,000 waivers/year pays about $80. No monthly fees.` },
       { question: "Do I need separate waivers for different activities?", answer: "We recommend separate templates for activities with different risk profiles. You can manage multiple templates from one dashboard." },
       { question: "Can customers sign before they arrive?", answer: "Yes! Send waivers via email when customers book. They sign on their phone before showing up, eliminating check-in delays." },
       { question: "Is this legally binding?", answer: "Yes. Electronic signatures are legally binding under the E-SIGN Act and UETA. Every waiver includes timestamps, IP addresses, and device information for legal defensibility." },

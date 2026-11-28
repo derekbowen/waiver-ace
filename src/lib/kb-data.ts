@@ -148,7 +148,7 @@ Every save creates a new version. Previously sent waivers always reference the v
 
 From the dashboard, click **"Send a Waiver"**, select a template, enter the signer's name and email, fill in any template variables, and hit Send.
 
-The signer receives an email with a secure signing link. One credit is deducted per signer at send time.
+The signer receives an email with a secure signing link. One standard credit is deducted per signer only when signing completes, plus any premium feature charges. Sending is free.
 
 ### What happens next
 1. Signer opens the email and clicks the signing link
@@ -370,9 +370,9 @@ Any platform that can make HTTP requests or fire webhooks can integrate with Ren
     content: `
 ## How Credits Work
 
-- **1 credit = 1 signer on 1 envelope.** When you send a waiver, 1 credit is deducted.
-- Credits are deducted at **send time**, not when the signer completes the waiver.
-- If you cancel an envelope before signing, the credit is **refunded**.
+- **1 credit = 1 completed standard waiver.** Each completed group signer uses one standard credit.
+- Credits are deducted only on **completion**. Branding, photo capture and safety videos add 1 credit each.
+- Drafts and unsigned waivers use no standard credits. Canceling an unsigned waiver needs no credit refund. Previously billed waivers retain their historical transactions.
 - For group waivers, 1 credit is consumed each time a person signs through the group link.
 - **Credits never expire.**
 
@@ -380,7 +380,8 @@ Any platform that can make HTTP requests or fire webhooks can integrate with Ren
 
 | Feature | Credit Cost |
 |---------|-------------|
-| Send a waiver | 1 credit |
+| Completed standard waiver | 1 credit |
+| Printed QR sign (one time) | 5 credits |
 | Group waiver (per signer) | 1 credit |
 | Contract Scanner | 10 credits |
 | Listing Analyzer | 40 credits |
@@ -391,10 +392,10 @@ Any platform that can make HTTP requests or fire webhooks can integrate with Ren
 | Package | Credits | Per Waiver | Savings |
 |---------|---------|------------|---------|
 | $20 | 200 | 10¢ | — |
-| $50 | 550 | ~9¢ | 10% |
+| $50 | 550 | 9.09¢ | 9.09% |
 | $100 | 1,250 | 8¢ | 20% |
-| $250 | 3,500 | ~7¢ | 29% |
-| $500 | 8,000 | ~6¢ | 38% |
+| $250 | 3,500 | 7.14¢ | 28.57% |
+| $500 | 8,000 | 6.25¢ | 37.5% |
     `,
   },
   {

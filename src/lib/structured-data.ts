@@ -30,7 +30,7 @@ export function softwareApplicationSchema() {
       "Rental waiver software for collecting legally binding online liability waivers from guests.",
     offers: {
       "@type": "Offer",
-      price: "0.06",
+      price: "0.0625",
       priceCurrency: "USD",
       description: "Pay per signed waiver. No monthly fee. 100 free credits on signup.",
     },
@@ -112,9 +112,9 @@ export function serviceSchema(opts: {
     url: opts.url,
     offers: {
       "@type": "Offer",
-      price: "0.06",
+      price: "0.0625",
       priceCurrency: "USD",
-      description: "Pay-per-waiver pricing starting at 6¢ per signature. No monthly fee.",
+      description: "Pay-per-waiver pricing starting at 6.25¢ per signature. No monthly fee.",
     },
   };
 }

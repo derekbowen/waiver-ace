@@ -3,6 +3,7 @@ import {
   Body, Button, Container, Head, Heading, Html, Preview, Text, Hr,
 } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { SIGNUP_CREDITS } from '../billing-config.ts'
 
 const SITE_NAME = 'Rental Waivers'
 
@@ -33,8 +34,8 @@ const WelcomeEmail = ({ name }: WelcomeEmailProps) => (
         </Button>
         <Hr style={hr} />
         <Text style={text}>
-          You start with 5 free credits — each waiver uses 1 credit. Need more?
-          Check out our flexible credit packages.
+          You start with {SIGNUP_CREDITS} free credits, with no credit card required.
+          Each standard completed waiver uses 1 credit. Drafts and unsigned waivers use no standard credits.
         </Text>
         <Text style={footer}>
           Thanks for choosing {SITE_NAME}. We're here to help if you need anything.

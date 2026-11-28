@@ -17,7 +17,7 @@ serve(async (req) => {
   );
 
   try {
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.replace("Bearer ", "");
     const { data: authData } = await anonClient.auth.getUser(token);
     const user = authData.user;
@@ -26,11 +26,7 @@ serve(async (req) => {
     const { name, retention_years, referral_code, platform } = await req.json();
     if (!name?.trim()) throw new Error("Organization name is required");
 
-    // Platform-tiered welcome credits. Apple's in-app-purchase rules make
-    // giving away large credit balances inside the iOS app expensive, so the
-    // native app gets a smaller taste and the web keeps the full bonus.
     const normalizedPlatform = platform === "ios" ? "ios" : platform === "android" ? "android" : "web";
-    const welcomeCredits = normalizedPlatform === "ios" ? 10 : 100;
 
 
     const adminClient = createClient(
@@ -45,42 +41,19 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .single();
 
-    if (profile?.org_id) {
-      throw new Error("You already belong to an organization");
-    }
-
-    // Create org
-    const { data: org, error: orgErr } = await adminClient
-      .from("organizations")
-      .insert({ name: name.trim(), retention_years: retention_years ?? 7 })
-      .select()
-      .single();
-    if (orgErr) throw orgErr;
-
-    // Link profile to org
-    const { error: profErr } = await adminClient
-      .from("profiles")
-      .update({ org_id: org.id })
-      .eq("user_id", user.id);
-    if (profErr) throw profErr;
-
-    // Assign admin role
-    const { error: roleErr } = await adminClient
-      .from("user_roles")
-      .insert({ user_id: user.id, role: "admin", org_id: org.id });
-    if (roleErr) throw roleErr;
-
-    // Grant platform-tiered free welcome credits
-    const { error: creditErr } = await adminClient.rpc("add_credits_internal", {
-      p_org_id: org.id,
-      p_amount: welcomeCredits,
-      p_reference_id: `welcome_${org.id}`,
-      p_type: "welcome_bonus",
-      p_notes: `Welcome bonus - ${welcomeCredits} free credits on signup (${normalizedPlatform})`,
+    // Profile lock, account creation, role, wallet and once-only welcome grant
+    // share one database transaction. Retries return the existing account.
+    const { data: org, error: orgErr } = await adminClient.rpc("initialize_billing_account", {
+      p_user_id: user.id,
+      p_name: name.trim(),
+      p_retention_years: retention_years ?? 7,
     });
-
-    if (creditErr) {
-      console.error("Failed to grant welcome credits:", creditErr);
+    if (orgErr) throw orgErr;
+    if (!org?.id) throw new Error("Organization initialization failed");
+    if (profile?.org_id) {
+      return new Response(JSON.stringify({ org }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
+      });
     }
 
     // Track referral if a referral_code was provided

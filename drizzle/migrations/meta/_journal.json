@@ -113,6 +113,48 @@
       "when": 1792372200621,
       "tag": "0015_purge_cron_job_history",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795823713352,
+      "tag": "0016_pricing_signup_and_atomic_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795823835678,
+      "tag": "0017_group_signing_retry_protection",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795824019928,
+      "tag": "0018_pricing_policy_regression_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795824216256,
+      "tag": "0019_signup_account_creation_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795824302262,
+      "tag": "0020_preserve_completion_overdraft",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795824390118,
+      "tag": "0021_overdraft_regression_checks",
+      "breakpoints": true
     }
   ]
 }

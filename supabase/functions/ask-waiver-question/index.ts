@@ -1,3 +1,4 @@
+import { SIGNUP_CREDITS } from "../_shared/billing-config.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
 
@@ -46,7 +47,8 @@ serve(async (req) => {
     const systemPrompt = `You are a helpful waiver expert for RentalWaivers.com — a pay-per-use digital waiver platform built for rental businesses (kayaks, boats, jet skis, ATVs, vacation rentals, etc.).
 
 Key facts about RentalWaivers:
-- Pay-per-waiver pricing starting at 6¢/waiver, no monthly fees
+- ${SIGNUP_CREDITS} complimentary signup credits, no card required
+- Prepaid pricing from 6.25¢ per standard completed waiver; drafts and unsigned waivers are free; no mandatory monthly subscription
 - Legally binding under ESIGN Act and UETA in all 50 US states
 - Features: QR code signing, group waivers, kiosk mode, API access, audit trails, 7-year secure storage
 - Captures: full name, drawn signature, initials, IP address, timestamp, user agent

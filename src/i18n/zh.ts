@@ -9,5 +9,5 @@ export const zh: TranslationKeys = {
   settings: { title: "设置", subtitle: "管理您的组织", orgName: "组织名称", retention: "PDF保留期（年）", createOrg: "创建组织", saveChanges: "保存更改" },
   team: { title: "团队成员", subtitle: "管理您的团队并邀请新成员", invite: "邀请成员", sendInvite: "发送邀请", pendingInvites: "待处理邀请", currentMembers: "当前成员", you: "您" },
   analytics: { title: "分析", subtitle: "免责声明绩效和使用洞察", exportCsv: "导出CSV", totalEnvelopes: "总信封数", completionRate: "完成率", monthlyUsage: "月度使用量", waiversOverTime: "免责声明趋势（30天）", statusBreakdown: "状态分布" },
-  pricing: { title: "选择您的方案", subtitle: "按使用量付费——每个方案包含超额部分按{rate}/免责声明计费", manageSubscription: "管理订阅", currentPlan: "当前方案", getStarted: "开始使用", switchPlan: "切换方案", downgrade: "降级" },
+  pricing: { title: "预付积分", subtitle: "仅为已签署的免责声明付费 — 无需强制月度订阅。", manageSubscription: "管理订阅", currentPlan: "当前方案", getStarted: "开始使用", switchPlan: "切换方案", downgrade: "降级" },
 };

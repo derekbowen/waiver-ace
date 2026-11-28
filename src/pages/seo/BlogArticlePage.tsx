@@ -188,7 +188,7 @@ export default function BlogArticlePage() {
       {/* CTA */}
       <SeoCta
         headline="Protect Your Business with Digital Waivers"
-        subtext="Get started with legally enforceable digital waivers—no monthly fee, starting at 6¢ per waiver."
+        subtext="Get started with legally enforceable digital waivers—no monthly fee, starting at 6.25¢ per waiver."
       />
     </SeoPageLayout>
   );

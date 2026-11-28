@@ -9,5 +9,5 @@ export const pt: TranslationKeys = {
   settings: { title: "Configurações", subtitle: "Gerencie sua organização", orgName: "Nome da Organização", retention: "Retenção de PDF (anos)", createOrg: "Criar Organização", saveChanges: "Salvar Alterações" },
   team: { title: "Membros da Equipe", subtitle: "Gerencie sua equipe e convide novos membros", invite: "Convidar Membro", sendInvite: "Enviar Convite", pendingInvites: "Convites Pendentes", currentMembers: "Membros Atuais", you: "Você" },
   analytics: { title: "Análises", subtitle: "Desempenho e insights de uso de isenções", exportCsv: "Exportar CSV", totalEnvelopes: "Total de Envelopes", completionRate: "Taxa de Conclusão", monthlyUsage: "Uso Mensal", waiversOverTime: "Isenções ao Longo do Tempo (30 dias)", statusBreakdown: "Divisão por Status" },
-  pricing: { title: "Escolha Seu Plano", subtitle: "Pague pelo que usar — cada plano inclui excedente a {rate}/isenção", manageSubscription: "Gerenciar Assinatura", currentPlan: "Plano Atual", getStarted: "Começar", switchPlan: "Trocar Plano", downgrade: "Rebaixar" },
+  pricing: { title: "Créditos pré-pagos", subtitle: "Pague por termos assinados — sem assinatura mensal obrigatória.", manageSubscription: "Gerenciar Assinatura", currentPlan: "Plano Atual", getStarted: "Começar", switchPlan: "Trocar Plano", downgrade: "Rebaixar" },
 };

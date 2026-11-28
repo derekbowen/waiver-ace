@@ -1,3 +1,4 @@
+import { CREDIT_PACKAGES } from "@/lib/credit-packages";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,7 +49,7 @@ export default function RentalWaiverSoftwarePage() {
             <ComparisonTable
               headers={["", "RentalWaivers", "Smartwaiver ($49/mo)"]}
               rows={[
-                ["Spring/Summer (400 waivers)", "400 credits = $32", "$294 (6 months)"],
+                ["Spring/Summer (400 waivers)", "400 credits = $32 usage value; prepaid packs sold separately", "$294 (6 months)"],
                 ["Fall/Winter (0 waivers)", "$0", "$294 (6 months)"],
                 ["Annual Total", "$32", "$588"],
                 ["Annual Savings", "—", "Save $556/year (95%)"],
@@ -57,12 +58,7 @@ export default function RentalWaiverSoftwarePage() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { credits: "200", price: "$20", per: "10¢/ea" },
-              { credits: "550", price: "$50", per: "9¢/ea" },
-              { credits: "1,250", price: "$100", per: "8¢/ea" },
-              { credits: "8,000", price: "$500", per: "6¢/ea" },
-            ].map((pkg) => (
+            {CREDIT_PACKAGES.map((p) => ({ credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: `${p.perWaiver}/ea` })).map((pkg) => (
               <Card key={pkg.credits} className="text-center">
                 <CardContent className="pt-6">
                   <div className="text-2xl font-bold text-primary">{pkg.credits}</div>
@@ -137,7 +133,7 @@ export default function RentalWaiverSoftwarePage() {
             ["Search & Retrieval", "Dig through boxes manually", "Instant search by name, email, date"],
             ["Legal Defensibility", "Faded ink, missing forms", "Timestamped, IP-logged, audit trail"],
             ["Weather Resistance", "Water, sun, wind damage", "100% digital, immune to elements"],
-            ["Cost", "Printing + storage + staff time", "Starting at 6¢ per waiver"],
+            ["Cost", "Printing + storage + staff time", "Starting at 6.25¢ per waiver"],
           ]}
         />
       </SeoSection>
@@ -158,7 +154,7 @@ export default function RentalWaiverSoftwarePage() {
 
       <SeoFaq items={[
         { question: "Is RentalWaivers specifically built for rental businesses?", answer: "Yes. While any business can use RentalWaivers, the platform is designed around the unique needs of rental operations — seasonal volume, QR code check-in, group signing, and pay-per-use pricing that doesn't penalize off-season months." },
-        { question: "How much does RentalWaivers cost?", answer: "Pay-per-waiver starting at 6¢. Buy credits in bulk: 200 for $20, 550 for $50, 1,250 for $100, or 8,000 for $500. No monthly fees, no contracts, no off-season charges." },
+        { question: "How much does RentalWaivers cost?", answer: "Pay-per-waiver starting at 6.25¢. Buy credits in bulk: 200 for $20, 550 for $50, 1,250 for $100, or 8,000 for $500. No monthly fees, no contracts, no off-season charges." },
         { question: "Can I switch from Smartwaiver or WaiverForever?", answer: "Yes. Create your waiver template in RentalWaivers (or paste your existing language), and you can start collecting digital waivers immediately. The entire setup takes under 10 minutes." },
         { question: "Do renters need to download an app?", answer: "No. Renters sign on their phone's web browser. No app download, no account creation — just open the link and sign." },
         { question: "What about minors?", answer: "Include a guardian signature field in your waiver template. The parent or guardian signs on behalf of the minor, with their own name and signature captured separately." },

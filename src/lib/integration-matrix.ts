@@ -48,7 +48,7 @@ export function platformIndustryTitle(p: IntegrationPlatform, i: IndustryPage) {
 }
 
 export function platformIndustryDescription(p: IntegrationPlatform, i: IndustryPage) {
-  return `Connect ${p.name} to RentalWaivers and send a signed liability waiver automatically for every ${i.name.toLowerCase()} booking. Prefilled guest details, minors and guardian consent, tamper-proof PDF. 6¢ per waiver, no monthly fee.`;
+  return `Connect ${p.name} to RentalWaivers and send a signed liability waiver automatically for every ${i.name.toLowerCase()} booking. Prefilled guest details, minors and guardian consent, tamper-proof PDF. 6.25¢ per waiver, no monthly fee.`;
 }
 
 export function platformIndustryIntro(p: IntegrationPlatform, i: IndustryPage) {
@@ -71,7 +71,7 @@ export function platformIndustryFaq(p: IntegrationPlatform, i: IndustryPage) {
     },
     {
       question: `What does it cost on top of ${p.name}?`,
-      answer: `6¢ per signed waiver, no monthly fee, and your first 100 signatures are free. If you have a slow season, you pay nothing during it — unlike subscription waiver tools at $18–$260 a month.`,
+      answer: `6.25¢ per signed waiver, no monthly fee, and your first 100 signatures are free. If you have a slow season, you pay nothing during it — unlike subscription waiver tools at $18–$260 a month.`,
     },
     {
       question: `Can minors in the party be covered?`,
@@ -85,7 +85,7 @@ export function platformStateTitle(p: IntegrationPlatform, s: StateWaiverLawPage
 }
 
 export function platformStateDescription(p: IntegrationPlatform, s: StateWaiverLawPage) {
-  return `Using ${p.name} in ${s.state}? Auto-send a state-aware liability waiver on every booking. ${s.state} waiver rules, prefilled guest data, tamper-proof PDFs, 6¢ per waiver with no monthly fee.`;
+  return `Using ${p.name} in ${s.state}? Auto-send a state-aware liability waiver on every booking. ${s.state} waiver rules, prefilled guest data, tamper-proof PDFs, 6.25¢ per waiver with no monthly fee.`;
 }
 
 export function platformStateIntro(p: IntegrationPlatform, s: StateWaiverLawPage) {
@@ -114,7 +114,7 @@ export function platformStateFaq(p: IntegrationPlatform, s: StateWaiverLawPage) 
     },
     {
       question: `What does it cost?`,
-      answer: `6¢ per signed waiver with no monthly fee, plus 100 free signatures to start. Works alongside your existing ${p.name} plan.`,
+      answer: `6.25¢ per signed waiver with no monthly fee, plus 100 free signatures to start. Works alongside your existing ${p.name} plan.`,
     },
   ];
 }

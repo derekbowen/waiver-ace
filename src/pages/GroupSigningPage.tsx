@@ -49,6 +49,7 @@ export default function GroupSigningPage() {
   const [guardianAttested, setGuardianAttested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const signingRequestId = useRef(crypto.randomUUID());
 
   const [minorErrors, setMinorErrors] = useState<Record<number, string>>({});
   const [guardianError, setGuardianError] = useState<string | null>(null);
@@ -229,6 +230,7 @@ export default function GroupSigningPage() {
         p_signer_email: signerEmail.trim() || null,
         p_initials: initials.trim(),
         p_signature_data: {
+          signing_request_id: signingRequestId.current,
           driver_verification: isGolfCart ? { ...driverDetails, ...licenseAttachment, driver_name: fullName.trim(), safety_acknowledged_at: now, verification_status: "pending_staff_review" } : undefined,
           signature_image: signatureDataUrl,
           agreed_to_electronic_signing: true,
@@ -349,7 +351,7 @@ export default function GroupSigningPage() {
           <p className="text-sm text-muted-foreground mt-6">
             Others in your group can use this same link to sign.
           </p>
-          <Button variant="outline" className="mt-4" onClick={() => { setSigned(false); setPassCode(null); setOthersAtSign([]); setFullName(""); setInitials(""); setSignerEmail(""); setSignatureDataUrl(null); setPhotoBlob(null); setAgreed(false); setDriverDetails(emptyDriverDetails); setLicenseFile(null); setLicenseConsent(false); setMinors([]); setGuardianAttested(false); setScrolledToEnd(false); setVideoWatched(false); }}>
+          <Button variant="outline" className="mt-4" onClick={() => { signingRequestId.current = crypto.randomUUID(); setSigned(false); setPassCode(null); setOthersAtSign([]); setFullName(""); setInitials(""); setSignerEmail(""); setSignatureDataUrl(null); setPhotoBlob(null); setAgreed(false); setDriverDetails(emptyDriverDetails); setLicenseFile(null); setLicenseConsent(false); setMinors([]); setGuardianAttested(false); setScrolledToEnd(false); setVideoWatched(false); }}>
             Next Person — Sign Another
           </Button>
         </div>

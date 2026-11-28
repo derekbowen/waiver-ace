@@ -86,8 +86,8 @@ export const en: Record<string, Record<string, string>> = {
     statusBreakdown: "Status Breakdown",
   },
   pricing: {
-    title: "Choose Your Plan",
-    subtitle: "Pay for what you use — every plan includes overage at {rate}/waiver",
+    title: "Prepaid Waiver Credits",
+    subtitle: "Pay as you go for completed waivers — no mandatory monthly subscription.",
     manageSubscription: "Manage Subscription",
     currentPlan: "Current Plan",
     getStarted: "Get Started",

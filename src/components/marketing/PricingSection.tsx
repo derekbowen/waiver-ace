@@ -24,7 +24,7 @@ export function PricingSection() {
           </h2>
           <p className="mt-3 text-base leading-relaxed text-ink-muted">
             There is no monthly subscription. You buy credits, and one credit is used each time a waiver is completed.
-            Credits do not expire, and every feature is included at every package size.
+            Credits do not expire. Premium features are available with every package and use additional credits.
           </p>
         </div>
 
@@ -37,7 +37,7 @@ export function PricingSection() {
             </div>
             <p className="mt-5 font-display text-4xl font-bold text-ink">${recommended.price}</p>
             <p className="mt-1 text-sm text-ink-muted">
-              {recommended.credits.toLocaleString()} signatures · {recommended.perSignature} per signature · credits
+              {recommended.credits.toLocaleString()} standard signatures · {recommended.perSignature} per signature · credits
               never expire
             </p>
             <ul className="mt-5 space-y-2.5">
@@ -52,7 +52,7 @@ export function PricingSection() {
               Start free
             </LinkButton>
             <p className="mt-3 text-center text-xs text-ink-muted">
-              Start with 100 free signatures. No credit card required.
+              Start with 100 free credits. No credit card required.
             </p>
           </div>
 
@@ -79,7 +79,9 @@ export function PricingSection() {
                 <p className="font-semibold text-ink">What actually uses a credit</p>
                 <p className="mt-1">
                   A credit is consumed when a waiver reaches completed status. Drafts, views, reminders, and expired
-                  waivers do not consume credits. Group signing uses one credit per completed signer.
+                  unsigned waivers do not consume standard credits. Group signing uses one credit per completed signer.
+                  Branding, photo capture, and safety videos add 1 credit each. Printed QR signs cost 5 credits,
+                  manual uploads cost 2, Contract Scanner costs 10, and Listing Analyzer costs 40.
                 </p>
               </div>
             </div>

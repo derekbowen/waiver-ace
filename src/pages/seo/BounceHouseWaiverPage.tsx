@@ -32,7 +32,7 @@ const faqItems = [
   },
   {
     question: "What does it cost?",
-    answer: "RentalWaivers starts at 6¢ per signed waiver with no monthly fee. Most bounce house operators pay a few dollars a month — a fraction of one hour of rental revenue — compared with waiver software that charges $18–$260/month whether you book parties or not.",
+    answer: "RentalWaivers starts at 6.25¢ per signed waiver with no monthly fee. Most bounce house operators pay a few dollars a month — a fraction of one hour of rental revenue — compared with waiver software that charges $18–$260/month whether you book parties or not.",
   },
 ];
 
@@ -42,7 +42,7 @@ export default function BounceHouseWaiverPage() {
   return (
     <SeoPageLayout
       metaTitle="Bounce House Waiver — Free Template, Parents Sign by Phone"
-      metaDescription="Free bounce house waiver parents sign by phone before the party. Covers kids, weather and safety rules. 100 free credits, then 6¢ a waiver. No monthly fee."
+      metaDescription="Free bounce house waiver parents sign by phone before the party. Covers kids, weather and safety rules. 100 free credits, then from 6.25¢ a waiver. No monthly fee."
       canonicalPath="/waivers/bounce-house-rental-waivers"
     >
       <JsonLd
@@ -99,7 +99,7 @@ export default function BounceHouseWaiverPage() {
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/70">
-            <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> 6¢ per waiver, no monthly fee</span>
+            <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> 6.25¢ per waiver, no monthly fee</span>
             <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Parents sign in 60 seconds</span>
             <span className="flex items-center gap-1.5"><Shield className="h-4 w-4" /> Tamper-proof audit trail</span>
           </div>
@@ -176,14 +176,14 @@ export default function BounceHouseWaiverPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="6¢ Per Waiver. No Monthly Fee." muted>
+      <SeoSection title="6.25¢ Per Waiver. No Monthly Fee." muted>
         <div className="bg-muted/50 rounded-lg p-6 space-y-4 text-sm text-muted-foreground">
           <p>
             Waiver software typically charges $18–$260/month whether you book parties or not. Bounce house rentals are seasonal — why pay through the slow months? <strong className="text-foreground">RentalWaivers charges only when a waiver is signed.</strong>
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { value: "6¢", label: "Per signed waiver" },
+              { value: "6.25¢", label: "Per signed waiver" },
               { value: "$0", label: "Monthly fee, ever" },
               { value: "60s", label: "Average signing time" },
             ].map((s) => (
@@ -200,7 +200,7 @@ export default function BounceHouseWaiverPage() {
 
       <SeoCta
         headline="Get your bounce house waiver in place before the next booking"
-        subtext="Free template, digital signing, automatic delivery. 6¢ per waiver, no monthly fee — every party covered before you inflate."
+        subtext="Free template, digital signing, automatic delivery. 6.25¢ per waiver, no monthly fee — every party covered before you inflate."
       />
 
       <InternalLinks currentSlug="bounce-house-rental-waivers" />

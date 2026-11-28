@@ -1,3 +1,4 @@
+import { CHECKOUT_PACKAGES } from "../_shared/billing-config.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -8,17 +9,7 @@ const corsHeaders = {
 };
 
 // Credit packages matching src/lib/credit-packages.ts
-const PACKAGES: Record<string, { credits: number; price: number; label: string }> = {
-  pkg_200:  { credits: 200,  price: 2000,  label: "200 Credits" },
-  pkg_550:  { credits: 550,  price: 5000,  label: "550 Credits" },
-  pkg_1250: { credits: 1250, price: 10000, label: "1,250 Credits" },
-  pkg_3500: { credits: 3500, price: 25000, label: "3,500 Credits" },
-  pkg_8000: { credits: 8000, price: 50000, label: "8,000 Credits" },
-};
-
-// $5/month Unlimited Storage Vault
-const STORAGE_PRICE_ID = "price_1ULfUT9rOl37Kk1KVUTFPM9i";
-
+const PACKAGES = CHECKOUT_PACKAGES;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -31,7 +22,8 @@ serve(async (req) => {
   );
 
   try {
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return new Response(JSON.stringify({ error: "Not authenticated" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
@@ -39,10 +31,15 @@ serve(async (req) => {
 
     const { packageId, setupAutoRecharge, plan } = await req.json();
     const isStoragePlan = plan === "storage";
-    if (!isStoragePlan && !packageId) throw new Error("packageId is required");
+    if (isStoragePlan) {
+      return new Response(JSON.stringify({ error: "Waiver storage and PDF access are free. No storage subscription is required." }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!packageId) throw new Error("packageId is required");
 
-    const pkg = isStoragePlan ? null : PACKAGES[packageId];
-    if (!isStoragePlan && !pkg) throw new Error(`Invalid package: ${packageId}`);
+    const pkg = PACKAGES[packageId];
+    if (!pkg) throw new Error(`Invalid package: ${packageId}`);
 
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
@@ -81,28 +78,13 @@ serve(async (req) => {
     // for post-payment redirect URLs (open-redirect / phishing prevention).
     const origin = Deno.env.get("SITE_URL") || "https://rentalwaivers.com";
 
-    const sessionParams: any = isStoragePlan
-      ? {
-          customer: customerId,
-          line_items: [{ price: STORAGE_PRICE_ID, quantity: 1 }],
-          mode: "subscription",
-          metadata: {
-            plan: "storage",
-            org_id: profile.org_id,
-          },
-          subscription_data: {
-            metadata: { plan: "storage", org_id: profile.org_id },
-          },
-          success_url: `${origin}/pricing?storage=success`,
-          cancel_url: `${origin}/pricing?storage=canceled`,
-        }
-      : {
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
           customer: customerId,
           line_items: [{
             price_data: {
               currency: "usd",
-              product_data: { name: pkg!.label },
-              unit_amount: pkg!.price,
+              product_data: { name: pkg.label },
+              unit_amount: pkg.price,
             },
             quantity: 1,
           }],
@@ -110,14 +92,14 @@ serve(async (req) => {
           metadata: {
             package_id: packageId,
             org_id: profile.org_id,
-            credits: String(pkg!.credits),
+            credits: String(pkg.credits),
           },
           success_url: `${origin}/dashboard?checkout=success`,
           cancel_url: `${origin}/pricing?checkout=canceled`,
         };
 
     // If setting up auto-recharge, collect payment method for future use
-    if (!isStoragePlan && setupAutoRecharge) {
+    if (setupAutoRecharge) {
       sessionParams.payment_intent_data = {
         setup_future_usage: "off_session",
       };

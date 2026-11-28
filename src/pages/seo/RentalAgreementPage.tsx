@@ -47,7 +47,7 @@ export default function RentalAgreementPage() {
   return (
     <SeoPageLayout
       metaTitle="Rental Agreement & Lease Agreement Templates — Sign Digitally | RentalWaivers"
-      metaDescription="Create and e-sign rental agreements and lease agreements online. Pair your rental agreement with a liability waiver, send automatically at booking, and get tamper-proof signed PDFs — 6¢ per signature, no monthly fee."
+      metaDescription="Create and e-sign rental agreements and lease agreements online. Pair your rental agreement with a liability waiver, send automatically at booking, and get tamper-proof signed PDFs — 6.25¢ per signature, no monthly fee."
       canonicalPath="/p/rental-agreement"
     >
       <JsonLd
@@ -175,14 +175,14 @@ export default function RentalAgreementPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="6¢ Per Signature. No Monthly Fee.">
+      <SeoSection title="6.25¢ Per Signature. No Monthly Fee.">
         <div className="bg-muted/50 rounded-lg p-6 space-y-4 text-sm text-muted-foreground">
           <p>
             Most e-signature tools charge $15–$40 per user per month whether you sign anything or not. Rentals are seasonal — why pay through your slow months? <strong className="text-foreground">RentalWaivers charges only when a document is actually signed.</strong>
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { value: "6¢", label: "Per signed document" },
+              { value: "6.25¢", label: "Per signed document" },
               { value: "$0", label: "Monthly fee, ever" },
               { value: "100", label: "Free signatures to start" },
             ].map((s) => (
@@ -203,7 +203,7 @@ export default function RentalAgreementPage() {
 
       <SeoCta
         headline="Get your rental agreement signed before the next check-in"
-        subtext="Upload your agreement, pair it with a waiver, and automate signing at booking. 6¢ per signature, no monthly fee, 100 free credits to start."
+        subtext="Upload your agreement, pair it with a waiver, and automate signing at booking. 6.25¢ per signature, no monthly fee, 100 free credits to start."
       />
 
       <InternalLinks currentSlug="rental-agreement" />

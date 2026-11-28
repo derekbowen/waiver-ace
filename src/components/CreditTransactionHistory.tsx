@@ -18,7 +18,10 @@ interface Transaction {
 
 const TYPE_LABELS: Record<string, string> = {
   credit_purchase: "Purchase",
-  waiver_deduction: "Waiver Sent",
+  waiver_deduction: "Waiver / Feature Usage",
+  purchase: "Purchase",
+  welcome_bonus: "Welcome Credits",
+  starter_bonus: "Starter Credits",
   auto_recharge: "Auto-Recharge",
   manual_adjustment: "Adjustment",
   refund: "Refund",
@@ -66,7 +69,7 @@ export function CreditTransactionHistory() {
       <CardContent>
         {transactions.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">
-            No transactions yet. Purchase credits to get started.
+            No transactions yet.
           </p>
         ) : (
           <div className="space-y-1">

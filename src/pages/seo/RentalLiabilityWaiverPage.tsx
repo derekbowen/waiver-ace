@@ -34,7 +34,7 @@ const faqItems = [
   {
     question: "How much does rental waiver software cost?",
     answer:
-      "Many waiver platforms charge a monthly subscription whether or not you rent anything that month. RentalWaivers has no monthly fee: you pay per signed waiver, from 6 cents each, and your first 100 signatures are free.",
+      "Many waiver platforms charge a monthly subscription whether or not you rent anything that month. RentalWaivers has no monthly fee: you pay per signed waiver, from 6.25 cents each, and your first 100 signatures are free.",
   },
   {
     question: "What kinds of rental businesses use this waiver?",
@@ -97,7 +97,7 @@ export default function RentalLiabilityWaiverPage() {
           </p>
           <p className="text-base text-white/70 max-w-2xl mx-auto mb-8">
             Download the free PDF template below — or skip the paperwork entirely and have renters sign on their phone
-            in 60 seconds for 6¢ a waiver, with no monthly fee.
+            in 60 seconds for 6.25¢ a waiver, with no monthly fee.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="text-base">
@@ -196,7 +196,7 @@ export default function RentalLiabilityWaiverPage() {
         <ComparisonTable
           headers={["", "Printed PDF waiver", "Digital rental waiver"]}
           rows={[
-            ["Cost", "Free (plus printing)", "6¢ per signed waiver, no monthly fee"],
+            ["Cost", "Free (plus printing)", "6.25¢ per signed waiver, no monthly fee"],
             ["Signed before arrival", "Rarely — signed at the counter", "Yes — link sent at booking confirmation"],
             ["Proof of who signed", "A signature on paper", "Signature + timestamp + IP + device"],
             ["Storage", "Binder or scanner", "Searchable, stored automatically"],
@@ -228,7 +228,7 @@ export default function RentalLiabilityWaiverPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="Collect It Digitally for 6¢ a Signature">
+      <SeoSection title="Collect It Digitally for 6.25¢ a Signature">
         <div className="bg-muted/50 rounded-lg p-6 space-y-4 text-sm text-muted-foreground">
           <p>
             Upload the template, send a link when a booking is confirmed, or post a QR code at your counter. Renters
@@ -237,7 +237,7 @@ export default function RentalLiabilityWaiverPage() {
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { value: "6¢", label: "Per signed waiver" },
+              { value: "6.25¢", label: "Per signed waiver" },
               { value: "$0", label: "Monthly fee, ever" },
               { value: "100", label: "Free signatures to start" },
             ].map((s) => (
@@ -257,7 +257,7 @@ export default function RentalLiabilityWaiverPage() {
 
       <SeoCta
         headline="Get your rental liability waiver signed before the next rental"
-        subtext="Free PDF template, or digital signing at 6¢ per waiver with no monthly fee and 100 free signatures."
+        subtext="Free PDF template, or digital signing at 6.25¢ per waiver with no monthly fee and 100 free signatures."
       />
 
       <InternalLinks currentSlug="rental-liability-waiver" />

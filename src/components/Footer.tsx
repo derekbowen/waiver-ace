@@ -44,7 +44,7 @@ export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
               <span className="font-heading text-lg font-bold tracking-tight">Rental Waivers</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              The lowest-cost digital waiver platform on the market. Pay per waiver, starting at 6¢. No monthly fees, no contracts.
+              The lowest-cost digital waiver platform on the market. Pay per waiver, starting at 6.25¢. No monthly fees, no contracts.
             </p>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a className="flex items-center gap-2 hover:text-foreground transition-colors" href="mailto:hello@rentalwaivers.com">

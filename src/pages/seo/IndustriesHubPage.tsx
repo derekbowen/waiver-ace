@@ -122,7 +122,7 @@ export default function IndustriesHubPage() {
         { question: "Do you have waiver software for my specific rental type?", answer: "Yes! We serve kayak, bike, boat, jet ski, ATV, scooter, paddleboard, equipment, bounce house, ski, golf cart, RV, horse, tool, and party rental businesses — plus short-term rental hosts and vacation properties." },
         { question: "Is the waiver software different for each industry?", answer: "The core platform is the same, but you customize your waiver templates for your specific rental type. Each industry page includes guidance on what clauses and fields to include for maximum legal protection." },
         { question: "Can I use RentalWaivers for multiple rental types?", answer: "Absolutely. Create different waiver templates for each rental type you offer and manage them all from one dashboard. Perfect for multi-activity operators." },
-        { question: "What does it cost?", answer: "Pay-per-waiver starting at 6¢. No monthly fees, no contracts. Buy credits in bulk for better rates. Perfect for seasonal operations." },
+        { question: "What does it cost?", answer: "Pay-per-waiver starting at 6.25¢. No monthly fees, no contracts. Buy credits in bulk for better rates. Perfect for seasonal operations." },
       ]} />
 
       <SeoCta

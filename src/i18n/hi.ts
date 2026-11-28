@@ -9,5 +9,5 @@ export const hi: TranslationKeys = {
   settings: { title: "सेटिंग्स", subtitle: "अपनी संस्था प्रबंधित करें", orgName: "संस्था का नाम", retention: "PDF प्रतिधारण (वर्ष)", createOrg: "संस्था बनाएं", saveChanges: "परिवर्तन सहेजें" },
   team: { title: "टीम सदस्य", subtitle: "अपनी टीम प्रबंधित करें और नए सदस्यों को आमंत्रित करें", invite: "सदस्य आमंत्रित करें", sendInvite: "आमंत्रण भेजें", pendingInvites: "लंबित आमंत्रण", currentMembers: "वर्तमान सदस्य", you: "आप" },
   analytics: { title: "विश्लेषण", subtitle: "छूट प्रदर्शन और उपयोग अंतर्दृष्टि", exportCsv: "CSV निर्यात", totalEnvelopes: "कुल लिफाफे", completionRate: "पूर्णता दर", monthlyUsage: "मासिक उपयोग", waiversOverTime: "समय के साथ छूट (30 दिन)", statusBreakdown: "स्थिति विभाजन" },
-  pricing: { title: "अपनी योजना चुनें", subtitle: "जो उपयोग करें उसके लिए भुगतान करें — हर योजना में {rate}/छूट पर अतिरिक्त शामिल है", manageSubscription: "सदस्यता प्रबंधित करें", currentPlan: "वर्तमान योजना", getStarted: "शुरू करें", switchPlan: "योजना बदलें", downgrade: "डाउनग्रेड" },
+  pricing: { title: "प्रीपेड क्रेडिट", subtitle: "हस्ताक्षरित छूट के लिए भुगतान करें — मासिक सदस्यता अनिवार्य नहीं है।", manageSubscription: "सदस्यता प्रबंधित करें", currentPlan: "वर्तमान योजना", getStarted: "शुरू करें", switchPlan: "योजना बदलें", downgrade: "डाउनग्रेड" },
 };

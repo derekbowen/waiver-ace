@@ -9,5 +9,5 @@ export const ar: TranslationKeys = {
   settings: { title: "الإعدادات", subtitle: "إدارة مؤسستك", orgName: "اسم المؤسسة", retention: "مدة حفظ PDF (سنوات)", createOrg: "إنشاء مؤسسة", saveChanges: "حفظ التغييرات" },
   team: { title: "أعضاء الفريق", subtitle: "إدارة فريقك ودعوة أعضاء جدد", invite: "دعوة عضو", sendInvite: "إرسال الدعوة", pendingInvites: "الدعوات المعلقة", currentMembers: "الأعضاء الحاليون", you: "أنت" },
   analytics: { title: "التحليلات", subtitle: "أداء إخلاء المسؤولية ورؤى الاستخدام", exportCsv: "تصدير CSV", totalEnvelopes: "إجمالي المغلفات", completionRate: "معدل الإكمال", monthlyUsage: "الاستخدام الشهري", waiversOverTime: "إخلاءات المسؤولية عبر الزمن (30 يومًا)", statusBreakdown: "توزيع الحالات" },
-  pricing: { title: "اختر خطتك", subtitle: "ادفع مقابل ما تستخدمه — كل خطة تشمل الزيادة بمعدل {rate}/إخلاء مسؤولية", manageSubscription: "إدارة الاشتراك", currentPlan: "الخطة الحالية", getStarted: "ابدأ", switchPlan: "تغيير الخطة", downgrade: "تخفيض" },
+  pricing: { title: "رصيد مسبق الدفع", subtitle: "ادفع مقابل إخلاءات المسؤولية الموقعة — دون اشتراك شهري إلزامي.", manageSubscription: "إدارة الاشتراك", currentPlan: "الخطة الحالية", getStarted: "ابدأ", switchPlan: "تغيير الخطة", downgrade: "تخفيض" },
 };

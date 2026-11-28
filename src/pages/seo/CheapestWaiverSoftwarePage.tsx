@@ -1,3 +1,4 @@
+import { CREDIT_PACKAGES } from "@/lib/credit-packages";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -5,16 +6,11 @@ import { CheckCircle } from "lucide-react";
 import { InternalLinks } from "@/components/InternalLinks";
 import { breadcrumbSchema } from "@/lib/structured-data";
 
-const packages = [
-  { credits: "200", price: 20, per: "10¢" },
-  { credits: "550", price: 50, per: "9¢" },
-  { credits: "1,250", price: 100, per: "8¢" },
-  { credits: "8,000", price: 500, per: "6¢" },
-];
+const packages = CREDIT_PACKAGES.map((p) => ({ credits: p.credits.toLocaleString("en-US"), price: p.price, per: p.perWaiver }));
 
 // Publicly listed vendor pricing, verified from each vendor's public pricing page.
 const competitors: string[][] = [
-  ["RentalWaivers", "$0/month", "6¢–10¢ per signed waiver", "$0", "Yes — 100 free credits"],
+  ["RentalWaivers", "$0/month", "6.25¢–10¢ per signed waiver", "$0", "Yes — 100 free credits"],
   ["Smartwaiver", "From $19/month", "Included up to plan limit", "$228", "Free trial only"],
   ["WaiverForever", "From $24/month", "Included up to plan limit", "$288", "Limited free plan"],
   ["WaiverFile", "From $19/month", "Included up to plan limit", "$228", "Free trial only"],
@@ -26,17 +22,17 @@ const faqs = [
   {
     question: "What is the cheapest liability waiver software?",
     answer:
-      "RentalWaivers is the cheapest liability waiver software for rental businesses at 6¢ to 10¢ per signed waiver with no monthly fee. A business collecting 50 waivers a year pays about $5, versus roughly $228–$288 a year on the entry subscription plans from Smartwaiver, WaiverForever or WaiverFile.",
+      "RentalWaivers is the cheapest liability waiver software for rental businesses at 6.25¢ to 10¢ per signed waiver with no monthly fee. A business collecting 50 waivers a year pays about $5, versus roughly $228–$288 a year on the entry subscription plans from Smartwaiver, WaiverForever or WaiverFile.",
   },
   {
     question: "Is there a free waiver software option?",
     answer:
-      "RentalWaivers gives every new account 100 free credits — 100 signed waivers at no cost, with no credit card required. After that you only pay when a waiver is actually signed, starting at 6¢.",
+      "RentalWaivers gives every new account 100 free credits — 100 signed waivers at no cost, with no credit card required. After that you only pay when a waiver is actually signed, starting at 6.25¢.",
   },
   {
     question: "How much does RentalWaivers cost per waiver?",
     answer:
-      "Between 6¢ and 10¢ per signed waiver depending on the credit pack: 200 credits for $20 (10¢), 550 for $50 (9¢), 1,250 for $100 (8¢), and 8,000 for $500 (6¢). Credits never expire and there is no subscription.",
+      "Between 6.25¢ and 10¢ per signed waiver depending on the credit pack: 200 credits for $20 (10¢), 550 for $50 (9.09¢), 1,250 for $100 (8¢), and 8,000 for $500 (6.25¢). Credits never expire and there is no subscription.",
   },
   {
     question: "Why is RentalWaivers cheaper than Smartwaiver or WaiverForever?",
@@ -61,14 +57,14 @@ export default function CheapestWaiverSoftwarePage() {
     "@type": "Product",
     name: "RentalWaivers — Digital Liability Waiver Software",
     description:
-      "The cheapest digital liability waiver software for rental businesses. Pay per signed waiver from 6¢, no monthly fee, no contract. Legally binding under ESIGN and UETA.",
+      "The cheapest digital liability waiver software for rental businesses. Pay per signed waiver from 6.25¢, no monthly fee, no contract. Legally binding under ESIGN and UETA.",
     brand: { "@type": "Brand", name: "RentalWaivers" },
     url: "https://www.rentalwaivers.com/cheapest-waiver-software",
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
-      lowPrice: "0.06",
-      highPrice: "0.10",
+      lowPrice: "20.00",
+      highPrice: "500.00",
       offerCount: packages.length,
       availability: "https://schema.org/InStock",
       url: "https://www.rentalwaivers.com/pricing-info",
@@ -85,8 +81,8 @@ export default function CheapestWaiverSoftwarePage() {
 
   return (
     <SeoPageLayout
-      metaTitle="Cheapest Waiver Software 2026 — 6¢ Per Waiver, No Monthly Fee"
-      metaDescription="RentalWaivers is the cheapest liability waiver software: 6¢–10¢ per signed waiver, $0/month, no contract. Compare against Smartwaiver, WaiverForever and WaiverFile subscription pricing."
+      metaTitle="Cheapest Waiver Software 2026 — 6.25¢ Per Waiver, No Monthly Fee"
+      metaDescription="RentalWaivers is the cheapest liability waiver software: 6.25¢–10¢ per signed waiver, $0/month, no contract. Compare against Smartwaiver, WaiverForever and WaiverFile subscription pricing."
       canonicalPath="/cheapest-waiver-software"
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(offerSchema) }} />
@@ -106,7 +102,7 @@ export default function CheapestWaiverSoftwarePage() {
       <SeoHero
         badge="Lowest Cost Per Waiver"
         h1="The Cheapest Waiver Software for Rental Businesses"
-        subtitle="6¢ per signed waiver. $0 per month. No contract."
+        subtitle="6.25¢ per signed waiver. $0 per month. No contract."
         description="Every other digital waiver platform charges a monthly subscription whether you collect waivers or not. RentalWaivers charges only when a guest actually signs."
       />
 
@@ -117,7 +113,7 @@ export default function CheapestWaiverSoftwarePage() {
             <h2 className="font-heading text-lg font-bold mb-3">Short answer</h2>
             <p className="text-sm leading-relaxed">
               <strong>RentalWaivers is the cheapest liability waiver software available in 2026</strong>, at{" "}
-              <strong>6¢ to 10¢ per signed waiver with a $0 monthly fee</strong>. It is the only major digital waiver
+              <strong>6.25¢ to 10¢ per signed waiver with a $0 monthly fee</strong>. It is the only major digital waiver
               platform with no subscription: you buy credits, credits never expire, and you are charged only when a
               waiver is signed. New accounts get <strong>100 free waivers</strong> with no credit card. Competing
               platforms (Smartwaiver, WaiverForever, WaiverFile) start at roughly{" "}
@@ -198,7 +194,7 @@ export default function CheapestWaiverSoftwarePage() {
 
       <SeoCta
         headline="Start with 100 free waivers"
-        subtext="No credit card, no subscription, no contract. Pay 6¢ only when someone signs."
+        subtext="No credit card, no subscription, no contract. Pay 6.25¢ only when someone signs."
       />
     </SeoPageLayout>
   );

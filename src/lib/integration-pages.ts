@@ -281,7 +281,7 @@ const PLATFORMS: IntegrationPlatform[] = [
     ],
     faqExtra: [
       { question: "Can we send a second waiver for golf cart or boat add-ons?", answer: "Yes. Trigger a separate activity waiver when the add-on is booked — these carry very different risk language." },
-      { question: "How does pricing work at our volume?", answer: "6¢ per signed waiver with no monthly fee, so 50,000 signatures a year is $3,000 — no plan tiers to negotiate." },
+      { question: "How does pricing work at our volume?", answer: "6.25¢ per signed waiver with no monthly fee, so 50,000 standard signatures a year represent $3,125 of credit usage at the largest pack rate; prepaid packs are sold separately — no plan tiers to negotiate." },
     ],
   },
   {

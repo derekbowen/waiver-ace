@@ -116,13 +116,7 @@ export default function BulkSend() {
       isBranded: orgIsBranded(org || {}),
     });
 
-    // Preflight using the real per-waiver cost (plus the 10-credit overdraft buffer).
-    const needed = emails.length * cost.total;
-    if (needed > credits + 10) {
-      toast.error(`This batch needs ${needed} credits (${cost.total} per waiver). You have ${credits}. Add credits or send fewer.`);
-      setSending(false);
-      return;
-    }
+    // Sending is free; completion is charged atomically when each guest signs.
     const tplDefault = templates.find((t: any) => t.id === templateId)?.default_expiration_days;
     const expiryDays = tplDefault && tplDefault > 0 ? tplDefault : 7;
 

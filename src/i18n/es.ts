@@ -88,8 +88,8 @@ export const es: TranslationKeys = {
     statusBreakdown: "Desglose por Estado",
   },
   pricing: {
-    title: "Elige Tu Plan",
-    subtitle: "Paga por lo que uses — cada plan incluye excedente a {rate}/exoneracion",
+    title: "Créditos prepagados",
+    subtitle: "Paga por exoneraciones completadas — sin suscripción mensual obligatoria.",
     manageSubscription: "Administrar Suscripcion",
     currentPlan: "Plan Actual",
     getStarted: "Comenzar",

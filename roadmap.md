@@ -1,5 +1,13 @@
 # Roadmap
 
+## Production pricing consistency repair
+- [x] Audit signup, paid packages, waiver deductions, emails, translations, SEO, and iOS purchase restrictions.
+- [x] Centralize verified pricing; enforce exactly-once signup/purchases and completion-only standard deductions.
+- [x] Preserve existing balances/history/promos, package prices, routes, overdraft, and premium costs.
+- [x] Verify live transactional rules, Stripe configuration, 19 tests, real mobile completion and simulated iOS balance-only access; deliver production report.
+- [ ] Publish updated website and managed agent endpoint — requires owner publishing.
+- [ ] Verify genuine Stripe signed delivery and a new confirmed onboarding/opt-in recharge flow — requires a valid delivery and real payment/account test, not performed with customer charges.
+
 ## Customer family signing request
 - [x] Use Parent/Guardian Legal Name on signing forms that allow minors.
 - [x] Require separate first and last names for every added child, retaining multiple children in one signature.

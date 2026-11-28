@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { SIGNUP_CREDITS } from "../../supabase/functions/_shared/billing-config";
 
 /** True when running inside the native iOS app shell (not mobile Safari). */
 export function isNativeIOS(): boolean {
@@ -30,5 +31,5 @@ export function getSignupPlatform(): "ios" | "android" | "web" {
 }
 
 /** Free credits granted at signup, by platform. */
-export const WEB_SIGNUP_CREDITS = 100;
-export const IOS_SIGNUP_CREDITS = 10;
+export const WEB_SIGNUP_CREDITS = SIGNUP_CREDITS;
+export const IOS_SIGNUP_CREDITS = SIGNUP_CREDITS;

@@ -539,6 +539,7 @@ export type Database = {
       envelopes: {
         Row: {
           booking_id: string | null
+          completion_credit_cost: number | null
           created_at: string
           credits_charged: number
           customer_id: string | null
@@ -567,6 +568,7 @@ export type Database = {
         }
         Insert: {
           booking_id?: string | null
+          completion_credit_cost?: number | null
           created_at?: string
           credits_charged?: number
           customer_id?: string | null
@@ -595,6 +597,7 @@ export type Database = {
         }
         Update: {
           booking_id?: string | null
+          completion_credit_cost?: number | null
           created_at?: string
           credits_charged?: number
           customer_id?: string | null
@@ -1477,6 +1480,10 @@ export type Database = {
         Returns: number
       }
       can_upload_signer_photo: { Args: { _folder: string }; Returns: boolean }
+      charge_completed_waiver: {
+        Args: { p_envelope_id: string; p_signature_id?: string }
+        Returns: undefined
+      }
       cleanup_envelope_rate_limits: { Args: never; Returns: undefined }
       deduct_credit:
         | {
@@ -1563,6 +1570,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      initialize_billing_account: {
+        Args: { p_name: string; p_retention_years?: number; p_user_id: string }
+        Returns: Json
       }
       issue_check_in_pass: { Args: { p_token: string }; Returns: Json }
       move_to_dlq: {

@@ -41,7 +41,7 @@ export const waiverTemplatePages: WaiverTemplatePage[] = [
       "Include alcohol/drug use prohibition language",
     ],
     faqItems: [
-      { question: "Is this kayak waiver template free?", answer: "Yes. Download it for free and customize it for your business. You can use it as a paper waiver or go digital with RentalWaivers starting at 6¢ per signature." },
+      { question: "Is this kayak waiver template free?", answer: "Yes. Download it for free and customize it for your business. You can use it as a paper waiver or go digital with RentalWaivers starting at 6.25¢ per signature." },
       { question: "Does this template cover tandem kayaks?", answer: "Yes — the assumption of risk and liability release language applies to both single and tandem kayak rentals. For tandem kayaks, each participant should sign individually." },
       { question: "What about minors on kayak trips?", answer: "Add a guardian signature field. In most states, a parent can sign on behalf of a minor, though enforceability varies. Always include a separate section for the guardian's signature." },
       { question: "Do I need a lawyer to use this template?", answer: "We recommend having a licensed attorney in your state review your waiver. Waiver enforceability varies by jurisdiction and this template follows general best practices, not state-specific legal requirements." },

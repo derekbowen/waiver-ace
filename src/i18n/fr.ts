@@ -88,8 +88,8 @@ export const fr: TranslationKeys = {
     statusBreakdown: "Répartition par Statut",
   },
   pricing: {
-    title: "Choisissez Votre Plan",
-    subtitle: "Payez ce que vous utilisez — chaque plan inclut un excédent à {rate}/décharge",
+    title: "Crédits prépayés",
+    subtitle: "Payez les décharges signées — sans abonnement mensuel obligatoire.",
     manageSubscription: "Gérer l'Abonnement",
     currentPlan: "Plan Actuel",
     getStarted: "Commencer",

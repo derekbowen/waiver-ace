@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
+import { SIGNUP_CREDITS } from "../_shared/billing-config.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const MAX_LEN = 800;
 const SYSTEM_PROMPT = `You are the support assistant for RentalWaivers.com, a pay-per-use digital liability waiver platform for rental and activity businesses.
 
 Facts you may use:
-- Pricing: credits only, 6 cents per signed waiver, no monthly fees, no contract. 250 free credits to start.
+- Pricing: prepaid credits only, starting at 6.25 cents per standard completed waiver, no mandatory monthly subscription, no contract. ${SIGNUP_CREDITS} free credits to start, no credit card required. Drafts and unsigned waivers do not consume standard credits. Premium features have separate credit charges.
 - Waivers are legally binding under the ESIGN Act and UETA in all 50 US states.
 - Features: templates, QR code and kiosk signing, group waivers, minors/guardian signing, audit trails, signed PDF storage, API, webhooks, Guesty/Hospitable/Lodgify integrations.
 - Signers get an email link; admins can resend a signing email from the envelope page.

@@ -9,5 +9,5 @@ export const it: TranslationKeys = {
   settings: { title: "Impostazioni", subtitle: "Gestisci la tua organizzazione", orgName: "Nome Organizzazione", retention: "Conservazione PDF (anni)", createOrg: "Crea Organizzazione", saveChanges: "Salva Modifiche" },
   team: { title: "Membri del Team", subtitle: "Gestisci il tuo team e invita nuovi membri", invite: "Invita Membro", sendInvite: "Invia Invito", pendingInvites: "Inviti in Attesa", currentMembers: "Membri Attuali", you: "Tu" },
   analytics: { title: "Analisi", subtitle: "Prestazioni e statistiche di utilizzo degli esoneri", exportCsv: "Esporta CSV", totalEnvelopes: "Totale Buste", completionRate: "Tasso di Completamento", monthlyUsage: "Utilizzo Mensile", waiversOverTime: "Esoneri nel Tempo (30 giorni)", statusBreakdown: "Ripartizione per Stato" },
-  pricing: { title: "Scegli il Tuo Piano", subtitle: "Paga solo quello che usi — ogni piano include eccedenza a {rate}/esonero", manageSubscription: "Gestisci Abbonamento", currentPlan: "Piano Attuale", getStarted: "Inizia", switchPlan: "Cambia Piano", downgrade: "Declassa" },
+  pricing: { title: "Crediti prepagati", subtitle: "Paga per le liberatorie firmate — nessun abbonamento mensile obbligatorio.", manageSubscription: "Gestisci Abbonamento", currentPlan: "Piano Attuale", getStarted: "Inizia", switchPlan: "Cambia Piano", downgrade: "Declassa" },
 };

@@ -1,3 +1,4 @@
+import { CREDIT_PACKAGES as VERIFIED_PACKAGES, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
 export interface CreditPackage {
   id: string;
   credits: number;
@@ -7,13 +8,11 @@ export interface CreditPackage {
   popular?: boolean;
 }
 
-export const CREDIT_PACKAGES: CreditPackage[] = [
-  { id: "pkg_200", credits: 200, price: 20, perWaiver: "10¢", label: "Great for casual hosts" },
-  { id: "pkg_550", credits: 550, price: 50, perWaiver: "9¢", label: "" },
-  { id: "pkg_1250", credits: 1250, price: 100, perWaiver: "8¢", label: "The Sweet Spot", popular: true },
-  { id: "pkg_3500", credits: 3500, price: 250, perWaiver: "7¢", label: "" },
-  { id: "pkg_8000", credits: 8000, price: 500, perWaiver: "6¢", label: "For power hosts" },
-];
+export const CREDIT_PACKAGES: CreditPackage[] = VERIFIED_PACKAGES.map((p) => ({
+  id: p.id, credits: p.credits, price: p.priceCents / 100,
+  perWaiver: creditUnitPrice(p.priceCents, p.credits), label: p.label,
+  popular: "popular" in p ? p.popular : false,
+}));
 
 export type PackageId = (typeof CREDIT_PACKAGES)[number]["id"];
 

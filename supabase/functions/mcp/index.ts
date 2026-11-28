@@ -200,7 +200,7 @@ import { z as z4 } from "npm:zod@^3.25.76";
 var send_waiver_default = defineTool4({
   name: "send_waiver",
   title: "Send a waiver",
-  description: "Create a waiver from a template and email it to the signer. Deducts credits from the account, the same as sending from the app.",
+  description: "Create a waiver from a template and email it to the signer. Creation is free; credits are deducted only when the guest completes signing.",
   inputSchema: {
     template_id: z4.string().uuid().describe("Template to send (see list_templates)."),
     signer_email: z4.string().trim().email().describe("Email address of the person who must sign."),
@@ -234,7 +234,7 @@ var send_waiver_default = defineTool4({
       booking_id: args.booking_id ?? null,
       status: "sent",
       is_group_waiver: false,
-      credits_charged: cost,
+      credits_charged: 0,
       expires_at: args.expires_in_days ? new Date(Date.now() + args.expires_in_days * 864e5).toISOString() : null,
       payload: { booking_id: args.booking_id ?? null, rental_date: args.rental_date ?? null }
     }).select("id,signing_token").single();
@@ -266,7 +266,7 @@ var send_waiver_default = defineTool4({
     const waiver = {
       id: envelopeId,
       signing_url: `https://www.rentalwaivers.com/waiver/${String(envelopeRow.signing_token)}`,
-      credits_charged: cost,
+      credits_charged: 0,
       email_sent: emailSent
     };
     return {

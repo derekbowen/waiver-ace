@@ -1,11 +1,13 @@
 type PurchaseSession = {
   mode: string | null;
   payment_status: string;
+  status?: string | null;
   metadata: Record<string, string> | null;
 };
 
 export function paidCreditAmount(session: PurchaseSession): number | null {
   if (session.mode !== "payment" || session.payment_status !== "paid") return null;
+  if (session.status != null && session.status !== "complete") return null;
   const value = session.metadata?.credits;
   if (!value || !/^\d+$/.test(value)) return null;
   const credits = Number(value);

@@ -70,6 +70,22 @@ serve(async (req) => {
       });
     }
 
+    // Completion-trigger billing now owns deductions. Refreshing the wallet
+    // invokes existing opted-in auto-recharge at its configured threshold.
+    if (wallet.auto_recharge_enabled && wallet.credits <= wallet.auto_recharge_threshold) {
+      try {
+        const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/auto-recharge`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+          body: JSON.stringify({ org_id: profile.org_id }),
+        });
+        if (response.ok) {
+          const { data: refreshed } = await supabaseClient.from("wallets").select("credits").eq("org_id", profile.org_id).single();
+          if (refreshed) wallet.credits = refreshed.credits;
+        }
+      } catch (error) { console.error("Auto-recharge refresh failed", error); }
+    }
+
     const balance = wallet.credits;
     let status: string;
     if (balance > 10) status = "healthy";

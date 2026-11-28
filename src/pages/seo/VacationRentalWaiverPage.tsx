@@ -20,7 +20,7 @@ const faqItems = [
   },
   {
     question: "Is this vacation rental waiver template free?",
-    answer: "Yes. Download it free and customize it for your property, or go digital with RentalWaivers starting at 6¢ per signed waiver with no monthly fee.",
+    answer: "Yes. Download it free and customize it for your property, or go digital with RentalWaivers starting at 6.25¢ per signed waiver with no monthly fee.",
   },
   {
     question: "When should guests sign the waiver?",
@@ -42,7 +42,7 @@ export default function VacationRentalWaiverPage() {
   return (
     <SeoPageLayout
       metaTitle="Vacation Rental Waiver — Free Template & Digital Signing | RentalWaivers"
-      metaDescription="Free vacation rental waiver template for hosts. Protect your property from guest injury claims — pools, hot tubs, docks, and more. Collect e-signatures automatically, 6¢ per waiver."
+      metaDescription="Free vacation rental waiver template for hosts. Protect your property from guest injury claims — pools, hot tubs, docks, and more. Collect e-signatures automatically, 6.25¢ per waiver."
       canonicalPath="/p/vacation-rental-waiver"
     >
       <JsonLd
@@ -158,14 +158,14 @@ export default function VacationRentalWaiverPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="6¢ Per Waiver. No Monthly Fee.">
+      <SeoSection title="6.25¢ Per Waiver. No Monthly Fee.">
         <div className="bg-muted/50 rounded-lg p-6 space-y-4 text-sm text-muted-foreground">
           <p>
             Most waiver software charges $18–$260/month whether you book guests or not. Vacation rentals are seasonal — why pay through your slow months? <strong className="text-foreground">RentalWaivers charges only when a waiver is signed.</strong>
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { value: "6¢", label: "Per signed waiver" },
+              { value: "6.25¢", label: "Per signed waiver" },
               { value: "$0", label: "Monthly fee, ever" },
               { value: "60s", label: "Average signing time" },
             ].map((s) => (
@@ -182,7 +182,7 @@ export default function VacationRentalWaiverPage() {
 
       <SeoCta
         headline="Get your vacation rental waiver in place tonight"
-        subtext="Free template, digital signing, automatic delivery. 6¢ per waiver, no monthly fee — protect your property before the next check-in."
+        subtext="Free template, digital signing, automatic delivery. 6.25¢ per waiver, no monthly fee — protect your property before the next check-in."
       />
 
       <InternalLinks currentSlug="vacation-rental-waiver" />

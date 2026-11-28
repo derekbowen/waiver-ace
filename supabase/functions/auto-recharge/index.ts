@@ -1,3 +1,4 @@
+import { CHECKOUT_PACKAGES } from "../_shared/billing-config.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -9,13 +10,7 @@ const corsHeaders = {
 };
 
 // Must match create-checkout and credit-packages.ts
-const PACKAGES: Record<string, { credits: number; price: number; label: string }> = {
-  pkg_200:  { credits: 200,  price: 2000,  label: "200 Credits" },
-  pkg_550:  { credits: 550,  price: 5000,  label: "550 Credits" },
-  pkg_1250: { credits: 1250, price: 10000, label: "1,250 Credits" },
-  pkg_3500: { credits: 3500, price: 25000, label: "3,500 Credits" },
-  pkg_8000: { credits: 8000, price: 50000, label: "8,000 Credits" },
-};
+const PACKAGES = CHECKOUT_PACKAGES;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -87,6 +82,14 @@ serve(async (req) => {
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
 
+    // One balance-depletion cycle has one Stripe idempotency key, including
+    // concurrent workers and retries after payment succeeds but crediting fails.
+    const { data: deduction, error: deductionError } = await supabase
+      .from("credit_transactions").select("id").eq("org_id", org_id)
+      .lt("credits_delta", 0).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (deductionError) throw deductionError;
+    const rechargeKey = `recharge_${org_id}_${deduction?.id ?? "initial"}`;
+
     // Create off-session payment intent
     const paymentIntent = await stripe.paymentIntents.create({
       amount: pkg.price,
@@ -101,7 +104,7 @@ serve(async (req) => {
         credits: String(pkg.credits),
         auto_recharge: "true",
       },
-    });
+    }, { idempotencyKey: rechargeKey });
 
     if (paymentIntent.status === "succeeded") {
       // Add credits

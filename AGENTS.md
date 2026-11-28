@@ -3,8 +3,12 @@
 - Individual and group signing share child-name fields and validation; serialize separate names alongside the existing combined name to preserve PDF/email compatibility without changing stored historical signatures.
 
 - Server-side purchase grants use the shared purchase-credit helper and the uniquely named add_credits_internal routine; overloaded add_credits cannot be resolved by the JSON RPC API.
+- Shared server billing configuration is the source for checkout, auto-recharge, and public package displays; database signup policy is covered by live transactional regression tests to prevent configuration drift.
+- Database completion triggers own waiver credit deductions across every creation channel; legacy creation RPCs defer waiver charges and preserve one-time premium-tool charges, preventing unsigned billing and double charging.
+- Account creation is service-only and initialization locks the profile in one transaction, purchase references are unique with wallet locks, and group signing carries a stable per-submission request ID; retries must not multiply accounts, credits, or signatures.
 
 - Golf cart agreements use the existing template body and signature_data JSON, with a shared driver form; no new application tables are needed.
 - License images use a dedicated private bucket with no client access policies; a token-validated function handles uploads and checks same-organization admin membership and signed attachment references before issuing 60-second download links. License images never enter PDFs or completion emails.
 - Each additional golf cart driver signs separately through existing signing workflows; staff verifies licenses and authorization, because a signature is not identity verification.
 - Waiver acknowledgments are independent template presets identifying the original waiver by title, revision and reference; no automatic two-document sequencing or linking is implied.
+- Auto-recharge uses the latest deduction as its Stripe idempotency key and is checked during wallet refresh; concurrent workers cannot double-charge one balance-depletion cycle.

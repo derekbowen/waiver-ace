@@ -34,7 +34,7 @@ export default function IntegrationDetailPage() {
     },
     {
       question: `What does the ${p.name} integration cost?`,
-      answer: `Nothing extra. You pay 6¢ per signed waiver with no monthly fee, and the first 100 signatures are free.`,
+      answer: `Nothing extra. You pay 6.25¢ per signed waiver with no monthly fee, and the first 100 signatures are free.`,
     },
     ...p.faqExtra,
   ];
@@ -42,7 +42,7 @@ export default function IntegrationDetailPage() {
   return (
     <SeoPageLayout
       metaTitle={`${p.name} Waiver Integration — Auto-Send Liability Waivers on Every Booking | RentalWaivers`}
-      metaDescription={`Connect ${p.name} to RentalWaivers and send a liability waiver automatically when ${p.trigger}. Prefilled guest data, minors and guardian consent, tamper-proof PDF. 6¢ per waiver, no monthly fee.`}
+      metaDescription={`Connect ${p.name} to RentalWaivers and send a liability waiver automatically when ${p.trigger}. Prefilled guest data, minors and guardian consent, tamper-proof PDF. 6.25¢ per waiver, no monthly fee.`}
       canonicalPath={`/integrations/${p.slug}`}
     >
       <JsonLd
@@ -155,7 +155,7 @@ export default function IntegrationDetailPage() {
 
       <SeoCta
         headline={`Connect ${p.name} and stop chasing signatures`}
-        subtext="100 free signatures, then 6¢ each. No monthly fee, no setup cost."
+        subtext="100 free signatures, then from 6.25¢ each. No monthly fee, no setup cost."
       />
 
       <div className="container max-w-5xl pb-8">
