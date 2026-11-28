@@ -109,7 +109,7 @@
       {
         "name": "send_waiver",
         "title": "Send a waiver",
-        "description": "Create a waiver from a template and email it to the signer. Deducts credits from the account, the same as sending from the app.",
+        "description": "Create a waiver from a template and email it to the signer. Creation is free; credits are deducted only when the guest completes signing.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
