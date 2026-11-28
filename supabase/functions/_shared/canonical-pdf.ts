@@ -52,7 +52,7 @@ export async function sha256(bytes: Uint8Array) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes))), b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function evidenceHash(e: PdfEvidence, signers: PdfSigner[]) {
-  return sha256(new TextEncoder().encode(stableJson({ id:e.id,template:e.template_versions,payload:e.payload,signature:e.signature_data,signed_at:e.signed_at,signer_name:e.signer_name,signer_email:e.signer_email,signers })));
+  return sha256(new TextEncoder().encode(stableJson({ renderer_revision:'canonical-v2-authoritative-time',id:e.id,template:e.template_versions,payload:e.payload,signature:e.signature_data,signed_at:e.signed_at,signer_name:e.signer_name,signer_email:e.signer_email,signers })));
 }
 export async function buildCanonicalPdf(e: PdfEvidence, signers: PdfSigner[], orgName: string, title: string, reconstructedAt: string) {
   const pdf = await PDFDocument.create(); pdf.registerFontkit(pdfFontkit);

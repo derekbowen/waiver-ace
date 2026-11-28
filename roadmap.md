@@ -1,14 +1,18 @@
 # Roadmap
 
 ## Approved reliability repairs
+- [x] All 268 historical reconstructions passed across 770 pages: original SHA-256 manifests, complete agreement extraction, exact snapshots/signatures, version hashes and separate dates; final audit 282 signed PDFs / 803 pages, no missing signed files.
+- [x] Restored hourly prospective reminders with atomic identities, max three at 24-hour spacing; managed auth and concurrent QA expiration delivery verified, no historical replay.
 - [ ] Incident evidence preserved; database history deletion and daily three-day cleanup remain separate pending actions until owner confirms backup availability (owner reaffirmed deferral).
 - [x] Diagnose missing-queue historical failures; managed wake-on-enqueue receipts, bounded retries and persistent identities; two fresh QA receipts accepted once each; no backlog replay.
 - [x] Canonical Unicode multipage PDFs, immutable versions, three identified missing PDFs plus one additional signed group recovered; 268 truncated and five uncertain legacy originals retained with replacements; real account download verified.
 - [x] Evidence-supported atomic ledger-only reconciliation: wallets unchanged at 249 and 242; ledgers match; prices preserved.
 - [x] New organization retention default corrected to seven years; existing commitments unchanged; public retention claims reconciled; no legal-document deletion.
 - [x] 22 focused tests and three canonical PDF tests passed; live concurrent standard/group signing, duplicate receipt identity and organization isolation verified; readiness report delivered without publishing.
-- [ ] Reminder scheduling remains inactive; reactivation needs a safe prospective boundary so historical unsigned waivers are not emailed.
-- [ ] Inbox arrival and production retry fault injection remain unverified; provider acceptance is confirmed, not inbox delivery.
+- [x] Reminder scheduling active only for waivers created after 2026-11-28 02:14:47.756899 UTC; first real 24-hour reminder and first scheduled hourly invocation have not elapsed during testing.
+- [x] Owner confirmed both recent individual/group QA receipts arrived in the inbox; record this in final readiness.
+- [x] 32 focused tests plus six PDF/preservation tests passed; provider outage, 429, and logging-failure test doubles passed, not a forced production-provider outage.
+- [ ] Previously missing original object for one recovered waiver cannot be recovered without a backup; complete reconstructed signed PDF is verified and available.
 
 ## Production pricing consistency repair
 - [x] Audit signup, paid packages, waiver deductions, emails, translations, SEO, and iOS purchase restrictions.

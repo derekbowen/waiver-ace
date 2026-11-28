@@ -290,7 +290,8 @@ export async function sendEmail(params: {
   envelopeId?: string;
   idempotencyKey?: string;
   durable?: boolean;
-}): Promise<{ success: boolean; id?: string; error?: string; attempts?: number }> {
+  lifecycle?: { kind: 'reminder' | 'expired'; expectedCount: number };
+}): Promise<{ success: boolean; id?: string; error?: string; attempts?: number; queued?: boolean }> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
@@ -317,8 +318,9 @@ export async function sendEmail(params: {
     if(params.durable) {
       const client=adminClient();
       if(!client || !params.envelopeId || !params.idempotencyKey || !unsubscribeToken)throw new Error('Durable receipt configuration required');
-      const {error}=await client.rpc('enqueue_completion_email',{p_message_id:messageId,p_envelope_id:params.envelopeId,p_payload:{message_id:messageId,idempotency_key:messageId,to:recipient,from:params.from || 'Rental Waivers <noreply@rentalwaivers.com>',sender_domain:'notify.rentalwaivers.com',subject:params.subject,html:params.html,text:textBody,purpose:'transactional',label:templateName,unsubscribe_token:unsubscribeToken,queued_at:new Date().toISOString(),envelope_id:params.envelopeId}});
+      const {data:queued,error}=await client.rpc(params.lifecycle?'enqueue_waiver_lifecycle_email':'enqueue_completion_email',{p_message_id:messageId,p_envelope_id:params.envelopeId,...(params.lifecycle?{p_kind:params.lifecycle.kind,p_expected_count:params.lifecycle.expectedCount}:{}),p_payload:{message_id:messageId,idempotency_key:messageId,to:recipient,from:params.from || 'Rental Waivers <noreply@rentalwaivers.com>',sender_domain:'notify.rentalwaivers.com',subject:params.subject,html:params.html,text:textBody,purpose:'transactional',label:templateName,unsubscribe_token:unsubscribeToken,queued_at:new Date().toISOString(),envelope_id:params.envelopeId,...(params.lifecycle?{lifecycle_kind:params.lifecycle.kind}: {})}});
       if(error)throw error;
+      if(params.lifecycle && !queued)return {success:true,queued:false};
       await logDelivery({message_id:messageId,template_name:templateName,recipient_email:recipient,status:'pending',metadata:{envelope_id:params.envelopeId,queued:true}});
       continue;
     }
@@ -414,6 +416,6 @@ export async function sendEmail(params: {
     }
   }
 
-  return { success: true, id: messageIds.join(','), attempts: totalAttempts };
+  return { success: true, id: messageIds.join(','), attempts: totalAttempts, queued: params.durable };
 }
 

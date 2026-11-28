@@ -3,6 +3,7 @@ import { isTrustedServiceBearer } from '../_shared/service-auth.ts'
 import { retryDelaySeconds } from '../_shared/email-retry.ts'
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { deliverAndRecord } from '../_shared/queued-delivery.ts'
 
 const MAX_RETRIES = 5
 const DEFAULT_BATCH_SIZE = 10
@@ -166,6 +167,12 @@ Deno.serve(async (req) => {
       if(Date.now()-startedAt>20000)break
       const msg = messages[i]
       const payload = msg.message
+      if(payload.lifecycle_kind && payload.envelope_id) {
+        const {data:waiver,error:waiverError}=await supabase.from('envelopes').select('status,signed_at').eq('id',payload.envelope_id).single();
+        if(waiverError)return new Response(JSON.stringify({error:'Lifecycle status unavailable'}),{status:500,headers:{...corsHeaders,'Content-Type':'application/json'}});
+        const valid=payload.lifecycle_kind==='reminder'?['sent','viewed'].includes(waiver.status) && !waiver.signed_at:waiver.status==='expired';
+        if(!valid){await supabase.rpc('delete_email',{queue_name:queue,message_id:msg.msg_id});continue;}
+      }
       const failedAttempts =
         payload?.message_id && typeof payload.message_id === 'string'
           ? (failedAttemptsByMessageId.get(payload.message_id) ?? 0)
@@ -224,7 +231,12 @@ Deno.serve(async (req) => {
 
       try {
         if(!payload.idempotency_key || !payload.message_id)throw new Error("Persistent email identity required")
-        await sendLovableEmail(
+        if(queue==='transactional_emails') {
+          const {data:suppressed,error:suppressionError}=await supabase.from('suppressed_emails').select('id').eq('email',String(payload.to).trim().toLowerCase()).limit(1);
+          if(suppressionError)throw suppressionError;
+          if(suppressed?.length){await moveToDlq(supabase,queue,msg,'Recipient suppressed');continue;}
+        }
+        await deliverAndRecord(payload.idempotency_key, async (identity)=>sendLovableEmail(
           {
             run_id: payload.run_id,
             to: payload.to,
@@ -235,7 +247,7 @@ Deno.serve(async (req) => {
             text: payload.text,
             purpose: payload.purpose,
             label: payload.label,
-            idempotency_key: payload.idempotency_key,
+            idempotency_key: identity,
             unsubscribe_token: payload.unsubscribe_token,
             message_id: payload.message_id,
           },
@@ -243,14 +255,17 @@ Deno.serve(async (req) => {
           // falls back to the default Lovable API endpoint (https://api.lovable.dev).
           // Set LOVABLE_SEND_URL as a Supabase secret to override (e.g. for local dev).
           { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
-        )
+        ), async (providerResult)=>{
 
         // Log success
-        await supabase.from('email_send_log').insert({
+        const {error:logError}=await supabase.from('email_send_log').insert({
           message_id: payload.message_id,
           template_name: payload.label || queue,
           recipient_email: payload.to,
           status: 'sent',
+          metadata: { provider_id: providerResult?.id ?? null, envelope_id: payload.envelope_id ?? null },
+        })
+        if(logError)throw logError;
         })
 
         // Delete from queue

@@ -16,3 +16,5 @@
 - Completion email identities derive from the recorded signature and recipient; provider idempotency plus persistent sent logs prevent repeated requests from redelivering, while failures must not be counted as successful confirmations.
 - Completion receipts are atomically queued once per identity using the managed wake-on-enqueue worker; retry schedules must disarm after drain, so idle operations never require permanent polling.
 - Reliability maintenance is service-only across organizations and otherwise same-organization-admin scoped; explicit waiver IDs are required for reconstruction to prevent accidental bulk replacement.
+- Original PDFs have immutable, separately observed hash manifests; integrity audits compare complete extracted legal text and embedded snapshots, so a canonical producer label alone is never proof of completeness.
+- Automatic lifecycle notices use a stored prospective boundary and atomic per-waiver queue identities; hourly checks and 24-hour spacing prevent historical replay and duplicate reminders.

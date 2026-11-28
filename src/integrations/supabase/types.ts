@@ -1368,6 +1368,98 @@ export type Database = {
           },
         ]
       }
+      waiver_lifecycle_dispatches: {
+        Row: {
+          envelope_id: string
+          kind: string
+          message_id: string
+          ordinal: number
+          queued_at: string
+        }
+        Insert: {
+          envelope_id: string
+          kind: string
+          message_id: string
+          ordinal: number
+          queued_at?: string
+        }
+        Update: {
+          envelope_id?: string
+          kind?: string
+          message_id?: string
+          ordinal?: number
+          queued_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waiver_lifecycle_dispatches_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waiver_original_documents: {
+        Row: {
+          envelope_id: string
+          file_size: number
+          observed_at: string
+          observed_sha256: string
+          org_id: string
+          recorded_sha256: string | null
+          storage_key: string
+        }
+        Insert: {
+          envelope_id: string
+          file_size: number
+          observed_at?: string
+          observed_sha256: string
+          org_id: string
+          recorded_sha256?: string | null
+          storage_key: string
+        }
+        Update: {
+          envelope_id?: string
+          file_size?: number
+          observed_at?: string
+          observed_sha256?: string
+          org_id?: string
+          recorded_sha256?: string | null
+          storage_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waiver_original_documents_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waiver_original_documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waiver_reminder_policy: {
+        Row: {
+          activated_at: string
+          id: number
+        }
+        Insert: {
+          activated_at?: string
+          id: number
+        }
+        Update: {
+          activated_at?: string
+          id?: number
+        }
+        Relationships: []
+      }
       wallets: {
         Row: {
           auto_recharge_enabled: boolean
@@ -1607,6 +1699,16 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      enqueue_waiver_lifecycle_email: {
+        Args: {
+          p_envelope_id: string
+          p_expected_count: number
+          p_kind: string
+          p_message_id: string
+          p_payload: Json
+        }
+        Returns: boolean
       }
       finalize_waiver_document: {
         Args: {

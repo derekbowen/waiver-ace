@@ -1,4 +1,5 @@
 import { buildCanonicalPdf, evidenceHash, sha256 } from './canonical-pdf.ts';
+import { preserveOriginalDocument } from './original-document.ts';
 export async function ensureWaiverDocument(client:any, envelope:any, reason='completion') {
   const {data:signers,error:signerError}=await client.from('group_signatures').select('id,signer_name,signer_email,signed_at,initials,signature_data,ip_address,user_agent').eq('envelope_id',envelope.id).order('signed_at').order('id');
   if(signerError)throw signerError;
@@ -16,6 +17,11 @@ export async function ensureWaiverDocument(client:any, envelope:any, reason='com
   const {data:template,error:templateErr}=await client.from('templates').select('name').eq('id',envelope.template_versions.template_id).single();
   if(orgErr || templateErr)throw orgErr || templateErr;
   const {bytes,pageCount}=await buildCanonicalPdf(envelope,signers || [],org.name,template.name,new Date().toISOString());
+  if(envelope.pdf_storage_key) {
+    const {data:original}=await client.storage.from('waiver-pdfs').download(envelope.pdf_storage_key);
+    if(original)await preserveOriginalDocument(client,envelope,envelope.pdf_storage_key);
+    // Missing originals remain explicitly recorded by previous_storage_key, never fabricated.
+  }
   const key=`waivers/${envelope.org_id}/${envelope.id}/versions/${fingerprint}.pdf`;
   const {error:uploadError}=await client.storage.from('waiver-pdfs').upload(key,bytes,{contentType:'application/pdf',upsert:false});
   // Concurrent writer wins immutable key; read and hash exactly the winning bytes.

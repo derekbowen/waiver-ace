@@ -1,147 +1,46 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3.25.76';
+import { authenticateCronRequest } from '../_shared/cron-auth.ts';
+import { isTrustedServiceBearer } from '../_shared/service-auth.ts';
+import { buildEmail, sendEmail } from '../_shared/email-builder.ts';
+import { reminderEligible } from '../_shared/reminder-policy.ts';
 
-// This function should be invoked via a cron job (e.g., Supabase pg_cron or external scheduler)
-// It handles two things:
-// 1. Sends reminder emails for unsigned envelopes older than 24 hours
-// 2. Expires envelopes past their expires_at date and notifies signers
-
-serve(async (req: Request) => {
-  // Auth: only allow internal calls with the service-role key
-  const token = req.headers.get("Authorization")?.replace("Bearer ", "");
-  if (token !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+Deno.serve(async (req: Request) => {
+  const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
+  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
+  const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if(!url || !key)return reply({error:'Configuration unavailable'},500);
+  const token=req.headers.get('authorization')?.replace(/^Bearer /,'');
+  if(!await isTrustedServiceBearer(url,key,token)) {
+    const authFailure=authenticateCronRequest(req);if(authFailure)return authFailure;
   }
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-
-  const results = { reminders_sent: 0, expired: 0, errors: [] as string[] };
-
   try {
-    // --- Expire overdue envelopes ---
-    const now = new Date().toISOString();
-    const { data: overdue } = await supabase
-      .from("envelopes")
-      .select("id, signer_email, signer_name, org_id")
-      .in("status", ["sent", "viewed"])
-      .not("expires_at", "is", null)
-      .lt("expires_at", now);
-
-    if (overdue && overdue.length > 0) {
-      const ids = overdue.map((e: any) => e.id);
-      await supabase.from("envelopes").update({ status: "expired" }).in("id", ids);
-      for (const env of overdue) {
-        await supabase.from("envelope_events").insert({
-          envelope_id: env.id,
-          event_type: "envelope.expired",
-          metadata: { source: "auto" },
-        });
-
-        // Send expiration notification
-        try {
-          const notifyUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-envelope-notification`;
-          await fetch(notifyUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-            },
-            body: JSON.stringify({ envelope_id: env.id, event_type: "expired" }),
-          });
-        } catch (notifyErr: any) {
-          results.errors.push(`expire-notify ${env.id}: ${notifyErr.message}`);
-        }
-      }
-      results.expired = ids.length;
-    }
-
-    // --- Send reminders for unsigned envelopes ---
-    const MAX_REMINDERS_PER_ENVELOPE = 3;
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-    const { data: pending } = await supabase
-      .from("envelopes")
-      .select("id, signer_email, signer_name, signing_token, org_id, reminder_count")
-      .in("status", ["sent", "viewed"])
-      .lt("created_at", oneDayAgo)
-      .lt("reminder_count", MAX_REMINDERS_PER_ENVELOPE)
-      .limit(50);
-
-    if (!pending) {
-      return new Response(JSON.stringify(results), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    for (const env of pending) {
-      // Check if we already sent a reminder in the last 24h
-      const { data: recentReminder } = await supabase
-        .from("envelope_events")
-        .select("id")
-        .eq("envelope_id", env.id)
-        .eq("event_type", "envelope.reminder_sent")
-        .gt("created_at", oneDayAgo)
-        .limit(1);
-
-      if (recentReminder && recentReminder.length > 0) continue;
-
-      // Get org name
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("name")
-        .eq("id", env.org_id)
-        .single();
-
-      const baseUrl = Deno.env.get("SITE_URL") || "https://rentalwaivers.com";
-      const signingUrl = `${baseUrl}/sign/${env.signing_token}`;
-      const orgName = org?.name || "Rental Waivers";
-      const displayName = env.signer_name || "there";
-
+    const input=z.object({dry_run:z.boolean().default(false),envelope_id:z.string().uuid().optional()}).parse(await req.json());
+    const client=createClient(url,key);
+    const {data:policy,error:policyError}=await client.from('waiver_reminder_policy').select('activated_at').eq('id',1).single();
+    if(policyError || !policy)throw new Error('Prospective reminder policy unavailable');
+    let query=client.from('envelopes').select('id,created_at,expires_at,signer_email,signer_name,signing_token,org_id,reminder_count,status,is_group_waiver,signed_at')
+      .in('status',['sent','viewed']).eq('is_group_waiver',false).gte('created_at',policy.activated_at)
+      .or(`and(reminder_count.lt.3,created_at.lte.${new Date(Date.now()-24*60*60*1000).toISOString()}),expires_at.lte.${new Date().toISOString()}`)
+      .order('created_at').limit(50);
+    if(input.envelope_id)query=query.eq('id',input.envelope_id);
+    const {data:rows,error}=await query;if(error)throw error;
+    const now=Date.now(),result={reminders_queued:0,expirations_queued:0,eligible:0,errors:0,dry_run:input.dry_run,prospective_since:policy.activated_at};
+    for(const e of rows || []) {
+      const expired=e.expires_at && Date.parse(e.expires_at)<=now;
+      if(!expired && !reminderEligible(e,policy.activated_at,now))continue;
+      result.eligible++;
+      if(input.dry_run)continue;
       try {
-        const html = buildEmail({
-          previewText: `Reminder: Your waiver from ${orgName} is waiting for your signature`,
-          orgName,
-          greeting: `Hi ${displayName},`,
-          sections: [
-            { type: "text", content: "This is a friendly reminder that you have a waiver awaiting your signature." },
-            { type: "button", content: "Review & Sign Now", href: signingUrl },
-            { type: "small", content: "If you've already signed, please disregard this email." },
-          ],
-          footerText: "This is an automated reminder.",
-        });
-
-        const result = await sendEmail({
-          to: env.signer_email,
-          subject: `Reminder: Your waiver is waiting for your signature`,
-          html,
-        });
-
-        if (result.success) {
-          await supabase.from("envelope_events").insert({
-            envelope_id: env.id,
-            event_type: "envelope.reminder_sent",
-            metadata: { source: "auto" },
-          });
-          // Increment reminder_count on the envelope
-          await supabase.from("envelopes").update({ reminder_count: (env as any).reminder_count + 1 }).eq("id", env.id);
-          results.reminders_sent++;
-        }
-      } catch (emailErr: any) {
-        results.errors.push(`${env.id}: ${emailErr.message}`);
-      }
+        const kind=expired?'expired':'reminder';
+        const {data:org,error:orgError}=await client.from('organizations').select('name').eq('id',e.org_id).single();if(orgError)throw orgError;
+        const html=buildEmail({previewText:expired?'Your waiver link has expired':'Your waiver is waiting for your signature',orgName:org?.name || 'Rental Waivers',greeting:`Hi ${e.signer_name || 'there'},`,sections:expired?[{type:'text',content:'Your waiver link has expired. Please contact the rental operator for a new link.'}]:[{type:'text',content:'You have a waiver awaiting your signature.'},{type:'button',content:'Review & Sign Now',href:`${Deno.env.get('SITE_URL') || 'https://rentalwaivers.com'}/sign/${e.signing_token}`}],footerText:'This is an automated waiver notice.'});
+        const sent=await sendEmail({to:e.signer_email,subject:expired?'Your waiver link has expired':'Reminder: Your waiver is waiting for your signature',html,templateName:`waiver-${kind}`,envelopeId:e.id,idempotencyKey:`waiver-${kind}-${e.id}-${expired?0:e.reminder_count+1}`,durable:true,lifecycle:{kind,expectedCount:e.reminder_count}});
+        if(!sent.success)throw new Error('Queue rejected notice');
+        if(sent.queued){if(expired)result.expirations_queued++;else result.reminders_queued++;}
+      }catch {result.errors++;}
     }
-  } catch (err: any) {
-    results.errors.push(err.message);
-  }
-
-  return new Response(JSON.stringify(results), {
-    headers: { "Content-Type": "application/json" },
-  });
+    return reply(result,result.errors?500:200);
+  }catch(error){console.error('Lifecycle processing failed',error instanceof Error?error.message:'Unknown error');return reply({error:'Lifecycle processing failed'},error instanceof z.ZodError?400:500);}
 });
