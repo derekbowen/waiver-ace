@@ -6,6 +6,9 @@
 - Native CRM owns consent and contacts; Emailit handles approved opt-in delivery through a server-only connector, independently of existing transactional waiver receipts.
 - Cloud AI declarations live in the functions' shared directory with a function-local import map, so deployments do not depend on browser-only generated files.
 - CRM registration linking uses verified account emails, and conversation deletion removes derived activity metadata, preventing unverified attribution and residual chat data.
+- Shared Emailit events are raw-byte authenticated, ownership-filtered and transactionally claimed by event ID before side effects; unrelated payloads never enter CRM storage.
+- Reply routes bind opaque addresses to active contact-linked conversations; inbound mail stays human-controlled and does not invoke AI or automatic replies.
+- CRM email resources are explicitly registered and isolation-reviewed; independent suspension, atomic message budgets and snapshot-bound campaign approvals prevent shared-workspace sending bypasses.
 
 - Individual and group signing share child-name fields and validation; serialize separate names alongside the existing combined name to preserve PDF/email compatibility without changing stored historical signatures.
 

@@ -13,10 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { crmCall, type CrmRecord, type Conversation, type Message, type CrmSettings, type CrmTask, type Campaign, type Activity, type MuseKey } from '@/lib/crm-client';
 import { CRM_STAGES, MANUAL_STAGES, MUSE_SCOPES, csvCell } from '../../supabase/functions/_shared/crm-policy';
 import { useAuth } from '@/contexts/AuthContext';
+import CrmEmailPanel from '@/components/CrmEmailPanel';
 import { toast } from 'sonner';
 import { Users, MessageSquare, GitBranch, ListTodo, Mail, BarChart3, KeyRound, ScrollText, Settings, Search, Plus, Download, ArrowLeft, ArrowRight, RefreshCw, Send, Trash2, Check, ShieldCheck, Copy } from 'lucide-react';
 type Overview={conversations:number;unique_visitors:number;leads:number;qualified:number;registered:number;paying:number;revenue_cents:number;ai_reserved_credits:number;ai_requests:number;alerts:number;rate_records:number;rejected_windows:number;pipeline:{stage:string;count:number}[];sources:{source:string;leads:number;registrations:number;revenue_cents:number}[];landing_pages:{origin_path:string;conversations:number;registrations:number}[]};
-const views=[{id:'overview',label:'Overview',icon:BarChart3},{id:'pipeline',label:'Pipeline',icon:GitBranch},{id:'contacts',label:'Contacts',icon:Users},{id:'inbox',label:'Inbox',icon:MessageSquare},{id:'tasks',label:'Follow-ups',icon:ListTodo},{id:'marketing',label:'Marketing',icon:Mail},{id:'integrations',label:'Integrations',icon:KeyRound},{id:'audit',label:'Audit log',icon:ScrollText},{id:'settings',label:'Controls',icon:Settings}];
+const views=[{id:'overview',label:'Overview',icon:BarChart3},{id:'pipeline',label:'Pipeline',icon:GitBranch},{id:'contacts',label:'Contacts',icon:Users},{id:'inbox',label:'Inbox',icon:MessageSquare},{id:'email',label:'Email',icon:Mail},{id:'tasks',label:'Follow-ups',icon:ListTodo},{id:'marketing',label:'Marketing',icon:Mail},{id:'integrations',label:'Integrations',icon:KeyRound},{id:'audit',label:'Audit log',icon:ScrollText},{id:'settings',label:'Controls',icon:Settings}];
 const human=(s:string)=>s.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase());
 const date=(s:string|null)=>s?new Date(s).toLocaleDateString():'—';
 export default function AdminCRM(){
@@ -52,6 +53,7 @@ export default function AdminCRM(){
   <nav aria-label="CRM sections" className="flex gap-1 overflow-x-auto border-b pb-2">{views.map(v=><Button key={v.id} variant={view===v.id?'secondary':'ghost'} size="sm" className="shrink-0 gap-2" onClick={()=>{setView(v.id);setPage(0);setSelected([]);}}><v.icon className="h-4 w-4"/>{v.label}</Button>)}</nav>
   {error&&<div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}<Button variant="ghost" size="sm" onClick={()=>void load()}>Retry</Button></div>}
   {loading&&<p role="status" className="text-sm text-muted-foreground">Loading CRM…</p>}
+  {view==='email'&&<CrmEmailPanel/>}
   {!error&&view==='overview'&&overview&&<>
    <div className="flex justify-end"><Select value={range} onValueChange={setRange}><SelectTrigger className="w-40"><SelectValue/></SelectTrigger><SelectContent>{['7','30','90','365'].map(d=><SelectItem key={d} value={d}>Last {d} days</SelectItem>)}</SelectContent></Select></div>
    <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-b pb-6 lg:grid-cols-4">{[['Conversations',overview.conversations],['Leads captured',overview.leads],['Qualified leads',overview.qualified],['Registered',overview.registered],['Paying customers',overview.paying],['Verified revenue',`$${(overview.revenue_cents/100).toFixed(2)}`],['AI usage',`${Number(overview.ai_reserved_credits).toFixed(3)} credits`],['Open alerts',overview.alerts]].map(([label,value])=><div key={label}><p className="mb-2 text-sm text-muted-foreground">{label}</p><p className="font-heading text-2xl font-semibold">{value}</p></div>)}</div>

@@ -472,8 +472,40 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_api_usage: {
+        Row: {
+          day: string
+          key_id: string
+          rejected: number
+          requests: number
+        }
+        Insert: {
+          day?: string
+          key_id: string
+          rejected?: number
+          requests?: number
+        }
+        Update: {
+          day?: string
+          key_id?: string
+          rejected?: number
+          requests?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_api_usage_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "crm_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_campaigns: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
+          approved_config_hash: string | null
           config: Json
           created_at: string
           emailit_id: string | null
@@ -483,6 +515,9 @@ export type Database = {
           status: string
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_config_hash?: string | null
           config?: Json
           created_at?: string
           emailit_id?: string | null
@@ -492,6 +527,9 @@ export type Database = {
           status?: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_config_hash?: string | null
           config?: Json
           created_at?: string
           emailit_id?: string | null
@@ -592,6 +630,201 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      crm_email_messages: {
+        Row: {
+          body_text: string
+          conversation_id: string | null
+          created_at: string
+          direction: string
+          id: string
+          provider_id: string | null
+          read_at: string | null
+          recipient: string
+          record_id: string
+          rfc_message_id: string | null
+          sender: string
+          status: string
+          subject: string
+        }
+        Insert: {
+          body_text?: string
+          conversation_id?: string | null
+          created_at?: string
+          direction: string
+          id?: string
+          provider_id?: string | null
+          read_at?: string | null
+          recipient: string
+          record_id: string
+          rfc_message_id?: string | null
+          sender: string
+          status?: string
+          subject?: string
+        }
+        Update: {
+          body_text?: string
+          conversation_id?: string | null
+          created_at?: string
+          direction?: string
+          id?: string
+          provider_id?: string | null
+          read_at?: string | null
+          recipient?: string
+          record_id?: string
+          rfc_message_id?: string | null
+          sender?: string
+          status?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_email_messages_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_email_reservations: {
+        Row: {
+          created_at: string
+          direction: string
+          message_count: number
+          request_id: string
+        }
+        Insert: {
+          created_at?: string
+          direction: string
+          message_count: number
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          message_count?: number
+          request_id?: string
+        }
+        Relationships: []
+      }
+      crm_email_resources: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          isolation_approved_at: string | null
+          kind: string
+          name: string
+          provider_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          isolation_approved_at?: string | null
+          kind: string
+          name: string
+          provider_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          isolation_approved_at?: string | null
+          kind?: string
+          name?: string
+          provider_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      crm_email_routes: {
+        Row: {
+          active: boolean
+          conversation_id: string
+          created_at: string
+          record_id: string
+          reply_address: string
+        }
+        Insert: {
+          active?: boolean
+          conversation_id: string
+          created_at?: string
+          record_id: string
+          reply_address: string
+        }
+        Update: {
+          active?: boolean
+          conversation_id?: string
+          created_at?: string
+          record_id?: string
+          reply_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_routes_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: true
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_email_routes_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_email_settings: {
+        Row: {
+          daily_budget: number
+          dns_verified_at: string | null
+          id: number
+          ignored_events: number
+          inbound_enabled: boolean
+          last_event_at: string | null
+          monthly_budget: number
+          recorded_events: number
+          suspended: boolean
+          updated_at: string
+          webhook_verified_at: string | null
+        }
+        Insert: {
+          daily_budget?: number
+          dns_verified_at?: string | null
+          id?: number
+          ignored_events?: number
+          inbound_enabled?: boolean
+          last_event_at?: string | null
+          monthly_budget?: number
+          recorded_events?: number
+          suspended?: boolean
+          updated_at?: string
+          webhook_verified_at?: string | null
+        }
+        Update: {
+          daily_budget?: number
+          dns_verified_at?: string | null
+          id?: number
+          ignored_events?: number
+          inbound_enabled?: boolean
+          last_event_at?: string | null
+          monthly_budget?: number
+          recorded_events?: number
+          suspended?: boolean
+          updated_at?: string
+          webhook_verified_at?: string | null
+        }
+        Relationships: []
       }
       crm_messages: {
         Row: {
@@ -2284,15 +2517,50 @@ export type Database = {
         Returns: undefined
       }
       cleanup_envelope_rate_limits: { Args: never; Returns: undefined }
+      crm_approve_campaign: {
+        Args: { p_admin_id: string; p_campaign_id: string }
+        Returns: boolean
+      }
       crm_cleanup_expired: { Args: never; Returns: undefined }
       crm_consumed_credits: { Args: { p_org: string }; Returns: number }
+      crm_email_health: { Args: never; Returns: Json }
+      crm_ingest_email_event: {
+        Args: {
+          p_body?: string
+          p_event_id: string
+          p_in_reply_to?: string
+          p_provider_id: string
+          p_recipient: string
+          p_sender: string
+          p_subject?: string
+          p_type: string
+        }
+        Returns: Json
+      }
+      crm_issue_reply_route: {
+        Args: { p_conversation_id: string }
+        Returns: string
+      }
+      crm_note_email_webhook: {
+        Args: { p_ignored: number }
+        Returns: undefined
+      }
       crm_overview: { Args: { p_from: string; p_to: string }; Returns: Json }
+      crm_process_email_event: { Args: { p_event: Json }; Returns: Json }
+      crm_record_api_usage: {
+        Args: { p_key: string; p_status: number }
+        Returns: undefined
+      }
       crm_reserve_ai: {
         Args: {
           p_conversation_id: string
           p_request_id: string
           p_reserve: number
         }
+        Returns: boolean
+      }
+      crm_reserve_email: {
+        Args: { p_count: number; p_direction: string; p_request_id: string }
         Returns: boolean
       }
       crm_take_limit: {

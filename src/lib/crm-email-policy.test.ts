@@ -1,0 +1,18 @@
+import {describe,it,expect} from 'vitest';
+import {address,inboundRecipient,outboundIdentity,rentalWaiversSender,emailBudgetAllows,verifyRawEmailitSignature,persistRelevantEvent,type EmailEvent} from '../../supabase/functions/_shared/crm-email-policy';
+const recipient=`reply-${'a'.repeat(48)}@inbound.rentalwaivers.com`;
+describe('Shared Emailit isolation',()=>{
+ it('uses event_id and the documented data.object envelope',()=>{const e:EmailEvent={event_id:'evt_one',type:'email.delivered',data:{object:{id:'em_one',from:'team@rentalwaivers.com',to:'guest@example.com'}}};expect(outboundIdentity(e)).toEqual({id:'em_one',sender:'team@rentalwaivers.com',recipient:'guest@example.com'});});
+ it('ignores PRNM senders even when the recipient is a CRM contact',()=>{expect(rentalWaiversSender('team@poolrentalnearme.com')).toBe(false);});
+ it('does not accept lookalike or subdomains as verified senders',()=>{expect(rentalWaiversSender('team@rentalwaivers.com.attacker.com')).toBe(false);expect(rentalWaiversSender('team@notify.rentalwaivers.com')).toBe(false);});
+ it('routes inbound by the unique recipient, not the customer sender domain',()=>{expect(inboundRecipient({event_id:'evt_reply',type:'email.received',object:{from:'customer@gmail.com',to:recipient}})).toBe(recipient);});
+ it('ignores unrelated inbound PRNM email without a CRM address',()=>{expect(inboundRecipient({event_id:'evt_prnm',type:'email.received',object:{to:'support@inbound.poolrentalnearme.com'}})).toBeNull();});
+ it('requires an opaque per-conversation identifier',()=>{expect(inboundRecipient({event_id:'evt_unsolicited',type:'email.received',object:{to:'support@inbound.rentalwaivers.com'}})).toBeNull();});
+ it('reads nested provider message IDs for open/click events',()=>{expect(outboundIdentity({event_id:'evt_open',type:'email.loaded',object:{id:'load_one',email_id:'em_one',email:{mail_from:'RentalWaivers <team@rentalwaivers.com>',rcpt_to:'guest@example.com'}}}).id).toBe('em_one');});
+ it('rejects injected or ambiguous address headers',()=>{expect(address('a@example.com\r\nBcc: victim@example.com')).toBeNull();});
+ it('enforces both configured email budgets at the exact boundary',()=>{expect(emailBudgetAllows(9,99,10,100,1)).toBe(true);expect(emailBudgetAllows(10,99,10,100,1)).toBe(false);expect(emailBudgetAllows(9,100,10,100,1)).toBe(false);});
+ it('keeps zero-budget sending disabled',()=>{expect(emailBudgetAllows(0,0,0,0,1)).toBe(false);});
+ it('requires durable recording before success',async()=>{await expect(persistRelevantEvent(async()=>({error:{message:'database down'},data:null}))).rejects.toThrow('durably recorded');});
+ it('acknowledges only after durable recording completes',async()=>{expect(await persistRelevantEvent(async()=>({error:null,data:{processed:true}}))).toEqual({processed:true});});
+ it('verifies exact raw bytes and rejects reserialized JSON',async()=>{const raw=new TextEncoder().encode('[ {"event_id":"evt_one"} ]');const ts='1795923000';const secret='test-fixture-not-a-production-secret';const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const prefix=new TextEncoder().encode(ts+'.');const signed=new Uint8Array(prefix.length+raw.length);signed.set(prefix);signed.set(raw,prefix.length);const sig=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,signed)),b=>b.toString(16).padStart(2,'0')).join('');expect(await verifyRawEmailitSignature(raw,sig,ts,secret,Number(ts))).toBe(true);expect(await verifyRawEmailitSignature(new TextEncoder().encode('[{"event_id":"evt_one"}]'),sig,ts,secret,Number(ts))).toBe(false);expect(await verifyRawEmailitSignature(raw,sig,ts,secret,Number(ts)+301)).toBe(false);});
+});

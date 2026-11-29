@@ -1,5 +1,11 @@
 # Roadmap
 
+## CRM Emailit isolation addendum
+- [ ] Raw-body HMAC, event-ID deduplication and durable atomic relevant-event processing; ignore unrelated shared-workspace events without retaining contents.
+- [ ] Verified outbound sender/message ownership and inbound recipient/conversation routing; unique replies on inbound.rentalwaivers.com, administrator inbox alerts, no inbound AI.
+- [ ] Owner-only email budgets, emergency suspension, delivery/reputation/webhook health and API analytics; isolated provider resources and campaign approval.
+- [ ] Deploy and verify CRM endpoints, regression tests and signed-in inbox controls; provide webhook, secrets, inbound DNS and Muse handoff. Inbound and campaigns stay disabled pending configuration/approval.
+
 ## Native CRM and autonomous acquisition
 - [x] Implemented atomic expiring limits: visitor 10/minute, IP 50/hour, Muse key 120/minute, bulk max 100; daily/monthly AI reservations, kill switches and monitoring. Live sequential database assertions passed with test fixtures rolled back.
 - [x] Implemented owner-only CRM, pipeline, contacts, tasks, notes, search, pagination and export; end-to-end verification blocked on unavailable CRM functions.

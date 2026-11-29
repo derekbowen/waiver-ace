@@ -211,6 +211,27 @@
       "when": 1795922650880,
       "tag": "0029_crm_lifecycle_privacy_and_regression",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795923071386,
+      "tag": "0030_crm_email_isolation_and_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795923285114,
+      "tag": "0031_crm_email_approval_usage_and_live_tests",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795923359915,
+      "tag": "0032_crm_email_atomic_event_claim",
+      "breakpoints": true
     }
   ]
 }

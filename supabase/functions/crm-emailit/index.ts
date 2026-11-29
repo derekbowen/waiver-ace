@@ -1,18 +1,39 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { adminDb, requireAdmin, json, failure, readBody, z, CrmError, audit } from '../_shared/crm-server.ts';
 import { canSyncMarketing } from '../_shared/crm-policy.ts';
-async function provider(path:string,method='GET',body?:unknown){
- const key=Deno.env.get('UDC_EMAILIT_API_KEY'), gateway=Deno.env.get('LOVABLE_API_KEY');if(!key||!gateway)throw new CrmError(503,'Emailit connection is not configured');
- const r=await fetch(`https://connector-gateway.lovable.dev/udc_emailit${path}`,{method,headers:{Authorization:`Bearer ${gateway}`,'X-Connection-Api-Key':key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
- const raw=await r.text();if(!r.ok)throw new CrmError(r.status,`Emailit ${r.status}: ${raw.slice(0,600)}`);return JSON.parse(raw);
-}
+import { emailitProvider as provider } from '../_shared/crm-email-provider.ts';
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
  try{
-  const db=adminDb();const user=await requireAdmin(req,db);const b=z.object({action:z.enum(['status','audiences','campaigns','templates','automations','sync']),record_id:z.string().uuid().optional(),audience_id:z.string().regex(/^aud_[a-zA-Z0-9]+$/).optional(),approved:z.boolean().default(false),page:z.number().int().min(1).max(10000).default(1)}).strict().parse(await readBody(req));
-  if(b.action==='status'){const data=await provider('/contacts?limit=1');return json({connected:true,contacts:data.total_records??null,marketing_sends_enabled:false});}
-  if(['audiences','campaigns','templates','automations'].includes(b.action))return json(await provider(`/${b.action}?${['templates','automations'].includes(b.action)?'per_page':'limit'}=25&page=${b.page}`));
+  if(req.method!=='POST')throw new CrmError(405,'Use POST');
+  const db=adminDb();const user=await requireAdmin(req,db);const b=z.object({action:z.enum(['status','audiences','campaigns','templates','automations','sync','resource_register']),record_id:z.string().uuid().optional(),audience_id:z.string().regex(/^aud_[a-zA-Z0-9]+$/).optional(),approved:z.boolean().default(false),page:z.number().int().min(1).max(10000).default(1),resource_id:z.string().regex(/^[a-z]+_[a-zA-Z0-9]+$/).optional(),resource_kind:z.enum(['audience','campaign','template','automation']).optional()}).strict().parse(await readBody(req));
+  if(b.action==='status'){
+    const r=await db.from('crm_email_resources').select('*').eq('kind','domain').eq('name','rentalwaivers.com').single();if(r.error)throw r.error;
+    const domain=await provider(`/domains/${encodeURIComponent(r.data.provider_id)}`);
+    if(domain.name!=='rentalwaivers.com')throw new CrmError(403,'Domain ownership mismatch');
+    const verified=domain.verification_status==='verified'&&domain.spf_status==='ok'&&domain.dkim_status==='ok'&&domain.return_path_status==='ok';
+    const saved=await db.from('crm_email_resources').update({verified_at:verified?new Date().toISOString():null}).eq('kind','domain').eq('provider_id',r.data.provider_id);if(saved.error)throw saved.error;
+    const dns=await db.from('crm_email_settings').update({dns_verified_at:verified&&domain.inbound_status==='ok'&&(!domain.inbound_key||domain.inbound_key==='inbound')?new Date().toISOString():null}).eq('id',1);if(dns.error)throw dns.error;
+    const contacts=await db.from('crm_records').select('id',{count:'exact',head:true}).not('emailit_contact_id','is',null);
+    await audit(db,'emailit.domain_checked',user.id,undefined,'',{verified,inbound_status:domain.inbound_status});
+    return json({connected:true,contacts:contacts.count??0,verified_sender:verified,inbound_dns_verified:domain.inbound_status==='ok',marketing_sends_enabled:false});
+  }
+  if(['audiences','campaigns','templates','automations'].includes(b.action)){
+    const kind=b.action.slice(0,-1);const r=await db.from('crm_email_resources').select('provider_id,name,verified_at,isolation_approved_at').eq('kind',kind).range((b.page-1)*25,b.page*25-1);if(r.error)throw r.error;
+    return json({data:r.data??[],scope:'RentalWaivers registered resources only'});
+  }
+  if(b.action==='resource_register'){
+    if(!b.resource_id||!b.resource_kind)throw new CrmError(400,'Resource type and ID required');
+    const paths={audience:'audiences',campaign:'campaigns',template:'templates',automation:'automations'};
+    const resource=await provider(`/${paths[b.resource_kind]}/${encodeURIComponent(b.resource_id)}`);
+    if(resource.id!==b.resource_id||typeof resource.name!=='string'||!resource.name.startsWith('RentalWaivers:'))throw new CrmError(403,'Only explicitly named RentalWaivers resources may be registered');
+    // A label is not proof of isolation. Separate administrative review must approve memberships and trigger dependencies.
+    const saved=await db.from('crm_email_resources').upsert({kind:b.resource_kind,provider_id:b.resource_id,name:resource.name,verified_at:new Date().toISOString(),isolation_approved_at:null,approved_by:null});if(saved.error)throw saved.error;
+    await audit(db,'emailit.resource_registered',user.id,undefined,'',{kind:b.resource_kind,resource_id:b.resource_id});return json({registered:true,isolation_review_required:true});
+  }
   if(!b.record_id||!b.audience_id)throw new CrmError(400,'Choose a contact and an audience');
+  const controls=await db.from('crm_email_settings').select('suspended').eq('id',1).single();if(controls.error)throw controls.error;if(controls.data.suspended)throw new CrmError(503,'Email operations are suspended');
+  const resource=await db.from('crm_email_resources').select('provider_id').eq('kind','audience').eq('provider_id',b.audience_id).not('isolation_approved_at','is',null).maybeSingle();if(resource.error)throw resource.error;if(!resource.data)throw new CrmError(403,'Audience isolation must be approved before contact sync');
   const r=await db.from('crm_records').select('*').eq('id',b.record_id).single();if(r.error||!r.data)throw new CrmError(404,'Contact not found');
   const suppressed=await db.from('suppressed_emails').select('id').eq('email',r.data.email??'').limit(1);if(suppressed.error)throw suppressed.error;
   if(!canSyncMarketing(r.data,b.approved,Boolean(suppressed.data?.length)))throw new CrmError(403,'Documented opt-in, approval and an unsuppressed address are required');

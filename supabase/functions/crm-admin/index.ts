@@ -17,6 +17,28 @@ Deno.serve(async req=>{
       const r=await db.rpc('crm_overview',{p_from:b.from??new Date(Date.now()-30*86400000).toISOString(),p_to:b.to??new Date().toISOString()});
       if(r.error) throw r.error; return json(r.data);
     }
+    if(b.action==='email_health') {const r=await db.rpc('crm_email_health');if(r.error)throw r.error;return json(r.data);}
+    if(b.action==='email_inbox') {const r=await db.from('crm_email_messages').select('id,record_id,conversation_id,sender,recipient,subject,body_text,status,read_at,created_at',{count:'exact'}).eq('direction','inbound').order('created_at',{ascending:false}).range(b.page*25,b.page*25+24);if(r.error)throw r.error;return json({messages:r.data??[],count:r.count??0});}
+    if(b.action==='email_read') {const r=await db.from('crm_email_messages').update({read_at:new Date().toISOString()}).eq('id',requireId()).eq('direction','inbound');if(r.error)throw r.error;await audit(db,'email.reply_read',user.id,undefined,'',{message_id:id});return json({ok:true});}
+    if(b.action==='email_route') {const r=await db.rpc('crm_issue_reply_route',{p_conversation_id:requireId()});if(r.error)throw new CrmError(400,'An active conversation linked to a CRM contact is required');await audit(db,'email.reply_address_issued',user.id,undefined,'',{conversation_id:id});return json({reply_address:r.data,inbound_enabled:false});}
+    if(b.action==='email_controls') {
+      const p=z.object({suspended:z.boolean().optional(),inbound_enabled:z.boolean().optional(),daily_budget:z.number().int().min(0).max(1000000).optional(),monthly_budget:z.number().int().min(0).max(10000000).optional()}).strict().parse(b.data);
+      if(p.suspended===false||p.inbound_enabled===true){
+        const s=await db.from('crm_email_settings').select('*').eq('id',1).single();if(s.error)throw s.error;
+        const d=await db.from('crm_email_resources').select('verified_at').eq('kind','domain').eq('name','rentalwaivers.com').single();if(d.error)throw d.error;
+        if(!Deno.env.get('EMAILIT_CRM_WEBHOOK_SECRET')||!d.data.verified_at||!s.data.webhook_verified_at)throw new CrmError(409,'Verified sender and a successful signed webhook test are required before enabling email');
+        if(p.inbound_enabled===true&&!s.data.dns_verified_at)throw new CrmError(409,'Incoming DNS is not verified');
+      }
+      const r=await db.from('crm_email_settings').update({...p,updated_at:new Date().toISOString()}).eq('id',1);if(r.error)throw r.error;await audit(db,'email.controls_updated',user.id,undefined,'',p);return json({ok:true});
+    }
+    if(b.action==='email_resource_review') {
+      const p=z.object({kind:z.enum(['audience','campaign','template','automation']),provider_id:z.string().regex(/^[a-z]+_[a-zA-Z0-9]+$/),evidence:z.string().trim().min(20).max(2000)}).strict().parse(b.data);
+      const r=await db.from('crm_email_resources').update({isolation_approved_at:new Date().toISOString(),approved_by:user.id}).eq('kind',p.kind).eq('provider_id',p.provider_id).not('verified_at','is',null).select('provider_id');if(r.error)throw r.error;if(!r.data?.length)throw new CrmError(404,'Register and verify the RentalWaivers resource first');await audit(db,'email.resource_isolation_approved',user.id,undefined,p.evidence,{kind:p.kind,provider_id:p.provider_id});return json({ok:true});
+    }
+    if(b.action==='campaign_approve') {
+      const p=z.object({approved:z.literal(true)}).strict().parse(b.data);
+      const r=await db.rpc('crm_approve_campaign',{p_campaign_id:requireId(),p_admin_id:user.id});if(r.error)throw r.error;return json({approved:p.approved,sending_enabled:false});
+    }
     if(b.action==='records') {
       let q=db.from('crm_records').select('*',{count:'exact'}).order('last_activity_at',{ascending:false}).range(b.page*25,b.page*25+24);
       if(b.search) q=q.ilike('business_name',`%${b.search.replace(/[%_]/g,'')}%`);
@@ -81,7 +103,7 @@ Deno.serve(async req=>{
     if(b.action==='notification_resolve') {const r=await db.from('crm_notifications').update({resolved:true}).eq('id',requireId());if(r.error)throw r.error;return json({ok:true});}
     if(b.action==='campaign_save') {
       const p=z.object({name:z.string().trim().min(1).max(255),kind:z.enum(['campaign','workflow']).default('campaign'),config:z.object({template:z.string().max(10000),delay_hours:z.number().min(0),frequency_days:z.number().min(1),requires_consent:z.literal(true),dry_run:z.literal(true),exit_on:z.string().max(255)})}).parse(b.data);
-      const r=id?await db.from('crm_campaigns').update(p).eq('id',id):await db.from('crm_campaigns').insert({...p,status:'draft'});if(r.error)throw r.error;await audit(db,'campaign.draft_saved',user.id);return json({ok:true});
+      const r=id?await db.from('crm_campaigns').update({...p,status:'draft',approved_at:null,approved_by:null,approved_config_hash:null}).eq('id',id):await db.from('crm_campaigns').insert({...p,status:'draft'});if(r.error)throw r.error;await audit(db,'campaign.draft_saved',user.id);return json({ok:true});
     }
     if(b.action==='audit') {const r=await db.from('crm_activities').select('*',{count:'exact'}).order('created_at',{ascending:false}).range(b.page*25,b.page*25+24);if(r.error)throw r.error;return json({activities:r.data??[],count:r.count});}
     if(b.action==='delete_conversation') {const r=await db.from('crm_conversations').delete().eq('id',requireId());if(r.error)throw r.error;await audit(db,'conversation.deleted',user.id,undefined,'',{conversation_id:id});return json({ok:true});}
