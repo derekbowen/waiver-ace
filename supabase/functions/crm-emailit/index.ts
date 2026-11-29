@@ -11,7 +11,7 @@ Deno.serve(async req=>{
  try{
   const db=adminDb();const user=await requireAdmin(req,db);const b=z.object({action:z.enum(['status','audiences','campaigns','templates','automations','sync']),record_id:z.string().uuid().optional(),audience_id:z.string().regex(/^aud_[a-zA-Z0-9]+$/).optional(),approved:z.boolean().default(false),page:z.number().int().min(1).max(10000).default(1)}).strict().parse(await readBody(req));
   if(b.action==='status'){const data=await provider('/contacts?limit=1');return json({connected:true,contacts:data.total_records??null,marketing_sends_enabled:false});}
-  if(['audiences','campaigns','templates','automations'].includes(b.action))return json(await provider(`/${b.action}?limit=25&page=${b.page}`));
+  if(['audiences','campaigns','templates','automations'].includes(b.action))return json(await provider(`/${b.action}?${['templates','automations'].includes(b.action)?'per_page':'limit'}=25&page=${b.page}`));
   if(!b.record_id||!b.audience_id)throw new CrmError(400,'Choose a contact and an audience');
   const r=await db.from('crm_records').select('*').eq('id',b.record_id).single();if(r.error||!r.data)throw new CrmError(404,'Contact not found');
   const suppressed=await db.from('suppressed_emails').select('id').eq('email',r.data.email??'').limit(1);if(suppressed.error)throw suppressed.error;
@@ -19,7 +19,15 @@ Deno.serve(async req=>{
   const names=(r.data.contact_name??'').split(' ');
   // No automated sending endpoint exists. This only adds a reviewed opt-in contact to an audience.
   const body={email:r.data.email,first_name:names[0]??'',last_name:names.slice(1).join(' '),audiences:[b.audience_id],custom_fields:{company:r.data.business_name,business_category:r.data.business_category??'',source:r.data.source},tags:r.data.tags};
-  const data=await provider('/contacts','POST',body);
+  let data;
+  try { data=await provider('/contacts','POST',body); }
+  catch(e){
+    if(!(e instanceof CrmError)||e.status!==409)throw e;
+    // Do not re-subscribe an address the provider already marks unsubscribed.
+    const existing=await provider(`/contacts/${encodeURIComponent(r.data.email??'')}`);
+    if(existing.unsubscribed)throw new CrmError(403,'Emailit has this address unsubscribed; review consent before resubscribing');
+    data=await provider(`/contacts/${encodeURIComponent(r.data.email??'')}`,'POST',{first_name:body.first_name,last_name:body.last_name});
+  }
   if(typeof data.id!=='string')throw new CrmError(502,'Emailit did not return a contact ID');
   const saved=await db.from('crm_records').update({emailit_contact_id:data.id}).eq('id',b.record_id);if(saved.error)throw saved.error;await audit(db,'emailit.contact_synced',user.id,b.record_id,'',{audience_id:b.audience_id});return json({synced:true,id:data.id});
  }catch(e){return failure(e);}

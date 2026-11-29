@@ -54,6 +54,7 @@ export async function claimRequest(db: CrmDb, actor: string, key: string, body: 
   const old=await db.from('crm_requests').select('body_hash,status,response').eq('actor',actor).eq('request_key',key).single();
   if(old.error || old.data.body_hash!==bodyHash) throw new CrmError(409,'Idempotency key conflicts with a different request');
   if(old.data.status==='processing') throw new CrmError(409,'Request is still processing',2);
+  if(old.data.response?.failed) throw new CrmError(400,old.data.response.error??'Previous request failed');
   return old.data.response;
 }
 export async function finishRequest(db: CrmDb, actor: string,key: string,response: unknown) { const r=await db.from('crm_requests').update({status:'completed',response}).eq('actor',actor).eq('request_key',key); if(r.error) throw new CrmError(503,'Unable to finalize request'); }

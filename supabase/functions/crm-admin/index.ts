@@ -47,7 +47,7 @@ Deno.serve(async req=>{
     }
     if(b.action==='tasks') { const r=await db.from('crm_tasks').select('*',{count:'exact'}).order('due_at').range(b.page*25,b.page*25+24);if(r.error) throw r.error;return json({tasks:r.data??[],count:r.count}); }
     if(b.action==='task_create') {
-      const p=z.object({title:z.string().trim().min(1).max(255),record_id:uuid.optional(),due_at:z.string().datetime().optional(),assigned_to:uuid.optional()}).parse(b.data);
+      const p=z.object({title:z.string().trim().min(1).max(255),record_id:uuid.optional(),due_at:z.string().datetime().optional(),assigned_to:uuid.optional(),assigned_key_id:uuid.optional()}).parse(b.data);
       const r=await db.from('crm_tasks').insert(p).select().single();if(r.error) throw r.error;await audit(db,'task.created',user.id,p.record_id,p.title);return json(r.data);
     }
     if(b.action==='task_update') {const p=z.object({status:z.enum(['open','in_progress','completed','canceled'])}).parse(b.data);const r=await db.from('crm_tasks').update(p).eq('id',requireId());if(r.error) throw r.error;await audit(db,'task.updated',user.id,undefined,'',{task_id:id,status:p.status});return json({ok:true});}
@@ -75,6 +75,10 @@ Deno.serve(async req=>{
       const r=await db.from('crm_settings').update(p).eq('id',1);if(r.error)throw r.error;await audit(db,'settings.updated',user.id,undefined,'',p);return json({ok:true});
     }
     if(b.action==='campaigns') {const r=await db.from('crm_campaigns').select('*').order('created_at',{ascending:false}).range(b.page*25,b.page*25+24);if(r.error)throw r.error;return json({campaigns:r.data??[]});}
+    if(b.action==='workflow_preview') {
+      const r=await db.rpc('crm_workflow_preview',{p_page:b.page});if(r.error)throw r.error;return json({dry_run:true,marketing_sends_enabled:false,eligible:r.data});
+    }
+    if(b.action==='notification_resolve') {const r=await db.from('crm_notifications').update({resolved:true}).eq('id',requireId());if(r.error)throw r.error;return json({ok:true});}
     if(b.action==='campaign_save') {
       const p=z.object({name:z.string().trim().min(1).max(255),kind:z.enum(['campaign','workflow']).default('campaign'),config:z.object({template:z.string().max(10000),delay_hours:z.number().min(0),frequency_days:z.number().min(1),requires_consent:z.literal(true),dry_run:z.literal(true),exit_on:z.string().max(255)})}).parse(b.data);
       const r=id?await db.from('crm_campaigns').update(p).eq('id',id):await db.from('crm_campaigns').insert({...p,status:'draft'});if(r.error)throw r.error;await audit(db,'campaign.draft_saved',user.id);return json({ok:true});
@@ -89,7 +93,8 @@ Deno.serve(async req=>{
         const o=await db.from('organizations').select('name').eq('id',v.org_id).single();
         const existing=await db.from('crm_records').select('id,org_id').eq('email',v.email?.toLowerCase()??'').maybeSingle();
         if(existing.data?.org_id&&existing.data.org_id!==v.org_id){conflicts.push('Duplicate customer email requires review');continue;}
-        const r=await db.from('crm_records').upsert({...(existing.data?{id:existing.data.id}:{}),business_name:o.data?.name??'',contact_name:v.full_name,email:v.email?.toLowerCase(),org_id:v.org_id,account_user_id:v.user_id,stage:'registered',source:v.signup_source_path??'registration',updated_at:new Date().toISOString()},{onConflict:'org_id'});if(!r.error)synced++;
+        const purchases=await db.from('credit_transactions').select('id',{count:'exact',head:true}).eq('org_id',v.org_id).eq('type','purchase');
+        const r=await db.from('crm_records').upsert({...(existing.data?{id:existing.data.id}:{}),business_name:o.data?.name??'',contact_name:v.full_name,email:u.data.user.email?.toLowerCase(),org_id:v.org_id,account_user_id:v.user_id,stage:verifiedStage(purchases.count??0),source:v.signup_source_path??'registration',updated_at:new Date().toISOString()},{onConflict:'org_id'});if(!r.error)synced++;
       }
       await audit(db,'customers.synced',user.id,undefined,'',{synced,page:b.page});return json({synced,conflicts,hasMore:(p.data?.length??0)===25});
     }

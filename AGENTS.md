@@ -4,6 +4,8 @@
 - Muse uses hashed, expiring, scoped research keys and an explicit prospect-only projection; it has no customer, waiver, credit-changing or email-sending access.
 - CRM traffic counters and AI spend reservations are atomic database operations, with indexed hourly expiration cleanup; all public activation and marketing sending remain gated independently.
 - Native CRM owns consent and contacts; Emailit handles approved opt-in delivery through a server-only connector, independently of existing transactional waiver receipts.
+- Cloud AI declarations live in the functions' shared directory with a function-local import map, so deployments do not depend on browser-only generated files.
+- CRM registration linking uses verified account emails, and conversation deletion removes derived activity metadata, preventing unverified attribution and residual chat data.
 
 - Individual and group signing share child-name fields and validation; serialize separate names alongside the existing combined name to preserve PDF/email compatibility without changing stored historical signatures.
 

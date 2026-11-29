@@ -1,5 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { streamResponse, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.1.15';
+import type {} from '../_shared/ai-generated/models.d.ts';
+import { streamResponse, GatewayError } from '@lovable.dev/ai-gateway';
 import { adminDb, json, failure, z, CrmError, readBody, settings, hash, limit, claimRequest, finishRequest } from '../_shared/crm-server.ts';
 import { reserveAiCredits } from '../_shared/crm-policy.ts';
 import { CREDIT_PACKAGES, SIGNUP_CREDITS, creditUnitPrice } from '../_shared/billing-config.ts';

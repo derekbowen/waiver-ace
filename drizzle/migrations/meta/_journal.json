@@ -204,6 +204,13 @@
       "when": 1795921924093,
       "tag": "0028_crm_reporting_and_prospective_events",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795922650880,
+      "tag": "0029_crm_lifecycle_privacy_and_regression",
+      "breakpoints": true
     }
   ]
 }

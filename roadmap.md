@@ -1,14 +1,18 @@
 # Roadmap
 
 ## Native CRM and autonomous acquisition
-- [ ] Atomic expiring traffic limits: visitor 10/minute, IP 50/hour, Muse key 120/minute, bulk max 100; daily/monthly AI budgets, kill switch, monitoring and concurrent load tests before public activation.
-- [ ] Administrator-only CRM, pipeline, contacts, tasks, notes, search, pagination and export.
-- [ ] Scoped Muse research API, key management, idempotency and OpenAPI handoff.
-- [ ] Persistent sales chat, voluntary lead capture, secure visitor sessions and human inbox.
-- [ ] Verify Emailit capabilities; consent-only integration, webhook verification and reporting.
-- [ ] Disabled lifecycle workflows, verified revenue attribution, cost reporting and regression tests.
-- [ ] Audit live Stripe package discrepancy without changing prices or customer balances.
-- [ ] Final report and production readiness; marketing sends remain disabled pending explicit approval.
+- [x] Implemented atomic expiring limits: visitor 10/minute, IP 50/hour, Muse key 120/minute, bulk max 100; daily/monthly AI reservations, kill switches and monitoring. Live sequential database assertions passed with test fixtures rolled back.
+- [x] Implemented owner-only CRM, pipeline, contacts, tasks, notes, search, pagination and export; end-to-end verification blocked on unavailable CRM functions.
+- [x] Implemented scoped Muse research API, key management, idempotency, OpenAPI and connection guide; activation remains off.
+- [x] Implemented persistent opt-in sales chat and human inbox; activation remains off and end-to-end verification is blocked on unavailable CRM functions.
+- [x] Verified Emailit contact access and documented capabilities; implemented consent-only sync and signed webhook handling; no marketing sends performed.
+- [x] Prepared disabled lifecycle drafts/previews, prospective verified registration linking, Stripe-verified revenue sync, cost report and 25 passing focused tests; five CRM functions passed server type validation.
+- [x] Checked live paid checkout evidence and unchanged shared package configuration; no prices or balances changed. Full catalog/fulfillment audit not claimed.
+- [x] Wrote implementation/readiness report; release decision is NOT READY.
+- [ ] Restore availability of crm-admin, crm-api, crm-chat, crm-emailit and crm-emailit-webhook: all returned 404 despite source being saved; blocked on Cloud deployment availability.
+- [ ] Authenticated CRM CRUD, human takeover, Muse scope/idempotency, consent rejection, webhook delivery and concurrent HTTP load tests: blocked on unavailable functions. No load-test throughput or cash cost claimed.
+- [ ] Configure Emailit webhook signing secret and verify actual deliveries after function availability; no production campaigns until explicit approval.
+- [ ] Public AI/Muse activation and lifecycle campaign execution: require successful live verification, measured cost/load report and explicit release approval.
 
 ## Approved reliability repairs
 - [x] All 268 historical reconstructions passed across 770 pages: original SHA-256 manifests, complete agreement extraction, exact snapshots/signatures, version hashes and separate dates; final audit 282 signed PDFs / 803 pages, no missing signed files.

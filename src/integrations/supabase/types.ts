@@ -2305,6 +2305,7 @@ export type Database = {
         Returns: Json
       }
       crm_upsert_prospect: { Args: { p_data: Json }; Returns: string }
+      crm_workflow_preview: { Args: { p_page: number }; Returns: Json }
       deduct_credit:
         | {
             Args: {
