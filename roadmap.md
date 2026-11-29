@@ -1,23 +1,27 @@
 # Roadmap
 
 ## CRM Emailit isolation addendum
-- [ ] Raw-body HMAC, event-ID deduplication and durable atomic relevant-event processing; ignore unrelated shared-workspace events without retaining contents.
-- [ ] Verified outbound sender/message ownership and inbound recipient/conversation routing; unique replies on inbound.rentalwaivers.com, administrator inbox alerts, no inbound AI.
-- [ ] Owner-only email budgets, emergency suspension, delivery/reputation/webhook health and API analytics; isolated provider resources and campaign approval.
-- [ ] Deploy and verify CRM endpoints, regression tests and signed-in inbox controls; provide webhook, secrets, inbound DNS and Muse handoff. Inbound and campaigns stay disabled pending configuration/approval.
+- [x] Raw-body HMAC, event-ID deduplication and durable atomic relevant-event processing; six concurrent signed QA calls created one event; PRNM events ignored without retaining contents.
+- [x] Outbound sender/message ownership and inbound recipient/conversation routing; unique reply addresses, durable administrator inbox alerts and no inbound AI implemented; genuine replies await DNS/provider configuration.
+- [x] Owner-only atomic email message budgets, suspension, delivery/reputation/webhook health, per-key API analytics, resource isolation review and content-bound campaign approval.
+- [x] Deployed CRM services; 38 focused tests, live transactional checks and authenticated desktop/375px email controls verified. Secret saved securely; DNS and Muse handoff documented.
+- [ ] Configure dedicated Emailit callback/subscriptions and confirm saved secret match; inbound MX currently missing. Production incoming delivery remains blocked on these external settings.
+- [ ] Provide verified branded webhook URL: no website proxy/alias is configured; deployed function invocation address is available in Backend → Functions, not exposed in chat.
+- [ ] Review/revoke external Emailit Full Access muse key if shared; requires owner provider-side decision/action. No existing provider keys revoked.
+- [ ] Genuine incoming reply and recipient delivery tests, full traffic/load verification and campaign sending workflow await verified configuration and explicit activation approval.
 
 ## Native CRM and autonomous acquisition
 - [x] Implemented atomic expiring limits: visitor 10/minute, IP 50/hour, Muse key 120/minute, bulk max 100; daily/monthly AI reservations, kill switches and monitoring. Live sequential database assertions passed with test fixtures rolled back.
-- [x] Implemented owner-only CRM, pipeline, contacts, tasks, notes, search, pagination and export; end-to-end verification blocked on unavailable CRM functions.
+- [x] Implemented owner-only CRM, pipeline, contacts, tasks, notes, search, pagination and export; full CRUD verification remains pending, with services now reachable.
 - [x] Implemented scoped Muse research API, key management, idempotency, OpenAPI and connection guide; activation remains off.
-- [x] Implemented persistent opt-in sales chat and human inbox; activation remains off and end-to-end verification is blocked on unavailable CRM functions.
+- [x] Implemented persistent opt-in sales chat and human inbox; activation remains off and full live conversation verification remains pending.
 - [x] Verified Emailit contact access and documented capabilities; implemented consent-only sync and signed webhook handling; no marketing sends performed.
 - [x] Prepared disabled lifecycle drafts/previews, prospective verified registration linking, Stripe-verified revenue sync, cost report and 25 passing focused tests; five CRM functions passed server type validation.
 - [x] Checked live paid checkout evidence and unchanged shared package configuration; no prices or balances changed. Full catalog/fulfillment audit not claimed.
 - [x] Wrote implementation/readiness report; release decision is NOT READY.
-- [ ] Restore availability of crm-admin, crm-api, crm-chat, crm-emailit and crm-emailit-webhook: all returned 404 despite source being saved; blocked on Cloud deployment availability.
-- [ ] Authenticated CRM CRUD, human takeover, Muse scope/idempotency, consent rejection, webhook delivery and concurrent HTTP load tests: blocked on unavailable functions. No load-test throughput or cash cost claimed.
-- [ ] Configure Emailit webhook signing secret and verify actual deliveries after function availability; no production campaigns until explicit approval.
+- [x] Restored all five CRM functions; endpoints reachable and authenticated email controls verified.
+- [ ] Full CRM CRUD/human takeover and scoped Muse HTTP concurrency/load tests remain unverified; services reachable but public activation paused. No full-load throughput or cash cost claimed.
+- [ ] Emailit webhook secret saved and signed QA verified; genuine provider deliveries await external callback/DNS setup. No production campaigns until explicit approval.
 - [ ] Public AI/Muse activation and lifecycle campaign execution: require successful live verification, measured cost/load report and explicit release approval.
 
 ## Approved reliability repairs

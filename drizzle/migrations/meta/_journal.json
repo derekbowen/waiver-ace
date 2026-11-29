@@ -232,6 +232,20 @@
       "when": 1795923359915,
       "tag": "0032_crm_email_atomic_event_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795923545384,
+      "tag": "0033_crm_email_provider_configuration_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795923723562,
+      "tag": "0034_crm_email_approval_invalidation_cleanup",
+      "breakpoints": true
     }
   ]
 }

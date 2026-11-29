@@ -14,9 +14,19 @@ Deno.serve(async req=>{
     const verified=domain.verification_status==='verified'&&domain.spf_status==='ok'&&domain.dkim_status==='ok'&&domain.return_path_status==='ok';
     const saved=await db.from('crm_email_resources').update({verified_at:verified?new Date().toISOString():null}).eq('kind','domain').eq('provider_id',r.data.provider_id);if(saved.error)throw saved.error;
     const dns=await db.from('crm_email_settings').update({dns_verified_at:verified&&domain.inbound_status==='ok'&&(!domain.inbound_key||domain.inbound_key==='inbound')?new Date().toISOString():null}).eq('id',1);if(dns.error)throw dns.error;
+    const expected=(Deno.env.get('SUPABASE_URL')??'')+'/functions/v1/crm-emailit-webhook';
+    const hooks=await provider('/webhooks?limit=100');
+    const hook=(Array.isArray(hooks.data)?hooks.data:[]).find((v:{url?:string;enabled?:boolean;all_events?:boolean;events?:string[]})=>v.url===expected&&v.enabled&&(v.all_events||['email.received','email.delivered','email.bounced','email.complained'].every(t=>v.events?.includes(t))));
+    let configured=false;
+    if(hook&&typeof hook.id==='string'){
+      // The provider-issued secret stays server-only; no provider webhook object is returned to the browser or Muse.
+      const detail=await provider(`/webhooks/${encodeURIComponent(hook.id)}`);
+      configured=typeof detail.secret==='string'&&Boolean(Deno.env.get('EMAILIT_CRM_WEBHOOK_SECRET'))&&detail.secret===Deno.env.get('EMAILIT_CRM_WEBHOOK_SECRET');
+    }
+    const webhook=await db.from('crm_email_settings').update({webhook_configured_at:configured?new Date().toISOString():null}).eq('id',1);if(webhook.error)throw webhook.error;
     const contacts=await db.from('crm_records').select('id',{count:'exact',head:true}).not('emailit_contact_id','is',null);
     await audit(db,'emailit.domain_checked',user.id,undefined,'',{verified,inbound_status:domain.inbound_status});
-    return json({connected:true,contacts:contacts.count??0,verified_sender:verified,inbound_dns_verified:domain.inbound_status==='ok',marketing_sends_enabled:false});
+    return json({connected:true,contacts:contacts.count??0,verified_sender:verified,inbound_dns_verified:domain.inbound_status==='ok',webhook_configured:configured,marketing_sends_enabled:false});
   }
   if(['audiences','campaigns','templates','automations'].includes(b.action)){
     const kind=b.action.slice(0,-1);const r=await db.from('crm_email_resources').select('provider_id,name,verified_at,isolation_approved_at').eq('kind',kind).range((b.page-1)*25,b.page*25-1);if(r.error)throw r.error;
@@ -44,10 +54,8 @@ Deno.serve(async req=>{
   try { data=await provider('/contacts','POST',body); }
   catch(e){
     if(!(e instanceof CrmError)||e.status!==409)throw e;
-    // Do not re-subscribe an address the provider already marks unsubscribed.
-    const existing=await provider(`/contacts/${encodeURIComponent(r.data.email??'')}`);
-    if(existing.unsubscribed)throw new CrmError(403,'Emailit has this address unsubscribed; review consent before resubscribing');
-    data=await provider(`/contacts/${encodeURIComponent(r.data.email??'')}`,'POST',{first_name:body.first_name,last_name:body.last_name});
+    // An existing workspace-wide contact may belong to PRNM. Do not read its contents, rewrite it or re-subscribe it.
+    throw new CrmError(409,'This address already exists in the shared Emailit workspace; review contact ownership in Emailit before linking it');
   }
   if(typeof data.id!=='string')throw new CrmError(502,'Emailit did not return a contact ID');
   const saved=await db.from('crm_records').update({emailit_contact_id:data.id}).eq('id',b.record_id);if(saved.error)throw saved.error;await audit(db,'emailit.contact_synced',user.id,b.record_id,'',{audience_id:b.audience_id});return json({synced:true,id:data.id});

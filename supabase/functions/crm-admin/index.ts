@@ -26,7 +26,7 @@ Deno.serve(async req=>{
       if(p.suspended===false||p.inbound_enabled===true){
         const s=await db.from('crm_email_settings').select('*').eq('id',1).single();if(s.error)throw s.error;
         const d=await db.from('crm_email_resources').select('verified_at').eq('kind','domain').eq('name','rentalwaivers.com').single();if(d.error)throw d.error;
-        if(!Deno.env.get('EMAILIT_CRM_WEBHOOK_SECRET')||!d.data.verified_at||!s.data.webhook_verified_at)throw new CrmError(409,'Verified sender and a successful signed webhook test are required before enabling email');
+        if(!Deno.env.get('EMAILIT_CRM_WEBHOOK_SECRET')||!d.data.verified_at||!s.data.webhook_verified_at||!s.data.webhook_configured_at)throw new CrmError(409,'Verified sender and a successful signed webhook test are required before enabling email');
         if(p.inbound_enabled===true&&!s.data.dns_verified_at)throw new CrmError(409,'Incoming DNS is not verified');
       }
       const r=await db.from('crm_email_settings').update({...p,updated_at:new Date().toISOString()}).eq('id',1);if(r.error)throw r.error;await audit(db,'email.controls_updated',user.id,undefined,'',p);return json({ok:true});

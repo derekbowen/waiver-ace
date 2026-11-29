@@ -1,5 +1,9 @@
 # RentalWaivers CRM implementation and release-readiness report
 
+## Latest status — 2026-11-29 Emailit addendum
+
+The earlier function-availability blocker below has been resolved: all five CRM services are deployed and reachable. The later email isolation implementation passed 38 focused tests, live rolled-back database checks, six-copy concurrent signed webhook deduplication and authenticated owner email-control verification. Production incoming mail still awaits inbound DNS and a verified provider callback/secret match; sending remains suspended with zero budgets. See `emailit-production-handoff.md` for current requirements, scope limits, provider-key risks and release blockers. The historical phase-one evidence below is retained, not a statement that endpoints are still unavailable.
+
 Date: 2026-11-29 UTC. **Release decision: NOT READY. Nothing was published or publicly activated.**
 
 ## Delivered in code and database

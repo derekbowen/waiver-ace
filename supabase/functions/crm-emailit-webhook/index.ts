@@ -22,7 +22,7 @@ Deno.serve(async req=>{
       const conv=await db.from('crm_conversations').select('record_id,expires_at').eq('id',route.data.conversation_id).maybeSingle();if(conv.error)throw conv.error;
       if(!conv.data||conv.data.record_id!==route.data.record_id||Date.parse(conv.data.expires_at)<=Date.now()){ignored++;continue;}
       const controls=await db.from('crm_email_settings').select('*').eq('id',1).single();if(controls.error)throw controls.error;
-      if(controls.data.suspended||!controls.data.inbound_enabled||!controls.data.dns_verified_at||!controls.data.webhook_verified_at)throw new CrmError(503,'Inbound processing is disabled pending verified configuration');
+      if(controls.data.suspended||!controls.data.inbound_enabled||!controls.data.dns_verified_at||!controls.data.webhook_verified_at||!controls.data.webhook_configured_at)throw new CrmError(503,'Inbound processing is disabled pending verified configuration');
       const duplicate=await db.from('crm_email_events').select('id').eq('id',e.event_id).maybeSingle();if(duplicate.error)throw duplicate.error;if(duplicate.data){processed++;continue;}
       const id=z.string().regex(/^em_[a-zA-Z0-9]+$/).parse(o.id);
       // Only a verified, stored reply route permits provider reads. Unrelated mail is never fetched.
