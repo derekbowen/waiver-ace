@@ -1,5 +1,14 @@
 # Roadmap
 
+## Native CRM and autonomous acquisition
+- [ ] Administrator-only CRM, pipeline, contacts, tasks, notes, search, pagination and export.
+- [ ] Scoped Muse research API, key management, idempotency and OpenAPI handoff.
+- [ ] Persistent sales chat, voluntary lead capture, secure visitor sessions and human inbox.
+- [ ] Verify Emailit capabilities; consent-only integration, webhook verification and reporting.
+- [ ] Disabled lifecycle workflows, verified revenue attribution, cost reporting and regression tests.
+- [ ] Audit live Stripe package discrepancy without changing prices or customer balances.
+- [ ] Final report and production readiness; marketing sends remain disabled pending explicit approval.
+
 ## Approved reliability repairs
 - [x] All 268 historical reconstructions passed across 770 pages: original SHA-256 manifests, complete agreement extraction, exact snapshots/signatures, version hashes and separate dates; final audit 282 signed PDFs / 803 pages, no missing signed files.
 - [x] Restored hourly prospective reminders with atomic identities, max three at 24-hour spacing; managed auth and concurrent QA expiration delivery verified, no historical replay.
