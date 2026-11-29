@@ -1,5 +1,10 @@
 # Architecture rules
 
+- CRM is platform-owner scoped through its separate protected administrator allowlist, not tenant-admin roles, because rental operators must never see other customers or acquisition records.
+- Muse uses hashed, expiring, scoped research keys and an explicit prospect-only projection; it has no customer, waiver, credit-changing or email-sending access.
+- CRM traffic counters and AI spend reservations are atomic database operations, with indexed hourly expiration cleanup; all public activation and marketing sending remain gated independently.
+- Native CRM owns consent and contacts; Emailit handles approved opt-in delivery through a server-only connector, independently of existing transactional waiver receipts.
+
 - Individual and group signing share child-name fields and validation; serialize separate names alongside the existing combined name to preserve PDF/email compatibility without changing stored historical signatures.
 
 - Server-side purchase grants use the shared purchase-credit helper and the uniquely named add_credits_internal routine; overloaded add_credits cannot be resolved by the JSON RPC API.

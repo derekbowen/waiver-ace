@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ScrollToTop } from "@/components/ScrollToTop";
-import SupportChatWidget from "@/components/SupportChatWidget";
+import { CrmRoute } from "@/components/CrmRoute";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute, AdminRoute } from "@/components/ProtectedRoute";
 import { I18nProvider } from "@/components/I18nProvider";
@@ -81,6 +81,8 @@ const Pricing = lazy(() => import("./pages/Pricing"));
 const MarketplaceIntegration = lazy(() => import("./pages/MarketplaceIntegration"));
 const CompletionEmailEditor = lazy(() => import("./pages/CompletionEmailEditor"));
 const AdminCredits = lazy(() => import("./pages/AdminCredits"));
+const AdminCRM = lazy(() => import("./pages/AdminCRM"));
+const SupportChatWidget = lazy(() => import("./components/SupportChatWidget"));
 const KioskPage = lazy(() => import("./pages/KioskPage"));
 const QrCodes = lazy(() => import("./pages/QrCodes"));
 const CheckIn = lazy(() => import("./pages/CheckIn"));
@@ -222,11 +224,12 @@ const App = () => (
             <Route path="/audit-log" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
             <Route path="/listing-analyzer" element={<ProtectedRoute><ListingAnalyzer /></ProtectedRoute>} />
             <Route path="/admin/credits" element={<AdminRoute><AdminCredits /></AdminRoute>} />
+            <Route path="/admin/crm" element={<CrmRoute><AdminCRM /></CrmRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
-          <SupportChatWidget />
+          <Suspense fallback={null}><SupportChatWidget /></Suspense>
           </ErrorBoundary>
         </AuthProvider>
         </I18nProvider>

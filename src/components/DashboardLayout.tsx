@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.png";
@@ -51,6 +52,7 @@ const navItems = [
 { label: "Team", href: "/settings/team", icon: Users },
 { label: "API Keys", href: "/settings/api-keys", icon: Key },
 { label: "Agent Access", href: "/settings/agents", icon: Bot },
+{ label: "CRM", href: "/admin/crm", icon: Users },
 { label: "Webhooks", href: "/settings/webhooks", icon: Webhook },
 { label: "Marketplace", href: "/settings/marketplace", icon: Zap },
 { label: "Pricing", href: "/pricing", icon: CreditCard },
@@ -64,9 +66,17 @@ const mobileMoreItems = navItems.slice(4); // Analytics, Team, API Keys, Webhook
 
 export function DashboardLayout({ children }: {children: React.ReactNode;}) {
   const location = useLocation();
-  const visibleNavItems = isNativeIOS() ? navItems.filter((item) => item.href !== "/pricing") : navItems;
-  const visibleMoreItems = isNativeIOS() ? mobileMoreItems.filter((item) => item.href !== "/pricing") : mobileMoreItems;
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, user } = useAuth();
+  const [crmAllowed, setCrmAllowed] = useState(false);
+  useEffect(() => {
+    setCrmAllowed(false);
+    if (!user) return;
+    let active = true;
+    void supabase.rpc('is_crm_admin').then(({ data, error }) => { if (active) setCrmAllowed(!error && data === true); });
+    return () => { active = false; };
+  }, [user?.id]);
+  const visibleNavItems = navItems.filter(item => (item.href !== '/admin/crm' || crmAllowed) && (!isNativeIOS() || item.href !== '/pricing'));
+  const visibleMoreItems = mobileMoreItems.filter(item => (item.href !== '/admin/crm' || crmAllowed) && (!isNativeIOS() || item.href !== '/pricing'));
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -96,7 +106,7 @@ export function DashboardLayout({ children }: {children: React.ReactNode;}) {
           <span className="font-heading text-lg font-bold tracking-tight">RentalWaivers.com</span>
         </div>
 
-        <nav className="flex-1 space-y-1 p-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-4">
           {visibleNavItems.map((item) => {
             const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + "/");
             return (

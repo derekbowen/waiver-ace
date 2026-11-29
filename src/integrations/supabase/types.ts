@@ -326,6 +326,626 @@ export type Database = {
           },
         ]
       }
+      crm_activities: {
+        Row: {
+          actor_id: string | null
+          content: string
+          conversation_id: string | null
+          created_at: string
+          event_key: string | null
+          id: string
+          kind: string
+          metadata: Json
+          record_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          content?: string
+          conversation_id?: string | null
+          created_at?: string
+          event_key?: string | null
+          id?: string
+          kind: string
+          metadata?: Json
+          record_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          content?: string
+          conversation_id?: string | null
+          created_at?: string
+          event_key?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json
+          record_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_activities_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_administrators: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      crm_ai_usage: {
+        Row: {
+          actual_credits: number | null
+          conversation_id: string | null
+          created_at: string
+          input_tokens: number | null
+          output_tokens: number | null
+          request_id: string
+          reserved_credits: number
+          status: string
+        }
+        Insert: {
+          actual_credits?: number | null
+          conversation_id?: string | null
+          created_at?: string
+          input_tokens?: number | null
+          output_tokens?: number | null
+          request_id: string
+          reserved_credits: number
+          status?: string
+        }
+        Update: {
+          actual_credits?: number | null
+          conversation_id?: string | null
+          created_at?: string
+          input_tokens?: number | null
+          output_tokens?: number | null
+          request_id?: string
+          reserved_credits?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_ai_usage_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_api_keys: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          scopes: string[]
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          scopes?: string[]
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          scopes?: string[]
+        }
+        Relationships: []
+      }
+      crm_campaigns: {
+        Row: {
+          config: Json
+          created_at: string
+          emailit_id: string | null
+          id: string
+          kind: string
+          name: string
+          status: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          emailit_id?: string | null
+          id?: string
+          kind?: string
+          name: string
+          status?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          emailit_id?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      crm_conversations: {
+        Row: {
+          account_user_id: string | null
+          assigned_to: string | null
+          control: string
+          created_at: string
+          expires_at: string
+          first_touch: Json
+          id: string
+          last_activity_at: string
+          last_touch: Json
+          origin_path: string
+          record_id: string | null
+          session_hash: string
+          status: string
+        }
+        Insert: {
+          account_user_id?: string | null
+          assigned_to?: string | null
+          control?: string
+          created_at?: string
+          expires_at?: string
+          first_touch?: Json
+          id?: string
+          last_activity_at?: string
+          last_touch?: Json
+          origin_path?: string
+          record_id?: string | null
+          session_hash: string
+          status?: string
+        }
+        Update: {
+          account_user_id?: string | null
+          assigned_to?: string | null
+          control?: string
+          created_at?: string
+          expires_at?: string
+          first_touch?: Json
+          id?: string
+          last_activity_at?: string
+          last_touch?: Json
+          origin_path?: string
+          record_id?: string | null
+          session_hash?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_conversations_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_email_events: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json
+          provider_id: string | null
+          record_id: string | null
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          metadata?: Json
+          provider_id?: string | null
+          record_id?: string | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json
+          provider_id?: string | null
+          record_id?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_events_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          request_id: string
+          role: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          request_id: string
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_notifications: {
+        Row: {
+          conversation_id: string | null
+          created_at: string
+          event_key: string
+          id: string
+          kind: string
+          resolved: boolean
+        }
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string
+          event_key: string
+          id?: string
+          kind: string
+          resolved?: boolean
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string
+          event_key?: string
+          id?: string
+          kind?: string
+          resolved?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_notifications_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "crm_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_payment_events: {
+        Row: {
+          amount_cents: number
+          attribution: Json
+          credits: number
+          currency: string
+          id: string
+          org_id: string
+          paid_at: string
+          record_id: string | null
+          verified_at: string
+        }
+        Insert: {
+          amount_cents: number
+          attribution?: Json
+          credits: number
+          currency: string
+          id: string
+          org_id: string
+          paid_at: string
+          record_id?: string | null
+          verified_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          attribution?: Json
+          credits?: number
+          currency?: string
+          id?: string
+          org_id?: string
+          paid_at?: string
+          record_id?: string | null
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_payment_events_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_rate_limits: {
+        Row: {
+          count: number
+          expires_at: string
+          key_hash: string
+          scope: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          expires_at: string
+          key_hash: string
+          scope: string
+          window_start: string
+        }
+        Update: {
+          count?: number
+          expires_at?: string
+          key_hash?: string
+          scope?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      crm_records: {
+        Row: {
+          account_user_id: string | null
+          business_category: string | null
+          business_name: string
+          consent_at: string | null
+          consent_source: string | null
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          emailit_contact_id: string | null
+          estimated_volume: number | null
+          id: string
+          last_activity_at: string
+          location: string | null
+          marketing_consent: string
+          normalized_domain: string | null
+          org_id: string | null
+          phone: string | null
+          qualification_score: number
+          research_evidence: Json
+          social_profiles: Json
+          source: string
+          stage: string
+          tags: string[]
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          account_user_id?: string | null
+          business_category?: string | null
+          business_name?: string
+          consent_at?: string | null
+          consent_source?: string | null
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          emailit_contact_id?: string | null
+          estimated_volume?: number | null
+          id?: string
+          last_activity_at?: string
+          location?: string | null
+          marketing_consent?: string
+          normalized_domain?: string | null
+          org_id?: string | null
+          phone?: string | null
+          qualification_score?: number
+          research_evidence?: Json
+          social_profiles?: Json
+          source?: string
+          stage?: string
+          tags?: string[]
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          account_user_id?: string | null
+          business_category?: string | null
+          business_name?: string
+          consent_at?: string | null
+          consent_source?: string | null
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          emailit_contact_id?: string | null
+          estimated_volume?: number | null
+          id?: string
+          last_activity_at?: string
+          location?: string | null
+          marketing_consent?: string
+          normalized_domain?: string | null
+          org_id?: string | null
+          phone?: string | null
+          qualification_score?: number
+          research_evidence?: Json
+          social_profiles?: Json
+          source?: string
+          stage?: string
+          tags?: string[]
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_records_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_requests: {
+        Row: {
+          actor: string
+          body_hash: string
+          created_at: string
+          expires_at: string
+          request_key: string
+          response: Json | null
+          status: string
+        }
+        Insert: {
+          actor: string
+          body_hash: string
+          created_at?: string
+          expires_at?: string
+          request_key: string
+          response?: Json | null
+          status?: string
+        }
+        Update: {
+          actor?: string
+          body_hash?: string
+          created_at?: string
+          expires_at?: string
+          request_key?: string
+          response?: Json | null
+          status?: string
+        }
+        Relationships: []
+      }
+      crm_settings: {
+        Row: {
+          bulk_limit: number
+          daily_ai_limit: number
+          id: number
+          ip_per_hour: number
+          marketing_enabled: boolean
+          monthly_ai_limit: number
+          muse_enabled: boolean
+          muse_per_minute: number
+          public_chat_enabled: boolean
+          retention_days: number
+          target_industries: string[]
+          visitor_per_minute: number
+        }
+        Insert: {
+          bulk_limit?: number
+          daily_ai_limit?: number
+          id: number
+          ip_per_hour?: number
+          marketing_enabled?: boolean
+          monthly_ai_limit?: number
+          muse_enabled?: boolean
+          muse_per_minute?: number
+          public_chat_enabled?: boolean
+          retention_days?: number
+          target_industries?: string[]
+          visitor_per_minute?: number
+        }
+        Update: {
+          bulk_limit?: number
+          daily_ai_limit?: number
+          id?: number
+          ip_per_hour?: number
+          marketing_enabled?: boolean
+          monthly_ai_limit?: number
+          muse_enabled?: boolean
+          muse_per_minute?: number
+          public_chat_enabled?: boolean
+          retention_days?: number
+          target_industries?: string[]
+          visitor_per_minute?: number
+        }
+        Relationships: []
+      }
+      crm_tasks: {
+        Row: {
+          assigned_key_id: string | null
+          assigned_to: string | null
+          created_at: string
+          due_at: string | null
+          id: string
+          record_id: string | null
+          status: string
+          title: string
+        }
+        Insert: {
+          assigned_key_id?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          due_at?: string | null
+          id?: string
+          record_id?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          assigned_key_id?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          due_at?: string | null
+          id?: string
+          record_id?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_tasks_assigned_key_id_fkey"
+            columns: ["assigned_key_id"]
+            isOneToOne: false
+            referencedRelation: "crm_api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_tasks_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "crm_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           content_type: string
@@ -1664,6 +2284,27 @@ export type Database = {
         Returns: undefined
       }
       cleanup_envelope_rate_limits: { Args: never; Returns: undefined }
+      crm_cleanup_expired: { Args: never; Returns: undefined }
+      crm_consumed_credits: { Args: { p_org: string }; Returns: number }
+      crm_overview: { Args: { p_from: string; p_to: string }; Returns: Json }
+      crm_reserve_ai: {
+        Args: {
+          p_conversation_id: string
+          p_request_id: string
+          p_reserve: number
+        }
+        Returns: boolean
+      }
+      crm_take_limit: {
+        Args: {
+          p_key: string
+          p_limit: number
+          p_scope: string
+          p_seconds: number
+        }
+        Returns: Json
+      }
+      crm_upsert_prospect: { Args: { p_data: Json }; Returns: string }
       deduct_credit:
         | {
             Args: {
@@ -1781,6 +2422,7 @@ export type Database = {
         Args: { p_name: string; p_retention_years?: number; p_user_id: string }
         Returns: Json
       }
+      is_crm_admin: { Args: never; Returns: boolean }
       issue_check_in_pass: { Args: { p_token: string }; Returns: Json }
       move_to_dlq: {
         Args: {

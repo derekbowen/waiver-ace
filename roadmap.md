@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Native CRM and autonomous acquisition
+- [ ] Atomic expiring traffic limits: visitor 10/minute, IP 50/hour, Muse key 120/minute, bulk max 100; daily/monthly AI budgets, kill switch, monitoring and concurrent load tests before public activation.
 - [ ] Administrator-only CRM, pipeline, contacts, tasks, notes, search, pagination and export.
 - [ ] Scoped Muse research API, key management, idempotency and OpenAPI handoff.
 - [ ] Persistent sales chat, voluntary lead capture, secure visitor sessions and human inbox.
