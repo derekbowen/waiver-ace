@@ -5,6 +5,7 @@ import { Waves, Bike, Ship, Zap, Snowflake, Truck, PartyPopper, CarFront, Wrench
 import { InternalLinks } from "@/components/InternalLinks";
 
 const industries = [
+  { name: "Indoor Playgrounds", slug: "indoor-playground-waiver-software", icon: PartyPopper, desc: "One parent waiver covers every child — QR check-in at the front desk" },
   { name: "Kayak Rentals", slug: "kayak-rental-waiver-software", icon: Waves, desc: "Digital waivers for kayak and paddle sport rental operators" },
   { name: "Bike Rentals", slug: "bike-rental-waiver-software", icon: Bike, desc: "QR code waivers for urban and tourism bike rental shops" },
   { name: "Boat Rentals", slug: "boat-rental-waiver-software", icon: Ship, desc: "Liability waivers for marina and boat rental operations" },

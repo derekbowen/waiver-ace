@@ -44,6 +44,7 @@ import IntegrationIndustryPage from "./pages/seo/IntegrationIndustryPage";
 import IntegrationStatePage from "./pages/seo/IntegrationStatePage";
 import BounceHouseWaiverPage from "./pages/seo/BounceHouseWaiverPage";
 import IndustriesHubPage from "./pages/seo/IndustriesHubPage";
+import IndoorPlaygroundPage from "./pages/seo/IndoorPlaygroundPage";
 import WaiverTemplatesHubPage from "./pages/seo/WaiverTemplatesHubPage";
 import WaiverLawsHubPage from "./pages/seo/WaiverLawsHubPage";
 import CompareHubPage from "./pages/seo/CompareHubPage";
@@ -172,6 +173,7 @@ const App = () => (
             <Route path="/integrations/:platformSlug/:industrySlug" element={<IntegrationIndustryPage />} />
             <Route path="/waivers/bounce-house-rental-waivers" element={<BounceHouseWaiverPage />} />
             <Route path="/industries" element={<IndustriesHubPage />} />
+            <Route path="/industries/indoor-playground-waiver-software" element={<IndoorPlaygroundPage />} />
             <Route path="/industries/:industrySlug/state/:stateSlug" element={<IndustryStateMatrixPage />} />
             <Route path="/industries/:slug" element={<IndustryDetailPage />} />
             <Route path="/waiver-templates" element={<WaiverTemplatesHubPage />} />
