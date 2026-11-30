@@ -28,3 +28,4 @@
 - Reliability maintenance is service-only across organizations and otherwise same-organization-admin scoped; explicit waiver IDs are required for reconstruction to prevent accidental bulk replacement.
 - Original PDFs have immutable, separately observed hash manifests; integrity audits compare complete extracted legal text and embedded snapshots, so a canonical producer label alone is never proof of completeness.
 - Automatic lifecycle notices use a stored prospective boundary and atomic per-waiver queue identities; hourly checks and 24-hour spacing prevent historical replay and duplicate reminders.
+- The indoor playground page's text lives in src/lib/indoor-playground-content.ts and a Vite plugin bakes it into that route's first-load HTML; edit content there so visitors and crawlers see the same page.
