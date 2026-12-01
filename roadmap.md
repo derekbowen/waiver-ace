@@ -89,5 +89,5 @@
 - [x] Pricing leads with 100 free credits, then the $20 entry package, read from the shared billing configuration.
 - [x] Funnel events: sign_up_started, sign_up, first_template_created, first_waiver_completed, first_credit_purchase.
 - [x] 76 automated tests and desktop/375px browser checks passed; live ledger shows one 100-credit welcome grant per new account, no duplicates.
-- [ ] Publish and verify production.
+- [x] Published; the same desktop and 375px checks passed on https://www.rentalwaivers.com.
 - [ ] Not exercised: a real Google/Apple registration and a real confirmed email signup (would create live accounts); long-form article and FAQ text still writes prices out by hand.
