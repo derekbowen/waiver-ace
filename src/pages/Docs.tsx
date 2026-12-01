@@ -64,7 +64,7 @@ export default function Docs() {
               KB
             </span>
           </Link>
-          <Link to={user ? "/dashboard" : "/login"}>
+          <Link to={user ? "/dashboard" : "/signup"}>
             <Button size="sm" variant="outline">
               {user ? "Dashboard" : "Get Started"}
             </Button>
@@ -217,7 +217,7 @@ export default function Docs() {
               Create your account, set up a template, and send your first waiver
               in under 5 minutes. 100 free credits included.
             </p>
-            <Link to={user ? "/dashboard" : "/login"}>
+            <Link to={user ? "/dashboard" : "/signup"}>
               <Button className="gap-2">
                 {user ? "Go to Dashboard" : "Get Started Free"}
                 <ArrowRight className="h-4 w-4" />

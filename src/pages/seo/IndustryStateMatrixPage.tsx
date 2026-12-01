@@ -253,7 +253,7 @@ export default function IndustryStateMatrixPage() {
                 View Template <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/signup">
               <Button className="gap-2">
                 Start Free <ArrowRight className="h-4 w-4" />
               </Button>

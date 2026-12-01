@@ -55,7 +55,7 @@ export default function IndoorPlaygroundPage() {
       ]} />
 
       <section className="container max-w-3xl py-16 text-center">
-        <Link to="/login">
+        <Link to="/signup">
           <Button size="lg" className="gap-2">{playground.cta} <ArrowRight className="h-4 w-4" /></Button>
         </Link>
         <p className="text-xs text-muted-foreground mt-3">No credit card required · No monthly fee</p>

@@ -127,7 +127,7 @@ export default function CompetitorAltPage() {
           ))}
         </div>
         <div className="mt-8 text-center">
-          <Link to="/login">
+          <Link to="/signup">
             <Button size="lg" className="gap-2">
               Start Free — No Credit Card <ArrowRight className="h-4 w-4" />
             </Button>

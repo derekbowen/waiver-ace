@@ -1,4 +1,5 @@
 import { isNativeIOS } from "@/lib/platform";
+import { getReferralCode } from "@/lib/signup-attribution";
 import { IOS_CREDITS_MESSAGE } from "@/components/BuyCreditsLink";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,7 +86,7 @@ export default function Settings() {
         toast.success("Settings saved");
       } else {
         // Use Edge Function to bypass RLS for org setup
-        const storedRef = sessionStorage.getItem("referral_code");
+        const storedRef = getReferralCode();
         const { data, error } = await supabase.functions.invoke("setup-org", {
           body: {
             name: orgName,
@@ -329,14 +330,14 @@ export default function Settings() {
                   <div className="flex items-center gap-2">
                     <Input
                       readOnly
-                      value={`https://www.rentalwaivers.com/login?ref=${referralCode}`}
+                      value={`https://www.rentalwaivers.com/signup?ref=${referralCode}`}
                       className="font-mono text-xs"
                     />
                     <Button
                       variant="outline"
                       size="icon"
                       onClick={() => {
-                        navigator.clipboard.writeText(`https://www.rentalwaivers.com/login?ref=${referralCode}`);
+                        navigator.clipboard.writeText(`https://www.rentalwaivers.com/signup?ref=${referralCode}`);
                         setCopied(true);
                         toast.success("Referral link copied!");
                         setTimeout(() => setCopied(false), 2000);

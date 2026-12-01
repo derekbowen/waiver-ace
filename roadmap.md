@@ -81,3 +81,13 @@
 - Publish so the kayak customer can print his QR signs
 - Confirm arrival in a real inbox on the live site: user should send one real waiver from www.rentalwaivers.com (Live backend is read-only from my tools) and check their inbox.
 - [x] Drafted copy-paste reply for customer (QR code, minors section, waiver copies)
+
+## Signup, founder trust and pricing clarity (Dec 1, 2026)
+- [x] Dedicated /signup page; every public registration button points to it; referral codes and campaign tags survive email confirmation and Google/Apple sign-in. Old /login?mode=signup and /login?ref= links still work.
+- [x] Homepage founder section (Derek Bowen photo, supplied copy, text number, "Start Free — 100 Waiver Credits" button to /signup).
+- [x] Text-only support number (909) 272-8096 in public headers and footer.
+- [x] Pricing leads with 100 free credits, then the $20 entry package, read from the shared billing configuration.
+- [x] Funnel events: sign_up_started, sign_up, first_template_created, first_waiver_completed, first_credit_purchase.
+- [x] 76 automated tests and desktop/375px browser checks passed; live ledger shows one 100-credit welcome grant per new account, no duplicates.
+- [ ] Publish and verify production.
+- [ ] Not exercised: a real Google/Apple registration and a real confirmed email signup (would create live accounts); long-form article and FAQ text still writes prices out by hand.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckIcon, InfoIcon } from 'lucide-react';
 import { CREDIT_PACKAGES } from '@/data-marketing';
+import { ENTRY_PACKAGE, SIGNUP_CREDITS } from '@/lib/credit-packages';
 import { LinkButton } from '@/components/marketing/ui/Button';
 
 const INCLUDED = [
@@ -12,8 +13,8 @@ const INCLUDED = [
 
 
 export function PricingSection() {
-  const recommended = CREDIT_PACKAGES.find((p) => p.recommended) ?? CREDIT_PACKAGES[2];
-  const others = CREDIT_PACKAGES.filter((p) => p !== recommended);
+  // Smallest package first, straight from the shared billing configuration.
+  const packages = [...CREDIT_PACKAGES].sort((a, b) => a.price - b.price);
 
   return (
     <section id="pricing" className="border-b border-hairline bg-surface" aria-labelledby="pricing-heading">
@@ -23,27 +24,19 @@ export function PricingSection() {
             Pay for signatures, not seats
           </h2>
           <p className="mt-3 text-base leading-relaxed text-ink-muted">
-            There is no monthly subscription. You buy credits, and one credit is used each time a waiver is completed.
-            Credits do not expire. Premium features are available with every package and use additional credits.
+            There is no monthly subscription. Start with {SIGNUP_CREDITS} free credits, then top up only when you need
+            more. One credit is used each time a waiver is completed, and credits do not expire.
           </p>
         </div>
 
-        <p className="mt-6 rounded-xl border border-brand bg-brand-soft px-5 py-4 text-base font-semibold text-ink">
-          Pay as you go: start with 100 free signatures, then top up only when you need more. No subscription, and
-          credits never expire.
-        </p>
-
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="rounded-2xl border-2 border-brand bg-brand-soft p-6 shadow-raised">
-            <div className="flex items-center justify-between gap-3">
-              <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-ink-inverse">
-                Recommended for most operators
-              </span>
-            </div>
-            <p className="mt-5 font-display text-4xl font-bold text-ink">${recommended.price}</p>
+          <div className="rounded-2xl border-2 border-brand bg-brand-soft p-6 shadow-raised" data-testid="free-offer-card">
+            <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-ink-inverse">
+              Start here
+            </span>
+            <p className="mt-5 font-display text-4xl font-bold text-ink">{SIGNUP_CREDITS} free credits</p>
             <p className="mt-1 text-sm text-ink-muted">
-              {recommended.credits.toLocaleString()} standard signatures · {recommended.perSignature} per signature · credits
-              never expire
+              $0 to start · every new account · no credit card required · credits never expire
             </p>
             <ul className="mt-5 space-y-2.5">
               {INCLUDED.map((item) =>
@@ -53,23 +46,35 @@ export function PricingSection() {
                 </li>
               )}
             </ul>
-            <LinkButton to="/login" size="lg" className="mt-6 w-full">
+            <LinkButton to="/signup" size="lg" className="mt-6 w-full">
               Start free
             </LinkButton>
             <p className="mt-3 text-center text-xs text-ink-muted">
-              Start with 100 free credits. No credit card required.
+              Need more later? Packages start at ${ENTRY_PACKAGE.price} for {ENTRY_PACKAGE.credits.toLocaleString()}{' '}
+              signatures.
             </p>
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold text-ink">Other package sizes</h3>
-            <ul className="mt-3 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline">
-              {others.map((pkg) =>
+            <h3 className="font-display text-sm font-semibold text-ink">When you need more</h3>
+            <ul
+              className="mt-3 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline"
+              data-testid="paid-packages">
+              {packages.map((pkg, i) =>
               <li key={pkg.credits} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-5 py-4">
                   <div>
                     <p className="text-sm font-semibold text-ink">
                       {pkg.credits.toLocaleString()} signatures
-                      <span className="ml-2 font-normal text-ink-subtle">{pkg.label}</span>
+                      {i === 0 &&
+                    <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-ink-muted">
+                          Entry package
+                        </span>
+                    }
+                      {pkg.recommended &&
+                    <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-ink-muted">
+                          Most popular
+                        </span>
+                    }
                     </p>
                     <p className="text-sm text-ink-muted">{pkg.perSignature} per signature · never expires</p>
                   </div>

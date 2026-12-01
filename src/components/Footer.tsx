@@ -1,7 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import logo from "@/assets/logo.png";
-import { FileText, Mail, MapPin, ExternalLink } from "lucide-react";
+import { FileText, Mail, MapPin, ExternalLink, MessageSquare } from "lucide-react";
+import { LOWEST_UNIT_PRICE } from "@/lib/credit-packages";
+import { FOUNDER_NAME, SUPPORT_SMS_DISPLAY, SUPPORT_SMS_HREF } from "@/lib/support-contact";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 const waiverPages = [
@@ -44,16 +46,21 @@ export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
               <span className="font-heading text-lg font-bold tracking-tight">Rental Waivers</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              The lowest-cost digital waiver platform on the market. Pay per waiver, starting at 6.25¢. No monthly fees, no contracts.
+              The lowest-cost digital waiver platform on the market. Pay per waiver, starting at {LOWEST_UNIT_PRICE}. No monthly fees, no contracts.
             </p>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a className="flex items-center gap-2 hover:text-foreground transition-colors" href="mailto:hello@rentalwaivers.com">
                 <Mail className="h-4 w-4 shrink-0" />
                 <span>hello@rentalwaivers.com</span>
               </a>
+              <a className="flex items-center gap-2 hover:text-foreground transition-colors" href={SUPPORT_SMS_HREF} data-testid="footer-text-support">
+                <MessageSquare className="h-4 w-4 shrink-0" />
+                <span>Text support: {SUPPORT_SMS_DISPLAY} (text only)</span>
+              </a>
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 shrink-0" /> Riverside, CA
               </div>
+              <p>Founded by {FOUNDER_NAME}</p>
             </div>
 
             {/* Social links */}
@@ -77,7 +84,7 @@ export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
           <div>
             <h3 className="font-heading font-semibold text-sm uppercase tracking-wider mb-4 text-foreground">Product</h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/login" className="text-muted-foreground hover:text-foreground transition-colors">Sign Up Free</Link></li>
+              <li><Link to="/signup" className="text-muted-foreground hover:text-foreground transition-colors">Sign Up Free</Link></li>
               <li><Link to="/login" className="text-muted-foreground hover:text-foreground transition-colors">Sign In</Link></li>
               <li><Link to="/pricing-info" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</Link></li>
               <li><Link to="/docs" className="text-muted-foreground hover:text-foreground transition-colors">API Documentation</Link></li>

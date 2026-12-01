@@ -71,7 +71,7 @@ export default function AiAgentsPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="text-base">
-              <Link to="/login?mode=signup">
+              <Link to="/signup">
                 Start Free <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>

@@ -6,9 +6,14 @@ function push(event: string, data?: Record<string, unknown>) {
   window.dataLayer.push({ event, ...data });
 }
 
-/** User signs up (email or OAuth) */
-export function trackSignUp(method: string) {
-  push("sign_up", { method });
+/** Signup initiation: the registration form was opened */
+export function trackSignUpStarted(attribution: Record<string, string> = {}) {
+  push("sign_up_started", { ...attribution });
+}
+
+/** Registration completed (email or OAuth) */
+export function trackSignUp(method: string, attribution: Record<string, string> = {}) {
+  push("sign_up", { method, ...attribution });
 }
 
 /** User signs in */
@@ -31,14 +36,24 @@ export function trackWaiverSigned(envelopeId: string) {
   push("waiver_signed", { envelope_id: envelopeId });
 }
 
-/** Credit purchase initiated */
-export function trackCreditPurchase(packageId: string, amount: number, credits: number) {
-  push("credit_purchase", {
-    package_id: packageId,
-    value: amount,
-    currency: "USD",
-    credits,
-  });
+/** Confirmed credit purchase */
+export function trackCreditPurchase(transactionId: string, credits: number) {
+  push("credit_purchase", { transaction_id: transactionId, credits });
+}
+
+/** The account's first confirmed credit purchase */
+export function trackFirstCreditPurchase(transactionId: string, credits: number) {
+  push("first_credit_purchase", { transaction_id: transactionId, credits });
+}
+
+/** The account's first template */
+export function trackFirstTemplateCreated(templateId: string) {
+  push("first_template_created", { template_id: templateId });
+}
+
+/** The account's first completed waiver */
+export function trackFirstWaiverCompleted(envelopeId: string) {
+  push("first_waiver_completed", { envelope_id: envelopeId });
 }
 
 /** Template created */

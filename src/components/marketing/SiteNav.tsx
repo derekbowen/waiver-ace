@@ -4,6 +4,8 @@ import { MenuIcon, XIcon } from 'lucide-react';
 import { Logo } from '@/components/marketing/ui/Logo';
 import { LinkButton } from '@/components/marketing/ui/Button';
 import { PRIMARY_NAV } from '@/data-marketing';
+import { SupportTextLink } from '@/components/SupportTextLink';
+import { SUPPORT_SMS_DISPLAY, SUPPORT_SMS_HREF } from '@/lib/support-contact';
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);
@@ -29,18 +31,21 @@ export function SiteNav() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <SupportTextLink compactBelow="xl" className="text-ink-muted hover:bg-sunken hover:text-ink" />
           <LinkButton to="/login" variant="ghost" size="sm">
             Sign in
           </LinkButton>
-          <LinkButton to="/login" size="sm">
+          <LinkButton to="/signup" size="sm">
             Start free
           </LinkButton>
         </div>
 
+        <SupportTextLink className="ml-auto text-ink lg:hidden" />
+
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-hairline-strong text-ink lg:hidden"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-hairline-strong text-ink lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? 'Close menu' : 'Open menu'}>
@@ -75,6 +80,11 @@ export function SiteNav() {
                 </li>
             )}
             </ul>
+            <a
+              href={SUPPORT_SMS_HREF}
+              className="mt-2 flex min-h-[44px] items-center rounded-md px-2 text-base font-medium text-ink">
+              Text support: {SUPPORT_SMS_DISPLAY} (text only)
+            </a>
             <div className="mt-4 grid grid-cols-2 gap-2 pb-2">
               <Link
               to="/login"
@@ -83,7 +93,7 @@ export function SiteNav() {
                 Sign in
               </Link>
               <Link
-              to="/login"
+              to="/signup"
               className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand text-sm font-medium text-ink-inverse">
               
                 Start free

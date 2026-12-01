@@ -1,4 +1,5 @@
 import { CREDIT_PACKAGES } from "@/lib/credit-packages";
+import { FreeCreditsOffer } from "@/components/FreeCreditsOffer";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { getLandingPageBySlug } from "@/lib/seo-landing-data";
 import { Button } from "@/components/ui/button";
@@ -108,7 +109,7 @@ export default function SeoLanding() {
           </Link>
           <div className="flex items-center gap-3">
             <Link to="/docs" className="text-sm text-muted-foreground hover:text-foreground hidden sm:inline">Docs</Link>
-            <Link to="/login">
+            <Link to="/signup">
               <Button size="sm">Get Started Free</Button>
             </Link>
           </div>
@@ -130,7 +131,7 @@ export default function SeoLanding() {
           {page.heroDescription}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link to="/login">
+          <Link to="/signup">
             <Button size="lg" className="gap-2 w-full sm:w-auto">
               Start Sending Waivers <ArrowRight className="h-4 w-4" />
             </Button>
@@ -241,6 +242,7 @@ export default function SeoLanding() {
           Simple, Transparent Pricing
         </h2>
         <p className="text-muted-foreground mb-8">No monthly fees. No subscriptions. Pay per waiver.</p>
+        <FreeCreditsOffer />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {CREDIT_PACKAGES.map((p) => ({ credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: `${p.perWaiver}/ea` })).map((pkg) => (
             <Card key={pkg.credits} className="text-center">
@@ -253,7 +255,7 @@ export default function SeoLanding() {
             </Card>
           ))}
         </div>
-        <Link to="/login">
+        <Link to="/signup">
           <Button className="mt-8 gap-2">
             Get Started <ArrowRight className="h-4 w-4" />
           </Button>
@@ -290,7 +292,7 @@ export default function SeoLanding() {
           {page.ctaHeadline}
         </h2>
         <p className="text-muted-foreground mb-6">{page.ctaSubtext}</p>
-        <Link to="/login">
+        <Link to="/signup">
           <Button size="lg" className="gap-2">
             Get Started Free <ArrowRight className="h-4 w-4" />
           </Button>

@@ -29,3 +29,6 @@
 - Original PDFs have immutable, separately observed hash manifests; integrity audits compare complete extracted legal text and embedded snapshots, so a canonical producer label alone is never proof of completeness.
 - Automatic lifecycle notices use a stored prospective boundary and atomic per-waiver queue identities; hourly checks and 24-hour spacing prevent historical replay and duplicate reminders.
 - The indoor playground page's text lives in src/lib/indoor-playground-content.ts and a Vite plugin bakes it into that route's first-load HTML; edit content there so visitors and crawlers see the same page.
+- /signup and /login render the same page and the URL decides the form; public registration buttons link to /signup so cold visitors never land on sign-in.
+- Campaign tags and referral codes persist in localStorage via src/lib/signup-attribution.ts, because email confirmation and OAuth lose the URL and sessionStorage.
+- Public contact details and founder name come from src/lib/support-contact.ts; the support line is text-only.

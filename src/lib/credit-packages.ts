@@ -1,4 +1,7 @@
-import { CREDIT_PACKAGES as VERIFIED_PACKAGES, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
+import { CREDIT_PACKAGES as VERIFIED_PACKAGES, SIGNUP_CREDITS, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
+
+/** Free credits every new account receives. */
+export { SIGNUP_CREDITS };
 export interface CreditPackage {
   id: string;
   credits: number;
@@ -13,6 +16,11 @@ export const CREDIT_PACKAGES: CreditPackage[] = VERIFIED_PACKAGES.map((p) => ({
   perWaiver: creditUnitPrice(p.priceCents, p.credits), label: p.label,
   popular: "popular" in p ? p.popular : false,
 }));
+
+/** Smallest paid package: what a customer pays first after the free credits. */
+export const ENTRY_PACKAGE = CREDIT_PACKAGES.reduce((a, b) => (b.price < a.price ? b : a));
+/** Lowest per-waiver price across all packages, for "from X" wording. */
+export const LOWEST_UNIT_PRICE = CREDIT_PACKAGES.reduce((a, b) => (b.price / b.credits < a.price / a.credits ? b : a)).perWaiver;
 
 export type PackageId = (typeof CREDIT_PACKAGES)[number]["id"];
 

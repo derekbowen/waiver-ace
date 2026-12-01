@@ -250,7 +250,7 @@ export default function DocsArticle() {
               KB
             </span>
           </Link>
-          <Link to={user ? "/dashboard" : "/login"}>
+          <Link to={user ? "/dashboard" : "/signup"}>
             <Button size="sm" variant="outline">
               {user ? "Dashboard" : "Get Started"}
             </Button>

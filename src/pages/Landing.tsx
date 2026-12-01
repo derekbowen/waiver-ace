@@ -18,6 +18,7 @@ import { SecuritySection } from "@/components/marketing/SecuritySection";
 import { DirectorySection } from "@/components/marketing/DirectorySection";
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { FinalCta } from "@/components/marketing/FinalCta";
+import { FounderSection } from "@/components/marketing/FounderSection";
 
 export default function Landing() {
   const { user, loading } = useAuth();
@@ -42,6 +43,7 @@ export default function Landing() {
         <IntegrationContext />
         <HowItWorks />
         <UseCases />
+        <FounderSection />
         <GuestyPreview />
         <Capabilities />
         <AgentSection />

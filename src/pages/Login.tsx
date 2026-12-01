@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNoindex } from "@/hooks/useNoindex";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,12 +11,15 @@ import { Separator } from "@/components/ui/separator";
 import { ShieldCheck } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { toast } from "sonner";
+import { SIGNUP_CREDITS } from "@/lib/credit-packages";
+import { campaignFields, captureAttribution, isSignupLocation } from "@/lib/signup-attribution";
+import { markOAuthPending, reportSignupStarted } from "@/lib/funnel-tracking";
 
 export default function Login() {
   useNoindex();
-  const [isSignUp, setIsSignUp] = useState(
-    () => new URLSearchParams(window.location.search).get("mode") === "signup"
-  );
+  const location = useLocation();
+  // The address decides the form: /signup (or the older ?mode=signup) registers, /login signs in.
+  const isSignUp = isSignupLocation(location.pathname, location.search);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -27,6 +30,14 @@ export default function Login() {
   const [resending, setResending] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  /** Switch between the two forms while keeping referral, campaign and return parameters. */
+  const switchMode = (toSignUp: boolean, replace = false) => {
+    const params = new URLSearchParams(location.search);
+    params.delete("mode");
+    const query = params.toString();
+    navigate({ pathname: toSignUp ? "/signup" : "/login", search: query ? `?${query}` : "" }, { replace });
+  };
 
   // Preserve a same-origin return path (used by the OAuth consent flow).
   const rawNext = searchParams.get("next");
@@ -41,21 +52,26 @@ export default function Login() {
 
   // Capture referral code from URL (?ref=CODE) and persist in sessionStorage
   useEffect(() => {
-    const ref = searchParams.get("ref");
-    if (ref) {
-      sessionStorage.setItem("referral_code", ref.toUpperCase());
-      setIsSignUp(true); // Auto-switch to sign-up when arriving via referral link
-    }
-  }, [searchParams]);
+    captureAttribution(location.search, location.pathname);
+    // Referral links always open the registration form.
+    if (searchParams.get("ref") && !isSignUp) switchMode(true, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, isSignUp]);
+
+  // Signup initiation
+  useEffect(() => {
+    if (isSignUp) reportSignupStarted();
+  }, [isSignUp]);
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
+      // Reported as a registration or a sign-in once the session comes back.
+      markOAuthPending("google");
       const { error } = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: returnUrl,
       });
       if (error) throw error;
-      import("@/lib/gtm-events").then(({ trackSignIn }) => trackSignIn("google"));
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -66,11 +82,12 @@ export default function Login() {
   const handleAppleSignIn = async () => {
     setAppleLoading(true);
     try {
+      // Reported as a registration or a sign-in once the session comes back.
+      markOAuthPending("apple");
       const { error } = await lovable.auth.signInWithOAuth("apple", {
         redirect_uri: returnUrl,
       });
       if (error) throw error;
-      import("@/lib/gtm-events").then(({ trackSignIn }) => trackSignIn("apple"));
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -102,16 +119,26 @@ export default function Login() {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const attribution = campaignFields();
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName },
+            data: {
+              full_name: fullName,
+              ...(Object.keys(attribution).length ? { signup_attribution: attribution } : {}),
+            },
             emailRedirectTo: returnUrl,
           },
         });
         if (error) throw error;
-        import("@/lib/gtm-events").then(({ trackSignUp }) => trackSignUp("email"));
+        // An address that already has an account comes back with no identities.
+        if (data.user && data.user.identities?.length === 0) {
+          toast.error("An account with this email already exists. Sign in instead.");
+          switchMode(false);
+          return;
+        }
+        import("@/lib/gtm-events").then(({ trackSignUp }) => trackSignUp("email", attribution));
         toast.success("Check your email to confirm your account");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -137,10 +164,12 @@ export default function Login() {
         <div className="mb-8 text-center">
           <img src={logo} alt="Rental Waivers" className="mx-auto mb-4 h-14 w-14 rounded-xl object-contain" />
           <h1 className="font-heading text-2xl font-bold">
-            {isSignUp ? "Create your account" : "Welcome back"}
+            {isSignUp ? "Create your free account" : "Welcome back"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isSignUp ? "Start collecting e-signatures" : "Sign in to Rental Waivers"}
+            {isSignUp
+              ? `${SIGNUP_CREDITS} free waiver credits included. No credit card required.`
+              : "Sign in to Rental Waivers"}
           </p>
         </div>
 
@@ -205,7 +234,7 @@ export default function Login() {
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
-          {googleLoading ? "Signing in..." : "Continue with Google"}
+          {googleLoading ? "Connecting..." : "Continue with Google"}
         </Button>
 
         <Button
@@ -217,12 +246,12 @@ export default function Login() {
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
             <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
           </svg>
-          {appleLoading ? "Signing in..." : "Continue with Apple"}
+          {appleLoading ? "Connecting..." : "Continue with Apple"}
         </Button>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
-          <button onClick={() => setIsSignUp(!isSignUp)} className="font-medium text-primary hover:underline">
+          <button type="button" onClick={() => switchMode(!isSignUp)} className="font-medium text-primary hover:underline">
             {isSignUp ? "Sign in" : "Sign up"}
           </button>
         </p>

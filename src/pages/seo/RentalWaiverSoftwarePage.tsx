@@ -1,4 +1,5 @@
 import { CREDIT_PACKAGES } from "@/lib/credit-packages";
+import { FreeCreditsOffer } from "@/components/FreeCreditsOffer";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,6 +58,7 @@ export default function RentalWaiverSoftwarePage() {
             />
           </div>
 
+          <FreeCreditsOffer />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {CREDIT_PACKAGES.map((p) => ({ credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: `${p.perWaiver}/ea` })).map((pkg) => (
               <Card key={pkg.credits} className="text-center">

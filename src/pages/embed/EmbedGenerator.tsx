@@ -116,7 +116,7 @@ export default function EmbedGenerator() {
     if (refDomain) u.set("ref_domain", refDomain);
     if (industrySlug) u.set("industry", industrySlug);
     if (stateSlug) u.set("state", stateSlug);
-    return `/login?${u.toString()}`;
+    return `/signup?${u.toString()}`;
   }, [utmSource, refDomain, industrySlug, stateSlug]);
 
   async function handleGenerate(e: React.FormEvent) {

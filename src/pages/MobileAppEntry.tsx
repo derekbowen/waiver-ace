@@ -48,7 +48,7 @@ export default function MobileAppEntry() {
           <Link to="/login?next=/dashboard">Log In</Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="h-12 text-base">
-          <Link to="/login?mode=signup&next=/dashboard">Create Account</Link>
+          <Link to="/signup?next=/dashboard">Create Account</Link>
         </Button>
         <Button asChild variant="ghost" className="h-11 text-sm text-muted-foreground">
           <Link to="/forgot-password">Forgot Password?</Link>

@@ -119,6 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Count brand-new accounts as a Google Ads signup (once, consent-aware)
       supabase.auth.getSession().then(({ data: s }) => {
         const createdAt = s.session?.user?.created_at;
+        const sessionUser = s.session?.user;
+        if (sessionUser) import("@/lib/funnel-tracking").then((m) => m.completeAuthTracking(sessionUser));
         import("@/lib/google-ads").then(({ reportSignupConversion }) =>
           reportSignupConversion(userId, createdAt)
         );

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle, Coins, Zap, Shield, Clock } from "lucide-react";
 import { InternalLinks } from "@/components/InternalLinks";
+import { FreeCreditsOffer } from "@/components/FreeCreditsOffer";
 
 const packages = CREDIT_PACKAGES.map((p) => ({
   credits: p.credits.toLocaleString("en-US"), price: `$${p.price}`, per: p.perWaiver,
@@ -26,6 +27,7 @@ export default function PricingPublicPage() {
       />
 
       <section className="container max-w-4xl pb-16">
+        <FreeCreditsOffer />
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {packages.map((pkg) => (
             <Card key={pkg.credits} className={`text-center relative ${pkg.best ? "border-primary shadow-lg" : ""}`}>
@@ -39,7 +41,7 @@ export default function PricingPublicPage() {
                 <div className="text-sm text-muted-foreground mb-4">credits</div>
                 <div className="text-2xl font-bold mb-1">{pkg.price}</div>
                 <div className="text-sm text-muted-foreground mb-6">{pkg.per} per waiver</div>
-                <Link to="/login">
+                <Link to="/signup">
                   <Button className="w-full gap-2" variant={pkg.best ? "default" : "outline"}>
                     Get Started <ArrowRight className="h-4 w-4" />
                   </Button>

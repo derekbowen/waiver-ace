@@ -1,4 +1,5 @@
 import { CREDIT_PACKAGES } from "@/lib/credit-packages";
+import { FreeCreditsOffer } from "@/components/FreeCreditsOffer";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -137,6 +138,7 @@ export default function CheapestWaiverSoftwarePage() {
       </SeoSection>
 
       <SeoSection title="What You Actually Pay">
+        <FreeCreditsOffer />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {packages.map((p) => (
             <Card key={p.credits}>

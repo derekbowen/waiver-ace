@@ -925,6 +925,9 @@ export default function TemplateEditor() {
           .single();
         if (error) throw error;
         template = data;
+        if (data?.id && profile?.org_id) {
+          import("@/lib/funnel-tracking").then((m) => m.reportTemplateCreated(profile.org_id!, data.id));
+        }
       }
 
       const detectedVars = defaultVariables.filter((v) => content.includes(`{{${v}}}`));

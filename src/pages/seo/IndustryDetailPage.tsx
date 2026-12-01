@@ -110,7 +110,7 @@ export default function IndustryDetailPage() {
           <p className="text-sm text-muted-foreground max-w-xl mx-auto">Start with our {page.name.toLowerCase()} waiver template, customize it for your business, and go live in under 10 minutes.</p>
           <div className="flex gap-3 justify-center flex-wrap">
             <Link to={`/waiver-templates/${page.relatedTemplate}`}><Button variant="outline" className="gap-2">View Template <ArrowRight className="h-4 w-4" /></Button></Link>
-            <Link to="/login"><Button className="gap-2">Start Free <ArrowRight className="h-4 w-4" /></Button></Link>
+            <Link to="/signup"><Button className="gap-2">Start Free <ArrowRight className="h-4 w-4" /></Button></Link>
           </div>
         </div>
       </SeoSection>

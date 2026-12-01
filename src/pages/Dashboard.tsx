@@ -32,6 +32,9 @@ export default function Dashboard() {
     if (!rec.error && rec.data) setRecent(rec.data as RecentRow[]);
     if (templates.error || envelopes.error) return;
     const envs = envelopes.data || [];
+    if (envs.some((e: any) => e.status === "completed" || e.status === "signed")) {
+      import("@/lib/funnel-tracking").then((m) => m.reportFirstCompletedWaiver(profile.org_id!));
+    }
     setStats({
       templates: templates.count || 0,
       sent: envs.length,
@@ -60,6 +63,9 @@ export default function Dashboard() {
     if (params.get("checkout") !== "success") return;
 
     let cancelled = false;
+    const reportPurchase = () => {
+      import("@/lib/funnel-tracking").then((m) => m.reportCreditPurchase());
+    };
     (async () => {
       for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
         try {
@@ -68,10 +74,12 @@ export default function Dashboard() {
           if (data?.recovered > 0) {
             toast.success(data.message || "Credits added to your account.");
             await refreshWallet();
+            reportPurchase();
             break;
           }
           if (attempt === 0) toast.success("Payment received. Updating your balance...");
           await refreshWallet();
+          reportPurchase();
           break;
         } catch {
           await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));

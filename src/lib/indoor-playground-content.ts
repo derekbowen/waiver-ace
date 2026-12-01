@@ -33,6 +33,6 @@ export function playgroundHtml(shell: string): string {
     .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${esc(p.metaTitle)}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(p.metaDescription)}`)
     .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(p.metaDescription)}`);
-  const body = `<main><p>${esc(p.eyebrow)}</p><h1>${esc(p.h1)}</h1><p><strong>${esc(p.answer)}</strong></p><p>${esc(p.intro)}</p><h2>${esc(p.stepsTitle)}</h2>${p.steps.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`).join("")}<p>${esc(p.fictionNote)}</p><p><a href="/login">${esc(p.cta)}</a></p></main>`;
+  const body = `<main><p>${esc(p.eyebrow)}</p><h1>${esc(p.h1)}</h1><p><strong>${esc(p.answer)}</strong></p><p>${esc(p.intro)}</p><h2>${esc(p.stepsTitle)}</h2>${p.steps.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`).join("")}<p>${esc(p.fictionNote)}</p><p><a href="/signup">${esc(p.cta)}</a></p></main>`;
   return html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }

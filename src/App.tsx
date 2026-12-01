@@ -99,6 +99,7 @@ const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { trackPageView } from "@/lib/page-tracking";
+import { captureAttribution } from "@/lib/signup-attribution";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 const queryClient = new QueryClient({
@@ -114,6 +115,7 @@ const queryClient = new QueryClient({
 const PageViewTracker = () => {
   const location = useLocation();
   useEffect(() => {
+    captureAttribution(location.search, location.pathname);
     trackPageView(location.pathname);
   }, [location.pathname]);
   return null;
@@ -143,6 +145,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/app" element={<MobileAppEntry />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />

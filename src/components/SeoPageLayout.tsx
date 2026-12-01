@@ -2,6 +2,8 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Footer } from "@/components/Footer";
+import { SupportTextLink } from "@/components/SupportTextLink";
+import { LOWEST_UNIT_PRICE } from "@/lib/credit-packages";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { FileText, ArrowRight, Shield, ChevronDown, ChevronUp, CheckCircle } from "lucide-react";
 import { useState, useEffect, ReactNode } from "react";
@@ -88,7 +90,7 @@ export function SeoPageLayout({ metaTitle, metaDescription, canonicalPath, noind
             </div>
             <span className="font-heading text-lg font-bold">Rental Waivers</span>
           </Link>
-          <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
+          <nav className="hidden xl:flex items-center gap-5 text-sm text-muted-foreground">
             <Link to="/waiver-software" className="hover:text-foreground transition-colors">Waiver Software</Link>
             <Link to="/industries" className="hover:text-foreground transition-colors">Industries</Link>
             <Link to="/waiver-templates" className="hover:text-foreground transition-colors">Templates</Link>
@@ -98,9 +100,13 @@ export function SeoPageLayout({ metaTitle, metaDescription, canonicalPath, noind
             <Link to="/contract-scanner-info" className="hover:text-foreground transition-colors">Contract Scanner</Link>
           </nav>
           <div className="flex items-center gap-2">
+            <SupportTextLink compactBelow="2xl" iconOnlyOnPhones className="text-muted-foreground hover:text-foreground max-sm:px-1" />
             <LanguageSwitcher />
-            <Link to="/login">
-              <Button size="sm">Get Started Free</Button>
+            <Link to="/signup">
+              <Button size="sm" aria-label="Get Started Free">
+                <span className="sm:hidden">Start Free</span>
+                <span className="hidden sm:inline">Get Started Free</span>
+              </Button>
             </Link>
           </div>
         </div>
@@ -123,13 +129,13 @@ export function SeoHero({ badge, h1, subtitle, description }: { badge: string; h
       <p className="text-lg md:text-xl text-muted-foreground mb-4 max-w-2xl mx-auto">{subtitle}</p>
       <p className="text-sm text-muted-foreground mb-8 max-w-2xl mx-auto">{description}</p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Link to="/login">
+        <Link to="/signup">
           <Button size="lg" className="gap-2 w-full sm:w-auto">
             Start Free — No Monthly Fee <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
       </div>
-      <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6.25¢</p>
+      <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at {LOWEST_UNIT_PRICE}</p>
     </section>
   );
 }
@@ -179,7 +185,7 @@ export function SeoCta({ headline, subtext }: { headline: string; subtext: strin
     <section className="py-16 container max-w-3xl text-center">
       <h2 className="font-heading text-2xl md:text-3xl font-bold mb-3">{headline}</h2>
       <p className="text-muted-foreground mb-6">{subtext}</p>
-      <Link to="/login">
+      <Link to="/signup">
         <Button size="lg" className="gap-2">Get Started Free <ArrowRight className="h-4 w-4" /></Button>
       </Link>
     </section>

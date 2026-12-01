@@ -111,7 +111,7 @@ export default function RentalLiabilityWaiverPage() {
               variant="outline"
               className="text-base bg-white/10 border-white/30 text-white hover:bg-white/20"
             >
-              <Link to="/login?mode=signup">
+              <Link to="/signup">
                 Send Waivers Digitally <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>

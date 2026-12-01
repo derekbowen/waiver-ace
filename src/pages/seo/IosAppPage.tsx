@@ -114,7 +114,7 @@ export default function IosAppPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="text-base">
-              <Link to="/login">
+              <Link to="/signup">
                 Start Free on the Web <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
