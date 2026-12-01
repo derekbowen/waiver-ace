@@ -28,6 +28,11 @@ export function PricingSection() {
           </p>
         </div>
 
+        <p className="mt-6 rounded-xl border border-brand bg-brand-soft px-5 py-4 text-base font-semibold text-ink">
+          Pay as you go: start with 100 free signatures, then top up only when you need more. No subscription, and
+          credits never expire.
+        </p>
+
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="rounded-2xl border-2 border-brand bg-brand-soft p-6 shadow-raised">
             <div className="flex items-center justify-between gap-3">

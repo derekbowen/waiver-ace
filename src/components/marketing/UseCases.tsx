@@ -1,7 +1,10 @@
 import React from "react";
-import { BikeIcon, CarFrontIcon, HomeIcon, MapIcon, ShipIcon, WavesIcon, type LucideIcon } from "lucide-react";
+import { BikeIcon, BlocksIcon, CarFrontIcon, HomeIcon, PartyPopperIcon, PuzzleIcon, MapIcon, ShipIcon, WavesIcon, type LucideIcon } from "lucide-react";
 import { USE_CASES } from "@/data-marketing";
 const ICON_MAP: Record<string, LucideIcon> = {
+  blocks: BlocksIcon,
+  party: PartyPopperIcon,
+  puzzle: PuzzleIcon,
   waves: WavesIcon,
   car: CarFrontIcon,
   ship: ShipIcon,

@@ -31,6 +31,21 @@ export const COMING_SOON = [
 
 export const USE_CASES = [
 {
+  title: 'Indoor playgrounds and play centers',
+  body: 'One parent signs for every child at the door with a QR code, then shows a check-in pass.',
+  icon: 'blocks'
+},
+{
+  title: 'Bounce houses and party rentals',
+  body: 'Send the waiver with the booking so setup rules and supervision terms are signed before delivery.',
+  icon: 'party'
+},
+{
+  title: 'Escape rooms, paintball, and activity venues',
+  body: 'Group signing collects every player’s signature before the session starts.',
+  icon: 'puzzle'
+},
+{
   title: 'Pools and hot tubs',
   body: 'Acknowledge depth, supervision, and no-glass rules before guests use the water.',
   icon: 'waves'
