@@ -5,7 +5,7 @@
 - [x] Persistent signup/unconfirmed-login confirmation panel with address, 60-second resend cooldown and inline feedback; attribution preserved.
 - [x] Removed dead external logo from six existing auth templates and corrected signup copy; auth-email-hook deployed. Existing sender/DNS untouched.
 - [x] Reproduced stripped-hash refresh failure with a failing regression, repaired early recovery-event capture and server-validated session binding; 28 focused tests and desktop/375px browser checks passed using simulated provider responses, not a live inbox.
-- [ ] Publish confirmation/reset website changes after reviewing preview; website changes are not yet published.
+- [x] Published scoped confirmation/reset patch `7b2fa0b`; production HTTP 200 and desktop/375px confirmation social buttons plus failed reset rejection verified. Production signup response was simulated; no real accounts or inbox delivery tested. Previous source version retained for rollback.
 - [ ] Complete controlled Yahoo/Outlook confirmation, password login and recovery test; requires an owner-controlled inbox. No customer test messages, DNS changes or balance changes.
 
 ## CRM Emailit isolation addendum

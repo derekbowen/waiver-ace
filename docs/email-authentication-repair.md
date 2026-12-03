@@ -17,7 +17,7 @@
 
 ## Deployment
 - **Deployed:** the existing authentication email handler and all six repaired templates.
-- **Awaiting publication:** website confirmation and password-reset changes.
+- **Published and verified:** scoped website patch `7b2fa0b`. Production `/signup` returned HTTP 200 on desktop and 375px mobile; simulated signup showed both Google and Apple actions on the confirmation panel, and failed recovery links showed rejection without the password form. Zero page errors observed. No real registration, customer update or email send was performed by these production checks.
 - **Rollback:** previous website source retained in commit `470ec7baa614d3c49023f9c3fe7b3a2f116b06d2`; no prior versions were overwritten or removed. Email templates and their verification URLs were unchanged by this follow-up patch.
 - **Blocked on owner test:** genuine inbox delivery, email-link verification, subsequent password login and password recovery. No new paid service is required.
 
