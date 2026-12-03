@@ -3,20 +3,22 @@
 ## Changes
 - Signup now retains a “Check your email” screen showing the submitted address, inbox/spam instructions, a change-email option, a 60-second resend cooldown and persistent resend feedback. Unconfirmed password sign-in uses the same screen.
 - All six existing managed authentication templates use text branding instead of the broken legacy image. Signup copy no longer claims that an account is only created after confirmation. Action URLs and tokens are unchanged.
-- Recovery events are captured early by the existing authentication provider. A token-free, one-hour UI marker binds recovery to the same user/session across refresh. The reset screen validates the user with the authentication server. Ordinary signed-in sessions and arbitrary URL flags do not open the form. Password submission remains password-only on this recovery page; the authentication server enforces the final permission.
+- Google and Apple buttons now remain available on both signup confirmation and unconfirmed-password-login panels, using the unchanged OAuth handlers and redirect URLs.
+- Recovery events are captured by a startup subscription before React imports and mounts. A token-free, one-hour UI marker binds recovery to the same user/session across refresh. Explicit callback errors in either query or fragment override the marker, close the form, clear stale recovery state and prevent password updates without signing out the existing account. The screen also handles failed links opened in the same tab without a full reload. User identity is checked with the authentication server before showing the form and again before submission. Ordinary signed-in sessions and arbitrary URL flags do not open the form; the authentication server remains the final authority.
 - No DNS, sender configuration, verification settings, customer identities, balances, prices or campaigns were changed.
 
 ## Verification
 - Reproduced the refresh problem: the new stripped-hash recovery regression failed before the repair and passed after it.
-- 28 tests passed across Login, ResetPassword, password-recovery, public-signup-and-pricing, signup-attribution and funnel-tracking tests.
+- 35 focused tests passed across Login, ResetPassword, password-recovery, password-recovery-sdk, public-signup-and-pricing, signup-attribution and funnel-tracking tests. The installed SDK regression uses a simulated provider, captures recovery before React mounts, reloads the recovery state module and reinitializes the SDK to prove persistence without in-memory state.
 - Desktop and 375px browser checks passed for signup confirmation, disabled resend, email correction and signed-out reset rejection; no page errors observed.
-- Simulated provider recovery passed through SDK initialization, recovery event, page refresh, password update and dashboard navigation. No live account was created or changed, and no customer was sent a test email.
+- Simulated provider recovery passed through SDK initialization, recovery event, page refresh, failed query/fragment rejection over a still-signed-in recovery account, a fresh recovery link, password update and dashboard navigation. Desktop and 375px confirmation panels retained Google and Apple options after both signup and unconfirmed password login. No live account was created or changed, and no customer was sent a test email.
 - Email domain setup reports active and queue healthy. Three recent signup log entries were API-accepted. These are not proof of inbox placement. Two earlier permanently failed emails were reported by the health check; no historical messages were replayed.
 - Received-message SPF/DKIM/DMARC headers and controlled Yahoo/Outlook inbox access were unavailable. The delivery issue therefore remains unverified, not declared resolved.
 
 ## Deployment
 - **Deployed:** the existing authentication email handler and all six repaired templates.
 - **Awaiting publication:** website confirmation and password-reset changes.
+- **Rollback:** previous website source retained in commit `470ec7baa614d3c49023f9c3fe7b3a2f116b06d2`; no prior versions were overwritten or removed. Email templates and their verification URLs were unchanged by this follow-up patch.
 - **Blocked on owner test:** genuine inbox delivery, email-link verification, subsequent password login and password recovery. No new paid service is required.
 
 ## Phone test after publication

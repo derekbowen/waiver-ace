@@ -241,6 +241,7 @@ export default function Login() {
           </Button>
 
         </form>
+        </>)}
 
         <div className="my-6 flex items-center gap-3">
           <Separator className="flex-1" />
@@ -275,13 +276,12 @@ export default function Login() {
           {appleLoading ? "Connecting..." : "Continue with Apple"}
         </Button>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        {!confirmationEmail && <p className="mt-6 text-center text-sm text-muted-foreground">
           {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
           <Button type="button" variant="link" onClick={() => switchMode(!isSignUp)} className="h-auto p-0">
             {isSignUp ? "Sign in" : "Sign up"}
           </Button>
-        </p>
-        </>)}
+        </p>}
         <p className="mt-4 text-center text-xs text-muted-foreground">
           By continuing you agree to our{" "}
           <a href="/terms" className="underline">Terms of Service</a> and{" "}

@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Scoped email authentication repair
+- [x] Restored confirmation-screen OAuth options; failed query/fragment links override remembered recovery and never sign out or update another account. Startup SDK recovery persists across refresh; 35 focused tests and desktop/375px simulated-provider browser flows passed.
 - [x] Persistent signup/unconfirmed-login confirmation panel with address, 60-second resend cooldown and inline feedback; attribution preserved.
 - [x] Removed dead external logo from six existing auth templates and corrected signup copy; auth-email-hook deployed. Existing sender/DNS untouched.
 - [x] Reproduced stripped-hash refresh failure with a failing regression, repaired early recovery-event capture and server-validated session binding; 28 focused tests and desktop/375px browser checks passed using simulated provider responses, not a live inbox.

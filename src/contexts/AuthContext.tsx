@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback 
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import { getCreditStatus, type CreditStatus } from "@/lib/credit-packages";
-import { clearPasswordRecovery, rememberPasswordRecovery } from "@/lib/password-recovery";
 
 interface WalletState {
   credits: number;
@@ -66,9 +65,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription: authSub },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      // Observe recovery before a lazy-loaded reset page mounts; preserve it across refresh.
-      if (event === "PASSWORD_RECOVERY" && nextSession) rememberPasswordRecovery(nextSession);
-      if (event === "SIGNED_OUT" || event === "USER_UPDATED") clearPasswordRecovery();
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useNoindex } from "@/hooks/useNoindex";
 import { Button } from "@/components/ui/button";
@@ -8,22 +8,30 @@ import { Label } from "@/components/ui/label";
 import { KeyRound } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { toast } from "sonner";
-import { clearPasswordRecovery, hasPasswordRecovery, rememberPasswordRecovery } from "@/lib/password-recovery";
+import { clearPasswordRecovery, hasPasswordRecovery, recoveryCallbackFailed } from "@/lib/password-recovery";
 
 const ResetPassword = () => {
   useNoindex();
   const navigate = useNavigate();
+  const location = useLocation();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [initialCallbackFailed] = useState(recoveryCallbackFailed);
+  const callbackFailed = initialCallbackFailed || recoveryCallbackFailed();
 
   useEffect(() => {
     let active = true;
     let validation = 0;
     const validate = async () => {
       const attempt = ++validation;
+      if (callbackFailed || recoveryCallbackFailed()) {
+        clearPasswordRecovery();
+        if (active) { setReady(false); setChecked(true); }
+        return;
+      }
       try {
         const { data, error } = await supabase.auth.getSession();
         const session = data.session;
@@ -34,7 +42,7 @@ const ResetPassword = () => {
         // Validate with the server, not the URL or browser's stored session alone.
         const result = await supabase.auth.getUser(session.access_token);
         if (active && attempt === validation) {
-          setReady(!result.error && result.data.user?.id === session.user.id);
+          setReady(!callbackFailed && !recoveryCallbackFailed() && !result.error && result.data.user?.id === session.user.id);
           setChecked(true);
         }
       } catch {
@@ -42,25 +50,34 @@ const ResetPassword = () => {
       }
     };
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" && session) rememberPasswordRecovery(session);
       if (event === "SIGNED_OUT") clearPasswordRecovery();
       // Auth calls must run outside the event callback's internal session lock.
       queueMicrotask(() => { if (active) void validate(); });
     });
     void validate();
     return () => { active = false; sub.subscription.unsubscribe(); };
-  }, []);
+  }, [callbackFailed, location.key, location.search, location.hash]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (callbackFailed || recoveryCallbackFailed()) {
+      clearPasswordRecovery(); setReady(false); setChecked(true);
+      return;
+    }
     if (!ready) return;
     if (password.length < 6) return toast.error("Password must be at least 6 characters.");
     if (password !== confirm) return toast.error("Passwords don't match.");
     setLoading(true);
     try {
       const { data, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !hasPasswordRecovery(data.session)) {
+      const session = data.session;
+      if (sessionError || !session || !hasPasswordRecovery(session) || recoveryCallbackFailed()) {
         setReady(false); setChecked(true);
+        return toast.error("Request a new password reset link.");
+      }
+      const verified = await supabase.auth.getUser(session.access_token);
+      if (verified.error || verified.data.user?.id !== session.user.id || recoveryCallbackFailed()) {
+        clearPasswordRecovery(); setReady(false); setChecked(true);
         return toast.error("Request a new password reset link.");
       }
       const { error } = await supabase.auth.updateUser({ password });
@@ -81,7 +98,7 @@ const ResetPassword = () => {
           <h1 className="font-heading text-2xl font-bold">Set a new password</h1>
         </div>
 
-        {ready ? (
+        {ready && !callbackFailed ? (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="password">New password</Label>

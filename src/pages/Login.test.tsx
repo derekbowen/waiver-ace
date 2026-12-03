@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({ signUp: vi.fn(), signInWithPassword: vi.fn(), resend: vi.fn() }));
+const oauth = vi.hoisted(() => ({ signInWithOAuth: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth } }));
-vi.mock("@/integrations/lovable", () => ({ lovable: { auth: {} } }));
+vi.mock("@/integrations/lovable", () => ({ lovable: { auth: oauth } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/hooks/useNoindex", () => ({ useNoindex: () => {} }));
 vi.mock("@/lib/gtm-events", () => ({ trackSignUp: vi.fn(), trackSignIn: vi.fn(), trackSignUpStarted: vi.fn() }));
@@ -22,6 +23,7 @@ describe("email confirmation", () => {
     auth.signUp.mockResolvedValue({ data: { session: null, user: { identities: [{ id: "test" }] } }, error: null });
     auth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
     auth.resend.mockResolvedValue({ error: null });
+    oauth.signInWithOAuth.mockResolvedValue({ error: null });
   });
   afterEach(() => vi.useRealTimers());
   it("keeps a confirmation state for a signup without a session and preserves attribution", async () => {
@@ -37,6 +39,14 @@ describe("email confirmation", () => {
     await screen.findByRole("heading", { name: "Check your email" });
     expect(screen.getByText(address)).toBeInTheDocument();
     expect(auth.resend).not.toHaveBeenCalled();
+  });
+  it.each(["/signup?utm_source=email&ref=TEST", "/login"])("keeps both OAuth handlers usable after confirmation at %s", async (path) => {
+    submit(path);
+    await screen.findByRole("heading", { name: "Check your email" });
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await waitFor(() => expect(oauth.signInWithOAuth).toHaveBeenCalledWith("google", { redirect_uri: window.location.origin }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
+    await waitFor(() => expect(oauth.signInWithOAuth).toHaveBeenCalledWith("apple", { redirect_uri: window.location.origin }));
   });
   it("enforces a 60-second resend cooldown and displays send errors without losing the address", async () => {
     vi.useFakeTimers();

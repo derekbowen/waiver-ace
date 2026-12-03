@@ -32,4 +32,4 @@
 - /signup and /login render the same page and the URL decides the form; public registration buttons link to /signup so cold visitors never land on sign-in.
 - Campaign tags and referral codes persist in localStorage via src/lib/signup-attribution.ts, because email confirmation and OAuth lose the URL and sessionStorage.
 - Public contact details and founder name come from src/lib/support-contact.ts; the support line is text-only.
-- Password recovery UI records only observed PASSWORD_RECOVERY events, bound to the same session/user for one hour, and validates through getUser; URL flags or ordinary sessions never authorize reset, while the Auth server remains the final authority.
+- Password recovery is observed by a startup subscription before React imports, bound to the same session/user for one hour and validated through getUser; explicit callback errors override remembered state without signing out, and only SDK recovery events grant UI state because URL flags and ordinary sessions are not reset authorization.
