@@ -1734,8 +1734,10 @@ export type Database = {
           logo_url: string | null
           name: string
           retention_years: number
+          social_url: string | null
           tier_override: string | null
           updated_at: string
+          website_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1751,8 +1753,10 @@ export type Database = {
           logo_url?: string | null
           name: string
           retention_years?: number
+          social_url?: string | null
           tier_override?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Update: {
           brand_color?: string | null
@@ -1767,8 +1771,10 @@ export type Database = {
           logo_url?: string | null
           name?: string
           retention_years?: number
+          social_url?: string | null
           tier_override?: string | null
           updated_at?: string
+          website_url?: string | null
         }
         Relationships: []
       }
