@@ -1,5 +1,8 @@
 # Roadmap
 
+## Logo upload repair
+- [x] Added secure logo file uploads and repaired existing branding fields; 8 tests plus authenticated upload/save/refresh, guest image readback and 375px checks passed. Website changes await publishing.
+
 ## Scoped email authentication repair
 - [x] Restored confirmation-screen OAuth options; failed query/fragment links override remembered recovery and never sign out or update another account. Startup SDK recovery persists across refresh; 35 focused tests and desktop/375px simulated-provider browser flows passed.
 - [x] Persistent signup/unconfirmed-login confirmation panel with address, 60-second resend cooldown and inline feedback; attribution preserved.

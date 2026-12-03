@@ -2,6 +2,8 @@ project_id = "sibwbzhpyiwmhigskgtr"
 
 [functions.driver-license]
 verify_jwt = false
+[functions.business-logo]
+verify_jwt = false
 [functions.process-email-queue]
 verify_jwt = true
 

@@ -16,6 +16,7 @@ import { useI18n } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { DangerZone } from "@/components/DangerZone";
 import { getSignupPlatform } from "@/lib/platform";
+import { LogoUpload } from "@/components/LogoUpload";
 
 
 export default function Settings() {
@@ -29,6 +30,7 @@ export default function Settings() {
   const [socialUrl, setSocialUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [savingBrand, setSavingBrand] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [hasOrg, setHasOrg] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [copied, setCopied] = useState(false);
@@ -174,13 +176,16 @@ export default function Settings() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
+                  <Label htmlFor="logo-url" className="flex items-center gap-2">
                     <Image className="h-3.5 w-3.5 text-muted-foreground" />
-                    Logo URL
+                    Business Logo
                   </Label>
+                  {profile?.org_id && <LogoUpload orgId={profile.org_id} onUploaded={setLogoUrl} onBusyChange={setUploadingLogo} />}
                   <Input
+                    id="logo-url"
                     value={logoUrl}
                     onChange={(e) => setLogoUrl(e.target.value)}
+                    disabled={uploadingLogo}
                     placeholder="https://yourbusiness.com/logo.png"
                   />
                   <p className="text-xs text-muted-foreground">Direct link to your logo image (PNG, JPG, or SVG)</p>
@@ -190,7 +195,6 @@ export default function Settings() {
                         src={logoUrl}
                         alt="Logo preview"
                         className="max-h-16 max-w-[200px] object-contain"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                       />
                     </div>
                   )}
@@ -242,7 +246,7 @@ export default function Settings() {
                   />
                   <p className="text-xs text-muted-foreground">Instagram, Facebook, TikTok, or any social page</p>
                 </div>
-                <Button onClick={handleSaveBranding} disabled={savingBrand} className="gap-2">
+                <Button onClick={handleSaveBranding} disabled={savingBrand || uploadingLogo} className="gap-2">
                   <Save className="h-4 w-4" /> {savingBrand ? "Saving..." : "Save Branding"}
                 </Button>
               </CardContent>

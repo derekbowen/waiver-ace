@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Business logo uploads use organization-admin-scoped private storage and a read-only function serving only the currently saved logo, because public buckets are disabled and guest branding requires stable image URLs.
+
 - CRM is platform-owner scoped through its separate protected administrator allowlist, not tenant-admin roles, because rental operators must never see other customers or acquisition records.
 - Muse uses hashed, expiring, scoped research keys and an explicit prospect-only projection; it has no customer, waiver, credit-changing or email-sending access.
 - CRM traffic counters and AI spend reservations are atomic database operations, with indexed hourly expiration cleanup; all public activation and marketing sending remain gated independently.
