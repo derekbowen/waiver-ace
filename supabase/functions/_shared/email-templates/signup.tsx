@@ -9,7 +9,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
@@ -35,13 +34,6 @@ export const SignupEmail = ({
     <Body style={main}>
       <Container style={container}>
         <Section style={header}>
-          <Img
-            src="https://llsgwfzoutdpgrgtcbif.supabase.co/storage/v1/object/public/email-assets/logo.png"
-            alt="Rental Waivers"
-            width="40"
-            height="40"
-            style={logo}
-          />
           <Text style={brand}>Rental Waivers</Text>
         </Section>
         <Heading style={h1}>Confirm your email</Heading>
@@ -59,8 +51,8 @@ export const SignupEmail = ({
           </Button>
         </Section>
         <Text style={footer}>
-          Didn't sign up? Safe to ignore this — no account is created until
-          you click the button above.
+          Didn't sign up? If you didn't create an account, you can safely
+          ignore this email.
         </Text>
         <Text style={signature}>— The Rental Waivers team</Text>
       </Container>
@@ -76,11 +68,10 @@ const main = {
 }
 const container = { padding: '32px 28px', maxWidth: '560px' }
 const header = { marginBottom: '24px' }
-const logo = { display: 'inline-block', verticalAlign: 'middle', borderRadius: '8px' }
 const brand = {
   display: 'inline-block',
   verticalAlign: 'middle',
-  margin: '0 0 0 10px',
+  margin: '0',
   fontFamily: "'Space Grotesk', -apple-system, Arial, sans-serif",
   fontSize: '15px',
   fontWeight: 600 as const,

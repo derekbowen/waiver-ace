@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNoindex } from "@/hooks/useNoindex";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { ShieldCheck } from "lucide-react";
+import { MailCheck, ShieldCheck } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { toast } from "sonner";
 import { SIGNUP_CREDITS } from "@/lib/credit-packages";
@@ -26,10 +26,30 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
-  const [showResend, setShowResend] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [resendFeedback, setResendFeedback] = useState<{ error: boolean; text: string } | null>(null);
   const [resending, setResending] = useState(false);
+  const resendBusy = useRef(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const cooldown = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  useEffect(() => {
+    if (!confirmationEmail) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [confirmationEmail]);
+
+  const showConfirmation = (address: string) => {
+    setConfirmationEmail(address);
+    setPassword("");
+    setResendFeedback(null);
+    const time = Date.now();
+    setNow(time);
+    setResendAt(time + 60000);
+  };
 
   /** Switch between the two forms while keeping referral, campaign and return parameters. */
   const switchMode = (toSignUp: boolean, replace = false) => {
@@ -96,18 +116,25 @@ export default function Login() {
   };
 
   const handleResendConfirmation = async () => {
+    if (!confirmationEmail || resendBusy.current || Date.now() < resendAt) return;
+    resendBusy.current = true;
     setResending(true);
+    setResendFeedback(null);
+    const time = Date.now();
+    setNow(time);
+    setResendAt(time + 60000);
     try {
       const { error } = await supabase.auth.resend({
         type: "signup",
-        email,
+        email: confirmationEmail,
         options: { emailRedirectTo: window.location.origin },
       });
       if (error) throw error;
-      toast.success("Confirmation email sent! Check your inbox.");
+      setResendFeedback({ error: false, text: "Confirmation email requested. Check your inbox and spam or junk folder." });
     } catch (err: any) {
-      toast.error(err.message);
+      setResendFeedback({ error: true, text: err.message || "Unable to resend. Please try again shortly." });
     } finally {
+      resendBusy.current = false;
       setResending(false);
     }
   };
@@ -115,7 +142,6 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setShowResend(false);
 
     try {
       if (isSignUp) {
@@ -139,12 +165,13 @@ export default function Login() {
           return;
         }
         import("@/lib/gtm-events").then(({ trackSignUp }) => trackSignUp("email", attribution));
-        toast.success("Check your email to confirm your account");
+        if (!data.session) showConfirmation(email.trim());
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message === "Email not confirmed") {
-            setShowResend(true);
+            showConfirmation(email.trim());
+            return;
           }
           throw error;
         }
@@ -164,15 +191,28 @@ export default function Login() {
         <div className="mb-8 text-center">
           <img src={logo} alt="Rental Waivers" className="mx-auto mb-4 h-14 w-14 rounded-xl object-contain" />
           <h1 className="font-heading text-2xl font-bold">
-            {isSignUp ? "Create your free account" : "Welcome back"}
+            {confirmationEmail ? "Check your email" : isSignUp ? "Create your free account" : "Welcome back"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isSignUp
+            {confirmationEmail ? "Confirm your email to continue." : isSignUp
               ? `${SIGNUP_CREDITS} free waiver credits included. No credit card required.`
               : "Sign in to Rental Waivers"}
           </p>
         </div>
 
+        {confirmationEmail ? (
+          <div className="space-y-4 text-center">
+            <MailCheck className="mx-auto h-9 w-9 text-primary" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">Your account needs email confirmation. Look for the confirmation link sent to:</p>
+            <p className="break-all font-medium">{confirmationEmail}</p>
+            <p className="text-sm text-muted-foreground">Check your inbox and spam or junk folder, then open the confirmation link. If it hasn't arrived, you can request another email below.</p>
+            <Button type="button" variant="outline" className="w-full min-h-11" onClick={handleResendConfirmation} disabled={resending || cooldown > 0}>
+              {resending ? "Sending..." : cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend confirmation email"}
+            </Button>
+            {resendFeedback && <p role={resendFeedback.error ? "alert" : "status"} className={resendFeedback.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{resendFeedback.text}</p>}
+            <Button type="button" variant="link" onClick={() => { setConfirmationEmail(null); setResendFeedback(null); switchMode(true); }}>Change email / Back to signup</Button>
+          </div>
+        ) : (<>
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignUp && (
             <div className="space-y-2">
@@ -200,20 +240,6 @@ export default function Login() {
             {loading ? "Loading..." : isSignUp ? "Create account" : "Sign in"}
           </Button>
 
-          {showResend && (
-            <div className="mt-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-center">
-              <p className="text-sm text-muted-foreground mb-2">Your email hasn't been confirmed yet.</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResendConfirmation}
-                disabled={resending}
-              >
-                {resending ? "Sending..." : "Resend confirmation email"}
-              </Button>
-            </div>
-          )}
         </form>
 
         <div className="my-6 flex items-center gap-3">
@@ -251,10 +277,11 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
-          <button type="button" onClick={() => switchMode(!isSignUp)} className="font-medium text-primary hover:underline">
+          <Button type="button" variant="link" onClick={() => switchMode(!isSignUp)} className="h-auto p-0">
             {isSignUp ? "Sign in" : "Sign up"}
-          </button>
+          </Button>
         </p>
+        </>)}
         <p className="mt-4 text-center text-xs text-muted-foreground">
           By continuing you agree to our{" "}
           <a href="/terms" className="underline">Terms of Service</a> and{" "}

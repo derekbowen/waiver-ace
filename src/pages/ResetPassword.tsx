@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { KeyRound } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { toast } from "sonner";
+import { clearPasswordRecovery, hasPasswordRecovery, rememberPasswordRecovery } from "@/lib/password-recovery";
 
 const ResetPassword = () => {
   useNoindex();
@@ -19,27 +20,57 @@ const ResetPassword = () => {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    const isRecovery = window.location.hash.includes("type=recovery");
+    let active = true;
+    let validation = 0;
+    const validate = async () => {
+      const attempt = ++validation;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        const session = data.session;
+        if (error || !hasPasswordRecovery(session) || !session) {
+          if (active && attempt === validation) { setReady(false); setChecked(true); }
+          return;
+        }
+        // Validate with the server, not the URL or browser's stored session alone.
+        const result = await supabase.auth.getUser(session.access_token);
+        if (active && attempt === validation) {
+          setReady(!result.error && result.data.user?.id === session.user.id);
+          setChecked(true);
+        }
+      } catch {
+        if (active && attempt === validation) { setReady(false); setChecked(true); }
+      }
+    };
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (isRecovery && session)) setReady(true);
+      if (event === "PASSWORD_RECOVERY" && session) rememberPasswordRecovery(session);
+      if (event === "SIGNED_OUT") clearPasswordRecovery();
+      // Auth calls must run outside the event callback's internal session lock.
+      queueMicrotask(() => { if (active) void validate(); });
     });
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session && isRecovery) setReady(true);
-      setTimeout(() => setChecked(true), 1500);
-    });
-    return () => sub.subscription.unsubscribe();
+    void validate();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ready) return;
     if (password.length < 6) return toast.error("Password must be at least 6 characters.");
     if (password !== confirm) return toast.error("Passwords don't match.");
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Password updated. You're signed in.");
-    navigate("/dashboard");
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !hasPasswordRecovery(data.session)) {
+        setReady(false); setChecked(true);
+        return toast.error("Request a new password reset link.");
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return toast.error(error.message);
+      clearPasswordRecovery();
+      toast.success("Password updated. You're signed in.");
+      navigate("/dashboard");
+    } catch {
+      toast.error("Unable to update your password. Please try again.");
+    } finally { setLoading(false); }
   };
 
   return (

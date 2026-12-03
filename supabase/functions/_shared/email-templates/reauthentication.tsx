@@ -8,7 +8,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Preview,
   Section,
   Text,
@@ -27,13 +26,6 @@ export const ReauthenticationEmail = ({
     <Body style={main}>
       <Container style={container}>
         <Section style={header}>
-          <Img
-            src="https://llsgwfzoutdpgrgtcbif.supabase.co/storage/v1/object/public/email-assets/logo.png"
-            alt="Rental Waivers"
-            width="40"
-            height="40"
-            style={logo}
-          />
           <Text style={brand}>Rental Waivers</Text>
         </Section>
         <Heading style={h1}>Confirm it's you</Heading>
@@ -60,11 +52,10 @@ const main = {
 }
 const container = { padding: '32px 28px', maxWidth: '560px' }
 const header = { marginBottom: '24px' }
-const logo = { display: 'inline-block', verticalAlign: 'middle', borderRadius: '8px' }
 const brand = {
   display: 'inline-block',
   verticalAlign: 'middle',
-  margin: '0 0 0 10px',
+  margin: '0',
   fontFamily: "'Space Grotesk', -apple-system, Arial, sans-serif",
   fontSize: '15px',
   fontWeight: 600 as const,
