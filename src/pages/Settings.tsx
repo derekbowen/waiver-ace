@@ -282,16 +282,16 @@ export default function Settings() {
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Zap className="h-4 w-4 text-primary" />
-                  Marketplace Integration
+                  Integrations
                 </CardTitle>
                 <CardDescription>
-                  Automatically send waivers when customers book on ShareTribe or other marketplaces
+                  Automatically send waivers when customers book through Hostaway, Guesty, ShareTribe or other booking systems
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button variant="outline" className="gap-2" onClick={() => window.location.href = "/settings/marketplace"}>
+                <Button variant="outline" className="gap-2" onClick={() => window.location.href = "/settings/integrations"}>
                   <ExternalLink className="h-4 w-4" />
-                  Configure Integration
+                  Open Integrations
                 </Button>
               </CardContent>
             </Card>

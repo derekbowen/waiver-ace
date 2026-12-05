@@ -54,7 +54,7 @@ const navItems = [
 { label: "Agent Access", href: "/settings/agents", icon: Bot },
 { label: "CRM", href: "/admin/crm", icon: Users },
 { label: "Webhooks", href: "/settings/webhooks", icon: Webhook },
-{ label: "Marketplace", href: "/settings/marketplace", icon: Zap },
+{ label: "Integrations", href: "/settings/integrations", icon: Zap },
 { label: "Pricing", href: "/pricing", icon: CreditCard },
 { label: "Help", href: "/docs", icon: HelpCircle },
 { label: "Settings", href: "/settings", icon: Settings }];

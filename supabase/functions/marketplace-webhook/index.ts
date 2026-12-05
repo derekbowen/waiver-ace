@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
 import { calculateCreditCost, orgIsBranded } from "../_shared/credit-cost.ts";
 import { holdReservationForWaiver, hasGuestyCredentials } from "../_shared/guesty.ts";
+import { decideHostawayEvent, extractHostawayBooking, readBasicAuthPassword } from "./hostaway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,8 +86,10 @@ serve(async (req: Request) => {
   );
 
   try {
-    const body = await req.json();
-    const webhookSecret = req.headers.get("x-webhook-secret");
+    const body = await req.json().catch(() => ({}));
+    // Hostaway cannot send custom headers; it sends the secret as the Basic auth password.
+    const webhookSecret =
+      req.headers.get("x-webhook-secret") || readBasicAuthPassword(req.headers.get("authorization"));
 
     // ──────────────────────────────────────────────
     // Route 1: ShareTribe / marketplace webhook
@@ -126,6 +129,19 @@ serve(async (req: Request) => {
         if (event.includes("cancel") || !confirmed) {
           return new Response(
             JSON.stringify({ skipped: true, reason: `Reservation status "${status || "unknown"}" is not confirmed` }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
+      // Hostaway: only confirmed stays with a guest email create a waiver. Everything
+      // else is acknowledged with 200, because Hostaway emails the operator and
+      // eventually disables the webhook when deliveries keep failing.
+      if (integration.platform === "hostaway") {
+        const decision = decideHostawayEvent(body);
+        if (decision.send === false) {
+          return new Response(
+            JSON.stringify({ skipped: true, reason: decision.reason }),
             { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
@@ -232,7 +248,7 @@ serve(async (req: Request) => {
             date: customer.bookingDate || new Date().toLocaleDateString(),
             state: customer.state || "",
             ...(customer.reservationId
-              ? { guesty_reservation_id: customer.reservationId }
+              ? { [integration.platform === "hostaway" ? "hostaway_reservation_id" : "guesty_reservation_id"]: customer.reservationId }
               : {}),
           },
         })
@@ -259,7 +275,8 @@ serve(async (req: Request) => {
             error: credit?.error_message || "Insufficient credits",
             credits_remaining: credit?.new_balance ?? 0,
           }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          // Hostaway retries a 429, which would create a new canceled waiver each time.
+          { status: integration.platform === "hostaway" ? 200 : 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
@@ -492,6 +509,20 @@ function extractCustomerInfo(payload: any, platform: string): CustomerInfo {
         listing.address?.city ||
         r.listingAddress?.state ||
         "",
+    };
+  }
+
+  // Hostaway unified webhook format
+  if (platform === "hostaway") {
+    const booking = extractHostawayBooking(payload);
+    return {
+      name: booking.name,
+      email: booking.email,
+      bookingId: booking.reservationId,
+      reservationId: booking.reservationId,
+      listingId: booking.listingId,
+      listingTitle: booking.listingTitle,
+      bookingDate: booking.bookingDate,
     };
   }
 

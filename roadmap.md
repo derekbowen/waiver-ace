@@ -102,3 +102,9 @@
 - [x] 76 automated tests and desktop/375px browser checks passed; live ledger shows one 100-credit welcome grant per new account, no duplicates.
 - [x] Published; the same desktop and 375px checks passed on https://www.rentalwaivers.com.
 - [ ] Not exercised: a real Google/Apple registration and a real confirmed email signup (would create live accounts); long-form article and FAQ text still writes prices out by hand.
+
+## Booking integrations (Dec 5, 2026)
+- [x] Hostaway connection: new reservations email the guest a waiver (login/password-protected notification, confirmed bookings only, once per booking).
+- [x] One simple Integrations tab: pick booking system, pick waiver, save, paste details.
+- [ ] Not exercised: a real Hostaway account sending a real booking (needs Frank's account or a Hostaway test account).
+- [ ] Other booking-system marketing pages (Lodgify, OwnerRez, etc.) still describe connections that only work through the general link or Zapier.

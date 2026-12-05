@@ -35,3 +35,4 @@
 - Campaign tags and referral codes persist in localStorage via src/lib/signup-attribution.ts, because email confirmation and OAuth lose the URL and sessionStorage.
 - Public contact details and founder name come from src/lib/support-contact.ts; the support line is text-only.
 - Password recovery is observed by a startup subscription before React imports, bound to the same session/user for one hour and validated through getUser; explicit callback errors override remembered state without signing out, and only SDK recovery events grant UI state because URL flags and ordinary sessions are not reset authorization.
+- Hostaway bookings authenticate with the organization's webhook secret as the HTTP Basic password, because Hostaway neither signs webhooks nor sends custom headers; ignored events return 200 so Hostaway does not disable the webhook.

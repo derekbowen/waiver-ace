@@ -57,7 +57,7 @@ const PLATFORMS: IntegrationPlatform[] = [
     name: "Hostaway",
     category: "Short-term rental management and channel manager",
     audience: "growing STR managers who live inside Hostaway's unified inbox and automations",
-    connectionMethod: "Hostaway's API with a reservation webhook, or a no-code Zapier/Make connection",
+    connectionMethod: "a Hostaway unified webhook on new reservations, or a no-code Zapier/Make connection",
     trigger: "a new or modified reservation is created with status \"new\"",
     strengths: [
       "Fires off the same automation layer you already use for check-in messaging",
@@ -71,8 +71,8 @@ const PLATFORMS: IntegrationPlatform[] = [
     ],
     fieldsMapped: ["Guest name", "Guest email", "Arrival date", "Departure date", "Listing name", "Reservation ID", "Channel (Airbnb, Vrbo, direct)"],
     workflow: [
-      { step: 1, title: "Create an API key in Hostaway", description: "Generate a Hostaway API key and paste it into RentalWaivers, or connect through Zapier if you prefer no-code." },
-      { step: 2, title: "Map the reservation fields", description: "Point guest name, email, and arrival date at your waiver's merge fields, including {{rental_date}}." },
+      { step: 1, title: "Add the RentalWaivers webhook in Hostaway", description: "In RentalWaivers, open Integrations and choose Hostaway. Then add a unified webhook in Hostaway with the URL, login and password shown there. No API key is needed." },
+      { step: 2, title: "Choose your waiver", description: "Pick the waiver template to send. Guest name, email, listing and arrival date are filled in from the reservation automatically." },
       { step: 3, title: "Waiver sends on booking", description: "Each new reservation triggers the signing link by email; guests sign on their phone in about 60 seconds." },
       { step: 4, title: "Track completion", description: "Your RentalWaivers dashboard shows sent, signed, and expired for every reservation so nobody checks in unsigned." },
     ],
