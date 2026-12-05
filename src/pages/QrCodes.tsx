@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,6 +68,16 @@ export default function QrCodes() {
   const [creating, setCreating] = useState(false);
 
   const [printing, setPrinting] = useState<QrRow | null>(null);
+
+  // Arriving from a just-saved waiver: open the create form with it already chosen.
+  const [searchParams] = useSearchParams();
+  const preselect = searchParams.get("template");
+  useEffect(() => {
+    if (preselect && templates.some((t) => t.id === preselect)) {
+      setTemplateId(preselect);
+      setCreateOpen(true);
+    }
+  }, [preselect, templates]);
 
   const load = useCallback(async () => {
     if (!profile?.org_id) {

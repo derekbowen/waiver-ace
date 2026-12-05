@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -9,7 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Save, FileText, Droplets, Home, Wrench, PartyPopper, Ship, CarFront, Bike, Truck, Eye, ChevronRight, Shield, History as HistoryIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, FileText, Droplets, Home, Wrench, PartyPopper, Ship, CarFront, Bike, Truck, Eye, ChevronRight, Shield, History as HistoryIcon, Sparkles, QrCode, Send, CheckCircle2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AiWaiverBuilder } from "@/components/AiWaiverBuilder";
+import { fetchAiWaiverStatus, type AiWaiverResult } from "@/lib/ai-waiver";
+import { trackAiWaiver } from "@/lib/gtm-events";
 import { toast } from "sonner";
 import { getEmbedUrl } from "@/components/VideoEmbed";
 import { TemplatePreviewDialog, fillSampleValues } from "@/components/TemplatePreviewDialog";
@@ -731,7 +736,7 @@ const US_STATES = [
   "Wisconsin", "Wyoming",
 ];
 
-type WizardStep = "category" | "details" | "extras" | "preview";
+type WizardStep = "category" | "ai" | "details" | "extras" | "preview" | "done";
 
 export default function TemplateEditor() {
   const { profile } = useAuth();
@@ -762,6 +767,34 @@ export default function TemplateEditor() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [originalContent, setOriginalContent] = useState<string | null>(null);
+
+  // AI-written draft: must be reviewed by the operator before it can be saved.
+  const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const [aiDraft, setAiDraft] = useState<AiWaiverResult | null>(null);
+  const [aiReviewed, setAiReviewed] = useState(false);
+  const [savedTemplateId, setSavedTemplateId] = useState<string | null>(null);
+  const { data: aiStatus } = useQuery({
+    queryKey: ["ai-waiver-status", profile?.org_id],
+    queryFn: fetchAiWaiverStatus,
+    enabled: !isEditing && Boolean(profile?.org_id),
+    staleTime: 30_000,
+  });
+  const wantsAi = searchParams.get("ai") === "1";
+  useEffect(() => {
+    if (wantsAi && aiStatus?.ready && !isEditing) setStep((s) => (s === "category" ? "ai" : s));
+  }, [wantsAi, aiStatus?.ready, isEditing]);
+
+  const loadAiDraft = (result: AiWaiverResult) => {
+    setAiDraft(result);
+    setAiReviewed(false);
+    setSelectedPreset(TEMPLATE_PRESETS.find((p) => p.id === "blank") || null);
+    setCustomName(result.draft.name);
+    setCustomContent(result.draft.body);
+    setAllowMinors(result.draft.allow_minors);
+    setStep("extras");
+    queryClient.invalidateQueries({ queryKey: ["ai-waiver-status"] });
+  };
 
 
   useEffect(() => {
@@ -887,6 +920,10 @@ export default function TemplateEditor() {
       toast.error("Waiver content can't be empty");
       return;
     }
+    if (aiDraft && !aiReviewed) {
+      toast.error("Please confirm you've reviewed the waiver before saving");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -975,6 +1012,12 @@ export default function TemplateEditor() {
 
 
       toast.success(isEditing ? "Template updated!" : "Template created!");
+      if (aiDraft && !isEditing) {
+        trackAiWaiver("ai_waiver_activated", { template_id: template.id, free: aiDraft.free });
+        setSavedTemplateId(template.id);
+        setStep("done");
+        return;
+      }
       navigate("/templates");
     } catch (err: any) {
       toast.error(err.message);
@@ -1001,6 +1044,55 @@ export default function TemplateEditor() {
     );
   }
 
+  // ─── AI builder: a few answers in, a draft waiver out ──────────────
+  if (step === "ai" && aiStatus?.ready) {
+    return (
+      <DashboardLayout>
+        <AiWaiverBuilder status={aiStatus} states={US_STATES} onBack={() => setStep("category")} onDraft={loadAiDraft} />
+      </DashboardLayout>
+    );
+  }
+
+  // ─── AI waiver saved: straight to collecting signatures ────────────
+  if (step === "done" && savedTemplateId) {
+    return (
+      <DashboardLayout>
+        <div className="animate-fade-in max-w-xl">
+          <Card>
+            <CardContent className="pt-8 pb-8 space-y-6 text-center">
+              <CheckCircle2 className="h-12 w-12 text-success mx-auto" />
+              <div>
+                <h1 className="font-heading text-2xl font-bold">Your waiver is ready</h1>
+                <p className="text-sm text-muted-foreground mt-2">"{customName}" is saved and active. Choose how guests will sign it.</p>
+              </div>
+              <div className="space-y-3 text-left">
+                <Button asChild size="lg" className="w-full h-auto py-3 justify-start gap-3 whitespace-normal">
+                  <Link to={`/qr-codes?template=${savedTemplateId}`}>
+                    <QrCode className="h-5 w-5 shrink-0" />
+                    <span>
+                      <span className="block font-medium">Get a QR code and signing link</span>
+                      <span className="block text-xs font-normal opacity-80">Guests scan or tap to sign. One-time 5 credits.</span>
+                    </span>
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="w-full h-auto py-3 justify-start gap-3 whitespace-normal">
+                  <Link to="/envelopes/new">
+                    <Send className="h-5 w-5 shrink-0" />
+                    <span>
+                      <span className="block font-medium">Email it to a guest</span>
+                      <span className="block text-xs font-normal text-muted-foreground">1 credit only when they sign.</span>
+                    </span>
+                  </Link>
+                </Button>
+              </div>
+              <Button variant="ghost" onClick={() => navigate("/templates")}>See all my waivers</Button>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   // ─── Step 1: Pick a category ───────────────────────────────────────
   if (step === "category") {
     return (
@@ -1015,6 +1107,29 @@ export default function TemplateEditor() {
               <p className="text-sm text-muted-foreground mt-1">Pick a category and we'll build it for you</p>
             </div>
           </div>
+
+          {aiStatus?.ready && (
+            <Card className="mb-6 border-primary/40 bg-primary/5">
+              <CardContent className="pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-heading font-semibold">Write my waiver for me</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Answer a few quick questions and get a waiver written for your business.{" "}
+                      {aiStatus.free_available ? "Your first one is free." : `${aiStatus.cost} credits.`}
+                    </p>
+                  </div>
+                </div>
+                <Button size="lg" className="gap-2 shrink-0" onClick={() => setStep("ai")}>
+                  <Sparkles className="h-4 w-4" /> {aiStatus.free_available ? "Start — free" : "Start"}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+          {aiStatus?.ready && <p className="text-sm font-medium text-muted-foreground mb-3">Or start from a ready-made template (free)</p>}
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {TEMPLATE_PRESETS.map((preset) => (
@@ -1136,15 +1251,25 @@ export default function TemplateEditor() {
             </Button>
             <div>
               <h1 className="font-heading text-2xl font-bold">
-                 {isEditing ? "Edit Template" : isBlank ? "Custom Template" : "Optional Extras"}
+                 {isEditing ? "Edit Template" : aiDraft ? "Review your waiver" : isBlank ? "Custom Template" : "Optional Extras"}
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                 {isEditing ? "Update the waiver text and signing options" : isBlank ? "Name your template and add your waiver text" : "Add photo verification or a safety video"}
+                 {isEditing ? "Update the waiver text and signing options" : aiDraft ? "Read it through and change anything that doesn't fit your business" : isBlank ? "Name your template and add your waiver text" : "Add photo verification or a safety video"}
               </p>
             </div>
           </div>
 
           <div className="space-y-6">
+            {aiDraft && (
+              <div className="rounded-lg border border-warning/50 bg-warning/5 p-4 text-sm space-y-1">
+                <p className="font-medium">
+                  This draft was written by AI{aiDraft.free ? " — free, your first one" : aiDraft.charged ? ` — ${aiDraft.charged} credits` : ""}.
+                </p>
+                <p className="text-muted-foreground">
+                  It is a starting point, not legal advice, and we can't promise it will hold up in your state. Read every section and have an attorney review it before relying on it.
+                </p>
+              </div>
+            )}
             {isBlank && (
               <Card>
                 <CardContent className="pt-6 space-y-4">
@@ -1250,11 +1375,18 @@ export default function TemplateEditor() {
               </CardContent>
             </Card>
 
-            <div className="flex justify-between gap-3">
-              <Button variant="outline" onClick={() => isEditing ? navigate("/templates") : setStep(isBlank ? "category" : "details")}>
+            {aiDraft && (
+              <label htmlFor="ai-reviewed" className="flex items-start gap-3 rounded-lg border p-4 cursor-pointer">
+                <Checkbox id="ai-reviewed" className="mt-0.5" checked={aiReviewed} onCheckedChange={(v) => setAiReviewed(v === true)} />
+                <span className="text-sm">I've read this waiver and I'm responsible for making sure it's right for my business.</span>
+              </label>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+              <Button variant="outline" onClick={() => isEditing ? navigate("/templates") : setStep(aiDraft ? "ai" : isBlank ? "category" : "details")}>
                 <ArrowLeft className="h-4 w-4 mr-2" /> Back
               </Button>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {isEditing && id && (
                   <Button variant="outline" className="gap-2" onClick={() => navigate(`/templates/${id}/versions`)}>
                     <HistoryIcon className="h-4 w-4" /> Version history
@@ -1266,10 +1398,10 @@ export default function TemplateEditor() {
                 {isBlank ? (
                   <Button
                     onClick={handleSave}
-                    disabled={saving || !customName.trim()}
+                    disabled={saving || !customName.trim() || Boolean(aiDraft && !aiReviewed)}
                     className="gap-2"
                   >
-                     <Save className="h-4 w-4" /> {saving ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Save Changes" : "Create Template")}
+                     <Save className="h-4 w-4" /> {saving ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Save Changes" : aiDraft ? "Save & activate" : "Create Template")}
                   </Button>
                 ) : (
                   <Button onClick={() => setStep("preview")} className="gap-2">

@@ -8,7 +8,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Mail, CheckCircle, Clock, Coins, AlertTriangle, MessageSquare, ReceiptText, Send, Tablet, ScanLine } from "lucide-react";
+import { FileText, Mail, CheckCircle, Clock, Coins, AlertTriangle, MessageSquare, ReceiptText, Send, Tablet, ScanLine, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 interface PageStat { path: string; views: number; signups: number }
@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState({ templates: 0, sent: 0, completed: 0, pending: 0, expired: 0 });
   const [pageStats, setPageStats] = useState<PageStat[]>([]);
   const [recent, setRecent] = useState<RecentRow[]>([]);
+  const [statsLoaded, setStatsLoaded] = useState(false);
   const isAdmin = roles.includes("admin");
 
   const fetchStats = useCallback(async () => {
@@ -42,6 +43,7 @@ export default function Dashboard() {
       pending: envs.filter((e: any) => ["sent", "viewed"].includes(e.status)).length,
       expired: envs.filter((e: any) => e.status === "expired").length,
     });
+    setStatsLoaded(true);
   }, [profile?.org_id]);
 
   // Owner-only: which marketing pages bring in signups
@@ -162,6 +164,23 @@ export default function Dashboard() {
                   <BuyCreditsLink />
                 </p>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* New account with no waiver yet: one clear first step */}
+        {profile?.org_id && statsLoaded && stats.templates === 0 && (
+          <Card className="mb-6 border-primary/40 bg-primary/5">
+            <CardContent className="pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-heading text-lg font-semibold">Create your first waiver in about two minutes</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Tell us about your business and we'll write the waiver for you. You review it, then start collecting signatures.
+                </p>
+              </div>
+              <Button asChild size="lg" className="h-12 gap-2 shrink-0">
+                <Link to="/templates/new?ai=1"><Sparkles className="h-4 w-4" />Create my waiver</Link>
+              </Button>
             </CardContent>
           </Card>
         )}

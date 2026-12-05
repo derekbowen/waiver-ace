@@ -65,3 +65,11 @@ export function trackTemplateCreated(templateId: string) {
 export function trackPageView(path: string, title: string) {
   push("virtual_page_view", { page_path: path, page_title: title });
 }
+
+/** AI waiver builder funnel: started, generated, failed, activated. */
+export function trackAiWaiver(
+  event: "ai_waiver_started" | "ai_waiver_generated" | "ai_waiver_failed" | "ai_waiver_activated",
+  data: Record<string, unknown> = {},
+) {
+  push(event, data);
+}

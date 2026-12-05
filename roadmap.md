@@ -1,5 +1,12 @@
 # Roadmap
 
+## AI waiver builder (first one free, then 20 credits)
+- [x] Owner decisions saved: first AI waiver free per account, later ones 20 credits; QR sign stays 5 credits.
+- [x] Database change drafted (docs/ai-waiver/migration.sql, rollback.sql); 56 isolated checks passed on a structure-only copy of the live schema.
+- [ ] Apply the database change: waits on the owner's explicit approval of the exact SQL.
+- [x] Server function deployed (stays off until the database change exists); creation screens, review-before-save step, post-save QR step, dashboard prompt and tracking built. 16 server + 3 pricing tests; desktop/375px walk-through passed with simulated server responses and no saves to any account.
+- [ ] After approval: apply the change, generate one real waiver end to end, then publish. Homepage headline left unchanged.
+
 ## Group confirmation email case repair
 - [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.
 

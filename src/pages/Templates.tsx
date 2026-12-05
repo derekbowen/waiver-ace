@@ -6,7 +6,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { QrCodeDialog } from "@/components/QrCodeDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, FileText, ChevronRight, Copy, Loader2, Pencil, QrCode, History as HistoryIcon } from "lucide-react";
+import { Plus, FileText, ChevronRight, Copy, Loader2, Pencil, QrCode, History as HistoryIcon, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 interface Template {
@@ -122,9 +122,14 @@ export default function Templates() {
             <CardContent className="flex flex-col items-center justify-center py-16">
               <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
               <p className="text-muted-foreground mb-4">No templates yet</p>
-              <Button onClick={() => navigate("/templates/new")} variant="outline" className="gap-2">
-                <Plus className="h-4 w-4" /> Create your first template
-              </Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button onClick={() => navigate("/templates/new?ai=1")} className="gap-2">
+                  <Sparkles className="h-4 w-4" /> Write my waiver for me
+                </Button>
+                <Button onClick={() => navigate("/templates/new")} variant="outline" className="gap-2">
+                  <Plus className="h-4 w-4" /> Pick a ready-made template
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
