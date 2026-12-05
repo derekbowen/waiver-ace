@@ -11,7 +11,12 @@ function slugsFrom(file, re) {
   return [...src.matchAll(re)].map((m) => m[1]);
 }
 
-const platforms = slugsFrom("src/lib/integration-pages.ts", /^\s{4}slug: "([a-z0-9-]+)",/gm);
+// Platform slugs come from the shared capability catalog. "matrix" marks the platforms that
+// also have the older platform × industry and platform × state pages.
+const catalog = fs.readFileSync("src/lib/integration-catalog.ts", "utf8");
+const allSlugs = [...catalog.matchAll(/slug: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+const guides = [...catalog.matchAll(/slug: "([a-z0-9-]+)",[^\n]*matrix: false/g)].map((m) => m[1]);
+const platforms = allSlugs.filter((s) => !guides.includes(s));
 const industries = [
   ...slugsFrom("src/lib/industry-pages.ts", /slug: "([a-z0-9-]+)"/g),
   ...slugsFrom("src/lib/industry-pages-extra.ts", /slug: "([a-z0-9-]+)"/g),
@@ -20,7 +25,7 @@ const states = slugsFrom("src/lib/state-waiver-laws.ts", /^\s{4}slug: "([a-z-]+)
 
 const urls = [
   { loc: "/integrations", pri: "0.9", freq: "weekly" },
-  ...platforms.map((p) => ({ loc: `/integrations/${p}`, pri: "0.9", freq: "weekly" })),
+  ...[...platforms, ...guides].map((p) => ({ loc: `/integrations/${p}`, pri: "0.9", freq: "weekly" })),
   ...platforms.flatMap((p) => industries.map((i) => ({ loc: `/integrations/${p}/${i}`, pri: "0.7", freq: "monthly" }))),
   ...platforms.flatMap((p) => states.map((s) => ({ loc: `/integrations/${p}/state/${s}`, pri: "0.6", freq: "monthly" }))),
 ];
@@ -38,5 +43,5 @@ fs.writeFileSync(
 );
 
 console.log(
-  `platforms=${platforms.length} industries=${industries.length} states=${states.length} total_urls=${urls.length}`
+  `platforms=${platforms.length} guides=${guides.length} industries=${industries.length} states=${states.length} total_urls=${urls.length}`
 );

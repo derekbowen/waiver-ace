@@ -27,7 +27,7 @@ const faqItems = [
   {
     question: "When should the guest sign the rental agreement?",
     answer:
-      "Immediately after booking confirmation — before you send door codes or check-in instructions. RentalWaivers emails the signing link automatically when a booking is confirmed, including through the Guesty integration, so no guest arrives unsigned.",
+      "Immediately after booking confirmation — before you send door codes or check-in instructions. With a booking connection, RentalWaivers emails the signing link when a booking is confirmed, and your dashboard shows who has not signed yet.",
   },
   {
     question: "Can I collect the rental agreement and the waiver together?",
@@ -160,7 +160,7 @@ export default function RentalAgreementPage() {
         <div className="space-y-6">
           {[
             { step: 1, title: "Upload Your Agreement", desc: "Bring your existing rental agreement or lease agreement and upload it as a reusable template with placeholders for guest name, dates, and property details." },
-            { step: 2, title: "Send Automatically at Booking", desc: "Connect your booking flow — including Guesty — and the signing link goes out by email the moment a reservation is confirmed, before door codes or check-in instructions." },
+            { step: 2, title: "Send Automatically at Booking", desc: "Connect your booking system and the signing link goes out by email when a reservation is confirmed. Check your dashboard before sending check-in instructions." },
             { step: 3, title: "Guests Sign on Their Phone", desc: "No app download, no printing, no scanning. The guest reads, fills in their details, and draws a signature in under 60 seconds." },
             { step: 4, title: "Tamper-Proof Storage", desc: "Every signed agreement becomes a SHA-256 verified PDF with timestamps, IP address, and device information — ready if a dispute ever lands." },
           ].map((s) => (

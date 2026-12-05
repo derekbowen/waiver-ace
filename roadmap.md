@@ -108,3 +108,13 @@
 - [x] One simple Integrations tab: pick booking system, pick waiver, save, paste details.
 - [ ] Not exercised: a real Hostaway account sending a real booking (needs Frank's account or a Hostaway test account).
 - [ ] Other booking-system marketing pages (Lodgify, OwnerRez, etc.) still describe connections that only work through the general link or Zapier.
+
+## Booking integrations and integration pages
+- [ ] Database addition (duplicate guard with ownership numbers, status, server-only secrets): NOT applied. Exact migration, rollback and results (72 database + 25 handler checks on a copy of the live structure) are with the owner for approval.
+- [ ] After approval: apply migration, deploy marketplace-webhook, run live authentication checks (bad credentials 401) and a fixture booking on an owner-controlled account, then publish and verify live routes. Until then the site stays on the previous version, because the new pages describe connections the deployed handler does not have yet.
+- [x] Independent multi-provider settings screen; 11 screen tests; desktop and 375px read-only check on the owner account (no saved connection there, so saved-details screens are covered by tests only).
+- [x] Adapters with documented authentication for Hostaway, Guesty, Uplisting, Smoobu, Sharetribe and custom; Lodgify, OwnerRez and Hospitable are Zapier-only; Escapia, Streamline and TRACK are unavailable. No real provider has sent a booking.
+- [x] Removed both automatic Guesty booking changes; completion-email function deployed without the write-back.
+- [x] Shared capability catalog, 13 platform/guide pages plus hub with first-load HTML, sitemap (+3 URLs, none removed), corrected platform × industry and × state copy.
+- [ ] Real-provider verification for each built connection; needs a live account on each provider. Inbox delivery UNVERIFIED.
+- [ ] Other pages still mention integrations loosely (homepage Guesty preview, Updates history, help-centre Zapier article); reviewed but left unchanged as outside the stated pages.

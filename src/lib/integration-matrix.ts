@@ -41,80 +41,78 @@ export function listIntegrationStateSlugs() {
   return out;
 }
 
-/* ---------- unique copy generators ---------- */
+/* ---------- copy generators: every sentence follows the catalog status ---------- */
+import { INTEGRATION_PRICING_LINE, INTEGRATION_PRICING_SHORT } from "./integration-catalog";
+
+/** One honest sentence about how this platform's bookings reach RentalWaivers. */
+export function platformHow(p: IntegrationPlatform): string {
+  if (p.status === "direct") return `RentalWaivers connects through ${p.connectionMethod}. When ${p.trigger}, the guest is emailed a signing link with their name and arrival date filled in.`;
+  if (p.status === "middleware") return `There is no direct ${p.name} connection. Bookings reach RentalWaivers through ${p.connectionMethod}; when ${p.trigger}, the guest is emailed a signing link.`;
+  return `RentalWaivers has no ${p.name} connection today, so nothing is sent automatically from a booking. ${p.name} operators add a signing link to their guest messages or use a QR code at check-in.`;
+}
+export const platformCtaSubtext = INTEGRATION_PRICING_SHORT;
+const verb = (p: IntegrationPlatform) => (p.status === "unavailable" ? "Waivers for" : p.status === "direct" ? "Waiver Integration for" : "Waivers via Zapier for");
 
 export function platformIndustryTitle(p: IntegrationPlatform, i: IndustryPage) {
-  return `${p.name} Waiver Integration for ${i.name} — Auto-Send Liability Waivers | RentalWaivers`;
+  return `${p.name} ${verb(p)} ${i.name} | RentalWaivers`;
 }
-
+export function platformIndustryH1(p: IntegrationPlatform, i: IndustryPage) {
+  return `${p.name} ${verb(p)} ${i.name}`;
+}
+export function platformIndustrySubtitle(p: IntegrationPlatform) {
+  return p.status === "direct" ? `Email a waiver request when a ${p.name} booking is confirmed`
+    : p.status === "middleware" ? `Pass ${p.name} bookings to RentalWaivers with Zapier, Make or your own code`
+    : `Collect signed waivers from ${p.name} guests with a link or QR code`;
+}
 export function platformIndustryDescription(p: IntegrationPlatform, i: IndustryPage) {
-  return `Connect ${p.name} to RentalWaivers and send a signed liability waiver automatically for every ${i.name.toLowerCase()} booking. Prefilled guest details, minors and guardian consent, tamper-proof PDF. 6.25¢ per waiver, no monthly fee.`;
+  const lead = p.status === "direct" ? `How ${i.name.toLowerCase()} using ${p.name} email a waiver request for each confirmed booking`
+    : p.status === "middleware" ? `How ${i.name.toLowerCase()} using ${p.name} pass bookings to RentalWaivers through Zapier or their own code`
+    : `RentalWaivers has no ${p.name} connection yet. How ${i.name.toLowerCase()} on ${p.name} collect waivers with a signing link or QR code`;
+  return `${lead}. Setup, fields and limits.`;
 }
-
 export function platformIndustryIntro(p: IntegrationPlatform, i: IndustryPage) {
-  return `${i.name} operators running ${p.name} already have the booking data — guest name, email, and dates all sit in the reservation. What ${p.name} does not give you is a signed release of liability. RentalWaivers closes that gap: when ${p.trigger}, the waiver goes out automatically, prefilled from ${p.name}, and comes back as a tamper-proof PDF with the timestamp, IP address and device of whoever signed it. For ${i.name.toLowerCase()}, that record is the difference between a claim you can defend and one you cannot.`;
+  return `${i.name} operators using ${p.name} already hold the booking details. What a booking system does not hold is a signed waiver. ${platformHow(p)} Guests sign on their phone and the signed PDF is stored with the timestamp, IP address and device of whoever signed.`;
 }
-
 export function platformIndustryFaq(p: IntegrationPlatform, i: IndustryPage) {
   return [
-    {
-      question: `Does ${p.name} collect liability waivers for ${i.name.toLowerCase()}?`,
-      answer: `No. ${p.name} is ${p.category.toLowerCase()} — it handles bookings, messaging and agreements. ${p.gaps[0]}. RentalWaivers adds the signed waiver layer on top without changing how you work in ${p.name}.`,
-    },
-    {
-      question: `How does the ${p.name} waiver integration work?`,
-      answer: `RentalWaivers connects through ${p.connectionMethod}. When ${p.trigger}, we send the signing link to the customer with their details already filled in. They sign on their phone in about 60 seconds.`,
-    },
-    {
-      question: `What does a ${i.name.toLowerCase()} waiver need to cover?`,
-      answer: i.legalNotes.slice(0, 2).join(". ") + ". All of this can be built into the template that sends from your " + p.name + " bookings.",
-    },
-    {
-      question: `What does it cost on top of ${p.name}?`,
-      answer: `6.25¢ per signed waiver, no monthly fee, and your first 100 signatures are free. If you have a slow season, you pay nothing during it — unlike subscription waiver tools at $18–$260 a month.`,
-    },
-    {
-      question: `Can minors in the party be covered?`,
-      answer: `Yes. The waiver can require each minor to be named with their age, plus a guardian attestation from the signing adult — something a ${p.name} reservation record has no field for.`,
-    },
+    { question: `How do ${p.name} bookings for ${i.name.toLowerCase()} get a waiver?`, answer: platformHow(p) },
+    { question: `What are the limits?`, answer: p.limitations.slice(0, 2).join(" ") },
+    { question: `What does a ${i.name.toLowerCase()} waiver need to cover?`, answer: i.legalNotes.slice(0, 2).join(". ") + ". You write this into your own waiver template; have an attorney review it." },
+    { question: `Can minors in the party be covered?`, answer: `Yes, when the waiver template allows minors. The signing adult names each minor and confirms they are the parent or guardian.` },
+    { question: `What does it cost?`, answer: INTEGRATION_PRICING_LINE },
   ];
 }
 
 export function platformStateTitle(p: IntegrationPlatform, s: StateWaiverLawPage) {
-  return `${p.name} Liability Waivers in ${s.state} — Automatic Signing for Every Booking | RentalWaivers`;
+  return `${p.name} Bookings and Liability Waivers in ${s.state} | RentalWaivers`;
 }
-
+export function platformStateH1(p: IntegrationPlatform, s: StateWaiverLawPage) {
+  return `${p.name} Bookings and Liability Waivers in ${s.state}`;
+}
+export function platformStateSubtitle(p: IntegrationPlatform, s: StateWaiverLawPage) {
+  return p.status === "unavailable" ? `Collecting signed waivers from ${p.name} guests in ${s.state}` : `Sending waiver requests for ${p.name} bookings in ${s.state}`;
+}
 export function platformStateDescription(p: IntegrationPlatform, s: StateWaiverLawPage) {
-  return `Using ${p.name} in ${s.state}? Auto-send a state-aware liability waiver on every booking. ${s.state} waiver rules, prefilled guest data, tamper-proof PDFs, 6.25¢ per waiver with no monthly fee.`;
+  return `Using ${p.name} in ${s.state}? How waiver requests reach your guests, what ${s.state} courts look for in a waiver, and the limits of the ${p.name} route. Not legal advice.`;
 }
-
 export function platformStateIntro(p: IntegrationPlatform, s: StateWaiverLawPage) {
   const enf =
     s.enforceability === "strong"
-      ? `${s.state} courts generally uphold well-drafted liability waivers, so a clean signed record is genuinely worth having.`
+      ? `${s.state} courts generally uphold clearly written liability waivers for ordinary negligence.`
       : s.enforceability === "moderate"
-      ? `${s.state} courts will enforce liability waivers when the language is clear and conspicuous, so wording and proof of signature both matter.`
-      : `${s.state} is a harder state for waivers, which makes the quality of your document and your proof of signature even more important.`;
-  return `${enf} If you run bookings through ${p.name}, the waiver should never be a manual step. RentalWaivers connects through ${p.connectionMethod} and sends the signing link the moment ${p.trigger} — with the guest's name, email and stay dates already filled in, and a ${s.state}-appropriate template behind it.`;
+      ? `${s.state} courts enforce liability waivers when the language is clear and conspicuous, so wording and proof of signature both matter.`
+      : `${s.state} is a harder state for waivers, so the wording of your document and your proof of signature matter more.`;
+  return `${enf} ${platformHow(p)} RentalWaivers sends the waiver you wrote; it does not adapt the wording to ${s.state} law, so have a ${s.state} attorney review your template.`;
 }
-
 export function platformStateFaq(p: IntegrationPlatform, s: StateWaiverLawPage) {
   return [
     {
       question: `Are liability waivers enforceable in ${s.state}?`,
-      answer: `${s.state} treats waivers as ${s.enforceability === "strong" ? "generally enforceable for ordinary negligence when clearly written" : s.enforceability === "moderate" ? "enforceable when the release language is clear, conspicuous and specific" : "difficult to enforce, with meaningful limits courts apply"}. No waiver protects against gross negligence or willful misconduct anywhere. Have an attorney licensed in ${s.state} review your final wording.`,
+      answer: `${s.state} treats waivers as ${s.enforceability === "strong" ? "generally enforceable for ordinary negligence when clearly written" : s.enforceability === "moderate" ? "enforceable when the release language is clear, conspicuous and specific" : "difficult to enforce, with meaningful limits courts apply"}. A waiver generally does not cover gross negligence or willful misconduct. This is general information, not legal advice.`,
     },
-    {
-      question: `Does ${p.name} send waivers in ${s.state} automatically?`,
-      answer: `Not on its own — ${p.name} is ${p.category.toLowerCase()}. With RentalWaivers connected, the waiver sends automatically when ${p.trigger}.`,
-    },
-    {
-      question: `Is an electronic signature valid in ${s.state}?`,
-      answer: `Electronic signatures are recognized under the federal E-SIGN Act and ${s.state}'s adoption of UETA-style rules. RentalWaivers records the signature with a timestamp, IP address and device fingerprint so you can prove who signed and when.`,
-    },
-    {
-      question: `What does it cost?`,
-      answer: `6.25¢ per signed waiver with no monthly fee, plus 100 free signatures to start. Works alongside your existing ${p.name} plan.`,
-    },
+    { question: `Does RentalWaivers send waivers for ${p.name} bookings automatically?`, answer: platformHow(p) },
+    { question: `Does RentalWaivers write ${s.state}-specific legal wording for me?`, answer: `No. You choose or write the waiver template. RentalWaivers delivers it, records the signature and stores the signed PDF.` },
+    { question: `Is an electronic signature valid in ${s.state}?`, answer: `Electronic signatures are recognised under the federal E-SIGN Act and state electronic-transaction laws. RentalWaivers records each signature with a timestamp, IP address and device details.` },
+    { question: `What does it cost?`, answer: INTEGRATION_PRICING_LINE },
   ];
 }

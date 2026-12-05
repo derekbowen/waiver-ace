@@ -163,7 +163,7 @@ export default function RentalWaiverSoftwarePage() {
         { question: "Can I use this for seasonal operations?", answer: "Absolutely — that's one of the biggest advantages. Buy credits in spring, use them through summer, and pay nothing through winter. No subscription to cancel or pause." },
         { question: "How do group bookings work?", answer: "Create a group signing link that you can share with the entire group. Each participant signs individually with their own name and signature. One link handles parties of any size." },
         { question: "Are these waivers legally binding?", answer: "Yes. Electronic signatures are legally binding under the E-SIGN Act and UETA. Every waiver captures full name, drawn signature, timestamp, IP address, and device information for maximum legal defensibility." },
-        { question: "What integrations do you support?", answer: "RentalWaivers offers a REST API and webhooks for integration with any booking platform. We also support marketplace integrations with platforms like Hospitable for property managers." },
+        { question: "What integrations do you support?", answer: "Hostaway, Guesty, Uplisting and Smoobu connect directly. Other booking tools connect through Zapier, Make or the API. The integrations page says how each one connects and what is not available yet." },
         { question: "How long are signed waivers stored?", answer: "7 years by default, configurable up to 99 years. Every signed waiver is stored as a tamper-proof PDF with SHA-256 hash verification." },
       ]} />
 

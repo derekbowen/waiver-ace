@@ -175,7 +175,7 @@ export default function CheapestWaiverSoftwarePage() {
             "Minor and guardian signing with dependent names",
             "Group signing — one link for a whole family or tour",
             "QR kiosk mode for walk-up customers",
-            "REST API, webhooks and Guesty booking automation",
+            "REST API, webhooks and booking-system connections",
             "Custom template builder with placeholders and versions",
           ].map((f) => (
             <div key={f} className="flex gap-2 items-start">

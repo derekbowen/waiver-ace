@@ -8,6 +8,10 @@ import {
   platformStateDescription,
   platformStateIntro,
   platformStateFaq,
+  platformStateH1,
+  platformStateSubtitle,
+  platformHow,
+  platformCtaSubtext,
 } from "@/lib/integration-matrix";
 import { stateWaiverLawPages } from "@/lib/state-waiver-laws";
 import { JsonLd } from "@/components/JsonLd";
@@ -45,8 +49,8 @@ export default function IntegrationStatePage() {
 
       <SeoHero
         badge={`${p.name} · ${s.state}`}
-        h1={`${p.name} Liability Waivers in ${s.state}`}
-        subtitle={`Automatic waiver signing for ${s.state} rentals booked through ${p.name}`}
+        h1={platformStateH1(p, s)}
+        subtitle={platformStateSubtitle(p, s)}
         description={platformStateIntro(p, s)}
       />
 
@@ -68,24 +72,20 @@ export default function IntegrationStatePage() {
         </div>
       </SeoSection>
 
-      <SeoSection title={`How ${p.name} Bookings Trigger the Waiver`}>
+      <SeoSection title={p.status === "unavailable" ? `What Works for ${p.name} Today` : `How to Set Up ${p.name}`}>
         <div className="space-y-6">
           {p.workflow.map((w) => (
             <div key={w.step} className="flex gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
                 {w.step}
               </div>
-              <div>
-                <h3 className="font-semibold mb-1">{w.title}</h3>
-                <p className="text-sm text-muted-foreground">{w.description}</p>
-              </div>
+              <p className="text-sm text-muted-foreground self-center">{w.description}</p>
             </div>
           ))}
         </div>
         <Card className="mt-6">
           <CardContent className="pt-6 text-sm text-muted-foreground">
-            Connection method: {p.connectionMethod}. Trigger: {p.trigger}. Guest data mapped:{" "}
-            {p.fieldsMapped.join(", ")}.
+            {platformHow(p)} Details filled in: {p.fieldsMapped.join(", ")}.
           </CardContent>
         </Card>
       </SeoSection>
@@ -93,8 +93,8 @@ export default function IntegrationStatePage() {
       <SeoFaq items={faqItems} />
 
       <SeoCta
-        headline={`Get every ${s.state} booking signed before check-in`}
-        subtext={`Connect ${p.name} in about 15 minutes. 100 free signatures, then from 6.25¢ each with no monthly fee.`}
+        headline={`Collect signed waivers for your ${s.state} bookings`}
+        subtext={platformCtaSubtext}
       />
 
       <SeoSection title={`${p.name} Waivers in Other States`} muted>
@@ -111,7 +111,7 @@ export default function IntegrationStatePage() {
         </div>
         <div className="mt-4 flex flex-wrap gap-4 text-sm">
           <Link to={`/integrations/${p.slug}`} className="text-primary inline-flex items-center gap-1">
-            {p.name} integration overview <ArrowRight className="h-3.5 w-3.5" />
+            {p.name} guide <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link to={`/waiver-laws/${s.slug}`} className="text-primary inline-flex items-center gap-1">
             {s.state} waiver laws <ArrowRight className="h-3.5 w-3.5" />

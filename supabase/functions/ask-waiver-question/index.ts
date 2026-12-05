@@ -52,7 +52,7 @@ Key facts about RentalWaivers:
 - Legally binding under ESIGN Act and UETA in all 50 US states
 - Features: QR code signing, group waivers, kiosk mode, API access, audit trails, 7-year secure storage
 - Captures: full name, drawn signature, initials, IP address, timestamp, user agent
-- Integrates with Hospitable, Guesty, Lodgify via API/webhooks
+- Direct booking connections: Hostaway, Guesty, Uplisting, Smoobu. Hospitable, Lodgify, OwnerRez and Sharetribe connect through Zapier, Make or the API. Escapia, Streamline and TRACK are not available
 - 50+ rental-specific templates
 
 ${pageContext ? `The user is currently on a page about: ${pageContext}` : ""}

@@ -285,7 +285,7 @@ export default function Settings() {
                   Integrations
                 </CardTitle>
                 <CardDescription>
-                  Automatically send waivers when customers book through Hostaway, Guesty, ShareTribe or other booking systems
+                  Email a waiver request when a guest books through Hostaway, Guesty, Uplisting, Smoobu or your own connection
                 </CardDescription>
               </CardHeader>
               <CardContent>

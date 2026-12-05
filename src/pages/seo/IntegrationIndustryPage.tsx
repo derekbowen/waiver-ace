@@ -8,6 +8,9 @@ import {
   platformIndustryDescription,
   platformIndustryIntro,
   platformIndustryFaq,
+  platformIndustryH1,
+  platformIndustrySubtitle,
+  platformCtaSubtext,
 } from "@/lib/integration-matrix";
 import { allIndustryPages } from "@/lib/industry-pages";
 import { JsonLd } from "@/components/JsonLd";
@@ -41,9 +44,9 @@ export default function IntegrationIndustryPage() {
           ]),
           faqSchema(faqItems),
           serviceSchema({
-            name: `${p.name} waiver integration for ${i.name}`,
+            name: platformIndustryH1(p, i),
             description: platformIndustryDescription(p, i),
-            serviceType: "Digital liability waiver software integration",
+            serviceType: "Digital liability waiver software",
             url,
           }),
         ]}
@@ -51,8 +54,8 @@ export default function IntegrationIndustryPage() {
 
       <SeoHero
         badge={`${p.name} × ${i.name}`}
-        h1={`${p.name} Waiver Integration for ${i.name}`}
-        subtitle={`Every booking in ${p.name} becomes a signed liability waiver`}
+        h1={platformIndustryH1(p, i)}
+        subtitle={platformIndustrySubtitle(p)}
         description={platformIndustryIntro(p, i)}
       />
 
@@ -65,22 +68,19 @@ export default function IntegrationIndustryPage() {
             </div>
           ))}
           <p className="text-sm text-muted-foreground pt-2">
-            {p.gaps[1] ?? p.gaps[0]}. That is the exact hole a signed waiver fills.
+            {p.gaps[1] ?? p.gaps[0]}.
           </p>
         </div>
       </SeoSection>
 
-      <SeoSection title="How the Automation Runs">
+      <SeoSection title={p.status === "unavailable" ? "What Works Today" : "How to Set It Up"}>
         <div className="space-y-6">
           {p.workflow.map((w) => (
             <div key={w.step} className="flex gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
                 {w.step}
               </div>
-              <div>
-                <h3 className="font-semibold mb-1">{w.title}</h3>
-                <p className="text-sm text-muted-foreground">{w.description}</p>
-              </div>
+              <p className="text-sm text-muted-foreground self-center">{w.description}</p>
             </div>
           ))}
         </div>
@@ -104,7 +104,7 @@ export default function IntegrationIndustryPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title={`Data Pulled From ${p.name}`}>
+      <SeoSection title={`Details Filled In From ${p.name}`}>
         <div className="flex flex-wrap gap-2">
           {p.fieldsMapped.map((f) => (
             <span key={f} className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
@@ -123,8 +123,8 @@ export default function IntegrationIndustryPage() {
       <SeoFaq items={faqItems} />
 
       <SeoCta
-        headline={`Connect ${p.name} and cover every ${i.name.toLowerCase().replace(/s$/, "")} booking`}
-        subtext="100 free signatures, then from 6.25¢ each. No monthly fee — you pay nothing in your off-season."
+        headline={`Collect signed waivers for your ${p.name} bookings`}
+        subtext={platformCtaSubtext}
       />
 
       <SeoSection title={`Other ${p.name} Waiver Guides`} muted>

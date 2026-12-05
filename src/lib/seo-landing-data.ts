@@ -166,7 +166,7 @@ export const seoLandingPages: SeoLandingPage[] = [
       { title: "No time for manual follow-up", description: "Automate waiver delivery on every booking. Set it and forget it." },
     ],
     features: [
-      { title: "Booking integration", description: "Connect with Hospitable, Guesty, and other PMS tools to auto-send waivers on booking.", icon: "link" },
+      { title: "Booking integration", description: "Hostaway, Guesty, Uplisting and Smoobu connect directly; other booking tools connect through Zapier, Make or the API.", icon: "link" },
       { title: "Custom property rules", description: "Template variables let you customize waivers per listing — pool rules, pet policies, quiet hours.", icon: "home" },
       { title: "Guest compliance tracking", description: "See at a glance which guests have signed and which need a reminder.", icon: "check-circle" },
     ],
@@ -177,7 +177,7 @@ export const seoLandingPages: SeoLandingPage[] = [
       { step: 4, title: "Full protection on file", description: "Access signed waivers from your dashboard. Download PDFs for insurance." },
     ],
     faqItems: [
-      { question: "Does this integrate with Airbnb directly?", answer: "We integrate with property management tools like Hospitable, Guesty, and Lodgify that connect to Airbnb. Direct Airbnb API integration is on our roadmap." },
+      { question: "Does this integrate with Airbnb directly?", answer: "No. Booking systems such as Hostaway and Guesty can pass Airbnb reservations on, but Airbnb often hides the guest email, and a waiver request needs one. For those guests, add a signing link to your messages or use a QR code." },
       { question: "Can I have different waivers for different properties?", answer: "Yes! Create a separate template for each listing with property-specific rules and policies." },
       { question: "Will guests actually sign?", answer: "Yes — hosts report 90%+ completion rates because waivers are sent immediately after booking while engagement is high." },
       { question: "What if a guest doesn't sign?", answer: "Set up automatic reminders. You can also require waiver completion before sharing check-in instructions." },
@@ -211,7 +211,7 @@ export const seoLandingPages: SeoLandingPage[] = [
       { step: 4, title: "Secure storage", description: "All signed waivers stored as tamper-proof PDFs for 7+ years." },
     ],
     faqItems: [
-      { question: "Does this work with VRBO and Booking.com?", answer: "Yes — via property management system integrations. We support Hospitable, Guesty, Lodgify, and custom API connections." },
+      { question: "Does this work with VRBO and Booking.com?", answer: "Through your booking system. Hostaway, Guesty, Uplisting and Smoobu connect directly; Hospitable, Lodgify and OwnerRez connect through Zapier or the API. A waiver request needs the guest email." },
       { question: "Can I include damage deposit agreements?", answer: "Yes. Your waiver template can include any legal language — liability, damage policies, house rules, and more." },
       { question: "How do I know if guests signed?", answer: "Your dashboard shows real-time status for every waiver: sent, viewed, and signed. Set up webhook notifications too." },
       { question: "What's the pricing?", answer: "Pay-per-waiver starting at 6.25¢. No monthly subscriptions. Perfect for seasonal or multi-property operations." },
@@ -246,7 +246,7 @@ export const seoLandingPages: SeoLandingPage[] = [
     ],
     faqItems: [
       { question: "Can I manage multiple properties?", answer: "Yes! Create separate templates for each property and manage all waivers from one dashboard." },
-      { question: "Does it work with my PMS?", answer: "We integrate via API with Hospitable, Guesty, Lodgify, and any system with webhook support." },
+      { question: "Does it work with my PMS?", answer: "Hostaway, Guesty, Uplisting and Smoobu connect directly. Hospitable, Lodgify and OwnerRez connect through Zapier, Make or the API. See the integrations page for each one." },
       { question: "How many waivers can I send?", answer: "Unlimited. Buy credits in bulk — the more you buy, the cheaper each waiver gets (as low as 6.25¢)." },
       { question: "Is there a contract?", answer: "No contracts, no subscriptions. Pay per waiver, use as needed." },
     ],
