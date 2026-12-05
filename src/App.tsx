@@ -91,6 +91,8 @@ const FrontDesk = lazy(() => import("./pages/FrontDesk"));
 const QrCodeWaiversPage = lazy(() => import("./pages/seo/QrCodeWaiversPage"));
 const ContractScanner = lazy(() => import("./pages/ContractScanner"));
 const Documents = lazy(() => import("./pages/Documents"));
+const ESignatures = lazy(() => import("./pages/ESignatures"));
+const ESignatureRequest = lazy(() => import("./pages/ESignatureRequest"));
 const CreditDispute = lazy(() => import("./pages/CreditDispute"));
 const AuditLog = lazy(() => import("./pages/AuditLog"));
 const ListingAnalyzer = lazy(() => import("./pages/ListingAnalyzer"));
@@ -226,6 +228,8 @@ const App = () => (
             <Route path="/pricing" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
             <Route path="/contract-scanner" element={<ProtectedRoute><ContractScanner /></ProtectedRoute>} />
             <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
+            <Route path="/esignatures" element={<ProtectedRoute><ESignatures /></ProtectedRoute>} />
+            <Route path="/esignatures/:id" element={<ProtectedRoute><ESignatureRequest /></ProtectedRoute>} />
             <Route path="/credit-dispute" element={<ProtectedRoute><CreditDispute /></ProtectedRoute>} />
             <Route path="/audit-log" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
             <Route path="/listing-analyzer" element={<ProtectedRoute><ListingAnalyzer /></ProtectedRoute>} />

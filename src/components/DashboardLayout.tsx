@@ -25,6 +25,7 @@ import {
   Sparkles,
   FileSearch,
   FolderOpen,
+  FileSignature,
   ScrollText,
   BarChart,
   Bot,
@@ -34,6 +35,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { isNativeIOS } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { isEsignEnabled } from "@/lib/esign";
 import { useTheme } from "@/hooks/useTheme";
 
 const navItems = [
@@ -47,6 +50,7 @@ const navItems = [
 { label: "Contracts", href: "/contract-scanner", icon: FileSearch },
 { label: "Listing Analyzer", href: "/listing-analyzer", icon: BarChart },
 { label: "Documents", href: "/documents", icon: FolderOpen },
+{ label: "E-Signatures", href: "/esignatures", icon: FileSignature },
 { label: "Analytics", href: "/analytics", icon: BarChart3 },
 { label: "Audit Log", href: "/audit-log", icon: ScrollText },
 { label: "Team", href: "/settings/team", icon: Users },
@@ -75,8 +79,11 @@ export function DashboardLayout({ children }: {children: React.ReactNode;}) {
     void supabase.rpc('is_crm_admin').then(({ data, error }) => { if (active) setCrmAllowed(!error && data === true); });
     return () => { active = false; };
   }, [user?.id]);
-  const visibleNavItems = navItems.filter(item => (item.href !== '/admin/crm' || crmAllowed) && (!isNativeIOS() || item.href !== '/pricing'));
-  const visibleMoreItems = mobileMoreItems.filter(item => (item.href !== '/admin/crm' || crmAllowed) && (!isNativeIOS() || item.href !== '/pricing'));
+  // E-Signatures appears only for organizations it has been switched on for.
+  const { data: esignOn = false } = useQuery({ queryKey: ["esign", "enabled", user?.id], queryFn: isEsignEnabled, enabled: !!user, staleTime: 10 * 60_000 });
+  const allowed = (item: { href: string }) => (item.href !== '/admin/crm' || crmAllowed) && (item.href !== '/esignatures' || esignOn) && (!isNativeIOS() || item.href !== '/pricing');
+  const visibleNavItems = navItems.filter(allowed);
+  const visibleMoreItems = mobileMoreItems.filter(allowed);
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);

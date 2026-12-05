@@ -10,7 +10,14 @@
 
 ## Electronic-signature expansion (owner upload, Dec 5)
 - [x] Read-only audit reported to the owner (reusable: private storage/uploads, per-recipient links with expiry, consent + activity records, hashed immutable PDFs, certificates, reminders, API/webhooks; missing: PDF field placement, multi-recipient order, decline, signing on uploaded PDFs, credit reservation, bounce visibility for signing mail). "Contracts" is an AI risk scanner, not a signing tool.
-- [ ] E-signature build: needs an owner-approved plan (scope, 5-credit pricing rule, legal review of compliance claims). Menu regrouping not started.
+- [x] Owner approved the build (upload, Dec 5 23:24): /esignatures, 4-step request (PDF, up to 3 recipients, field placement, review/send), 5 credits per completed request reserved at send and released on decline/void/expiry, behind a per-organization switch, owner's organization first.
+- [ ] Phase 1: PDF field-placement editor and request screens (behind the switch).
+- [ ] Database change (requests, recipients, fields, credit reservations): exact SQL + rollback + isolated tests, then owner approval before it goes live.
+- [ ] Recipient signing page, decline, final signed PDF + certificate, six emails, delivery status.
+- [ ] API + webhook events; public marketing pages only after the feature is tested and switched on.
+
+## Booking system expansion (owner upload, Dec 5 23:24)
+- [ ] Read-only review and phased plan (no code, database or payment changes) — after E-Signatures phase 1 unless the owner reorders.
 
 ## Group confirmation email case repair
 - [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.
