@@ -3,9 +3,13 @@
 ## AI waiver builder (first one free, then 20 credits)
 - [x] Owner decisions saved: first AI waiver free per account, later ones 20 credits; QR sign stays 5 credits.
 - [x] Database change drafted (docs/ai-waiver/migration.sql, rollback.sql); 56 isolated checks passed on a structure-only copy of the live schema.
-- [ ] Apply the database change: waits on the owner's explicit approval of the exact SQL.
+- [x] Owner approved; applied as drizzle/migrations/0037 (identical to the reviewed SQL). Server-only access confirmed live; balances and ledger count unchanged.
 - [x] Server function deployed (stays off until the database change exists); creation screens, review-before-save step, post-save QR step, dashboard prompt and tracking built. 16 server + 3 pricing tests; desktop/375px walk-through passed with simulated server responses and no saves to any account.
-- [ ] After approval: apply the change, generate one real waiver end to end, then publish. Homepage headline left unchanged.
+- [x] One real waiver generated end to end on the owner's account (free, 930 words; identical retry returned the saved draft with no charge; next shows 20 credits). No template saved. Paid 20-credit path proven on the isolated copy only.
+- [ ] Publish and verify the live site. Homepage headline left unchanged.
+
+## Electronic-signature expansion (owner upload, Dec 5)
+- [ ] Read-only audit of what Contracts, Documents, signing, PDFs and email can be reused; awaiting the owner's choice of first step (audit in use). No build yet.
 
 ## Group confirmation email case repair
 - [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.

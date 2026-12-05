@@ -62,6 +62,51 @@ export type Database = {
           },
         ]
       }
+      ai_waiver_generations: {
+        Row: {
+          created_at: string
+          credits_charged: number
+          finished_at: string | null
+          id: string
+          is_free: boolean
+          org_id: string
+          result: Json | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credits_charged: number
+          finished_at?: string | null
+          id: string
+          is_free: boolean
+          org_id: string
+          result?: Json | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_charged?: number
+          finished_at?: string | null
+          id?: string
+          is_free?: boolean
+          org_id?: string
+          result?: Json | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_waiver_generations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_keys: {
         Row: {
           created_at: string
@@ -2739,6 +2784,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      begin_ai_waiver_generation: {
+        Args: {
+          p_cost: number
+          p_org_id: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       bump_rate_limit: {
         Args: { p_key: string; p_scope: string }
         Returns: number
@@ -2919,6 +2973,10 @@ export type Database = {
           status: string
           template_name: string
         }[]
+      }
+      finish_ai_waiver_generation: {
+        Args: { p_request_id: string; p_result: Json; p_success: boolean }
+        Returns: Json
       }
       finish_integration_booking: {
         Args: {

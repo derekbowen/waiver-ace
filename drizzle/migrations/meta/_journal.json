@@ -260,6 +260,13 @@
       "when": 1796468997779,
       "tag": "0036_guard_booking_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796512742466,
+      "tag": "0037_ai_waiver_generations",
+      "breakpoints": true
     }
   ]
 }
