@@ -110,8 +110,9 @@
 - [ ] Other booking-system marketing pages (Lodgify, OwnerRez, etc.) still describe connections that only work through the general link or Zapier.
 
 ## Booking integrations and integration pages
-- [ ] Database addition (duplicate guard with ownership numbers, status, server-only secrets): NOT applied. Exact migration, rollback and results (72 database + 25 handler checks on a copy of the live structure) are with the owner for approval.
-- [ ] After approval: apply migration, deploy marketplace-webhook, run live authentication checks (bad credentials 401) and a fixture booking on an owner-controlled account, then publish and verify live routes. Until then the site stays on the previous version, because the new pages describe connections the deployed handler does not have yet.
+- [x] Owner approved the exact database addition; applied as `drizzle/migrations/0036_guard_booking_connections.sql` and verified byte-for-byte against the reviewed script. Live private-table permissions and unchanged wallet fingerprint verified.
+- [x] Deployed guarded marketplace-webhook; live invalid Hostaway/custom/signed credentials rejected. Re-ran 72 isolated database checks against today's 60-table structure, 25 handler checks and 18 integration-screen tests, all passing. See `docs/integrations/booking-connections-release.md`.
+- [ ] Controlled real-provider booking and inbox verification require an approved test provider account and inbox; never test on customer bookings. Website publishing/live route verification remain pending this check; this approval applied the migration and deployed the handler only.
 - [x] Independent multi-provider settings screen; 11 screen tests; desktop and 375px read-only check on the owner account (no saved connection there, so saved-details screens are covered by tests only).
 - [x] Adapters with documented authentication for Hostaway, Guesty, Uplisting, Smoobu, Sharetribe and custom; Lodgify, OwnerRez and Hospitable are Zapier-only; Escapia, Streamline and TRACK are unavailable. No real provider has sent a booking.
 - [x] Removed both automatic Guesty booking changes; completion-email function deployed without the write-back.

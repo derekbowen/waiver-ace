@@ -1607,6 +1607,169 @@ export type Database = {
           },
         ]
       }
+      integration_bookings: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          created_at: string
+          envelope_id: string | null
+          id: string
+          integration_id: string | null
+          last_error: string | null
+          org_id: string
+          platform: string
+          reservation_id: string
+          sent_at: string | null
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          envelope_id?: string | null
+          id?: string
+          integration_id?: string | null
+          last_error?: string | null
+          org_id: string
+          platform: string
+          reservation_id: string
+          sent_at?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          created_at?: string
+          envelope_id?: string | null
+          id?: string
+          integration_id?: string | null
+          last_error?: string | null
+          org_id?: string
+          platform?: string
+          reservation_id?: string
+          sent_at?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_bookings_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_bookings_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_bookings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_secrets: {
+        Row: {
+          credentials: NonNullable<Json>
+          integration_id: string
+          org_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          credentials?: NonNullable<Json>
+          integration_id: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          credentials?: NonNullable<Json>
+          integration_id?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_secrets_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_secrets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_status: {
+        Row: {
+          auth_verified_at: string | null
+          integration_id: string
+          last_booking_at: string | null
+          last_error: string | null
+          last_error_at: string | null
+          last_event_at: string | null
+          last_success_at: string | null
+          org_id: string
+          setup_checked_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_verified_at?: string | null
+          integration_id: string
+          last_booking_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_event_at?: string | null
+          last_success_at?: string | null
+          org_id: string
+          setup_checked_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auth_verified_at?: string | null
+          integration_id?: string
+          last_booking_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_event_at?: string | null
+          last_success_at?: string | null
+          org_id?: string
+          setup_checked_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_status_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "marketplace_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_status_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_analyses: {
         Row: {
           categories: Json | null
@@ -2585,9 +2748,43 @@ export type Database = {
         Args: { p_envelope_id: string; p_signature_id?: string }
         Returns: undefined
       }
+      claim_integration_booking: {
+        Args: {
+          p_integration_id: string
+          p_org_id: string
+          p_platform: string
+          p_reservation_id: string
+        }
+        Returns: {
+          action: string
+          attempt: number
+          booking_id: string
+          envelope_id: string
+        }[]
+      }
       cleanup_envelope_rate_limits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      create_integration_waiver: {
+        Args: {
+          p_attempt: number
+          p_booking_id: string
+          p_credits_charged: number
+          p_customer_id: string
+          p_host_id: string
+          p_listing_id: string
+          p_payload: Json
+          p_signer_email: string
+          p_signer_name: string
+          p_template_version_id: string
+        }
+        Returns: {
+          envelope_id: string
+          outcome: string
+          signing_token: string
+          status: string
+        }[]
       }
       crm_approve_campaign: {
         Args: { p_admin_id: string; p_campaign_id: string }
@@ -2722,6 +2919,15 @@ export type Database = {
           status: string
           template_name: string
         }[]
+      }
+      finish_integration_booking: {
+        Args: {
+          p_attempt: number
+          p_booking_id: string
+          p_error: string
+          p_state: string
+        }
+        Returns: boolean
       }
       get_check_in_pass: { Args: { p_code: string }; Returns: Json }
       get_envelope_by_token: {
