@@ -227,7 +227,7 @@ export default function GroupSigningPage() {
       const { data: result, error } = await supabase.rpc("sign_group_waiver", {
         p_group_token: groupToken,
         p_signer_name: fullName.trim(),
-        p_signer_email: signerEmail.trim() || null,
+        p_signer_email: signerEmail.trim().toLowerCase() || null,
         p_initials: initials.trim(),
         p_signature_data: {
           signing_request_id: signingRequestId.current,
@@ -255,7 +255,7 @@ export default function GroupSigningPage() {
           envelope_id: envelope.id,
           group_token: groupToken,
           group_signer_name: fullName.trim(),
-          group_signer_email: signerEmail.trim() || null,
+          group_signer_email: signerEmail.trim().toLowerCase() || null,
         },
       }).catch(() => {});
 

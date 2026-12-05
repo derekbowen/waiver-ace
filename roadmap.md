@@ -1,5 +1,8 @@
 # Roadmap
 
+## Group confirmation email case repair
+- [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.
+
 ## Logo upload repair
 - [x] Added secure logo file uploads and repaired existing branding fields; 8 tests plus authenticated upload/save/refresh, guest image readback and 375px checks passed. Website changes await publishing.
 

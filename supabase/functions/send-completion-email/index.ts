@@ -25,7 +25,7 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const input=z.object({envelope_id:z.string().uuid(),signing_token:z.string().uuid().optional(),group_token:z.string().min(1).max(200).optional(),group_signer_name:z.string().max(255).optional(),group_signer_email:z.string().email().optional()}).parse(await req.json());
+    const input=z.object({envelope_id:z.string().uuid(),signing_token:z.string().uuid().optional(),group_token:z.string().min(1).max(200).optional(),group_signer_name:z.string().max(255).optional(),group_signer_email:z.string().trim().email().transform(email=>email.toLowerCase()).optional()}).parse(await req.json());
     const { envelope_id, signing_token, group_token, group_signer_name, group_signer_email } = input;
 
     if (!envelope_id) {
@@ -95,7 +95,7 @@ serve(async (req) => {
         .select('id, signer_name, signer_email, signed_at').eq('envelope_id',envelope_id)
         .order('signed_at',{ascending:false}).limit(100);
       if(error)throw error;
-      groupSignature=(signatures || []).find(s=>s.signer_name===group_signer_name && s.signer_email===group_signer_email);
+      groupSignature=(signatures || []).find(s=>s.signer_name===group_signer_name && s.signer_email?.trim().toLowerCase()===group_signer_email);
       if(!groupSignature)return new Response(JSON.stringify({error:'Recorded group signature required'}),{status:409,headers:{...corsHeaders,'Content-Type':'application/json'}});
     }
     const orgName = org?.name || "Rental Waivers";
