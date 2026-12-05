@@ -6,10 +6,11 @@
 - [x] Owner approved; applied as drizzle/migrations/0037 (identical to the reviewed SQL). Server-only access confirmed live; balances and ledger count unchanged.
 - [x] Server function deployed (stays off until the database change exists); creation screens, review-before-save step, post-save QR step, dashboard prompt and tracking built. 16 server + 3 pricing tests; desktop/375px walk-through passed with simulated server responses and no saves to any account.
 - [x] One real waiver generated end to end on the owner's account (free, 930 words; identical retry returned the saved draft with no charge; next shows 20 credits). No template saved. Paid 20-credit path proven on the isolated copy only.
-- [ ] Publish and verify the live site. Homepage headline left unchanged.
+- [x] Published; live site returns 200 and serves the new builder code. Signed-in live walk-through not run (test sign-in works on the workspace copy only, same server and database). Homepage headline left unchanged.
 
 ## Electronic-signature expansion (owner upload, Dec 5)
-- [ ] Read-only audit of what Contracts, Documents, signing, PDFs and email can be reused; awaiting the owner's choice of first step (audit in use). No build yet.
+- [x] Read-only audit reported to the owner (reusable: private storage/uploads, per-recipient links with expiry, consent + activity records, hashed immutable PDFs, certificates, reminders, API/webhooks; missing: PDF field placement, multi-recipient order, decline, signing on uploaded PDFs, credit reservation, bounce visibility for signing mail). "Contracts" is an AI risk scanner, not a signing tool.
+- [ ] E-signature build: needs an owner-approved plan (scope, 5-credit pricing rule, legal review of compliance claims). Menu regrouping not started.
 
 ## Group confirmation email case repair
 - [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.
