@@ -11,10 +11,11 @@
 ## Electronic-signature expansion (owner upload, Dec 5)
 - [x] Read-only audit reported to the owner (reusable: private storage/uploads, per-recipient links with expiry, consent + activity records, hashed immutable PDFs, certificates, reminders, API/webhooks; missing: PDF field placement, multi-recipient order, decline, signing on uploaded PDFs, credit reservation, bounce visibility for signing mail). "Contracts" is an AI risk scanner, not a signing tool.
 - [x] Owner approved the build (upload, Dec 5 23:24): /esignatures, 4-step request (PDF, up to 3 recipients, field placement, review/send), 5 credits per completed request reserved at send and released on decline/void/expiry, behind a per-organization switch, owner's organization first.
-- [ ] Phase 1: PDF field-placement editor and request screens (behind the switch).
-- [ ] Database change (requests, recipients, fields, credit reservations): exact SQL + rollback + isolated tests, then owner approval before it goes live.
-- [ ] Recipient signing page, decline, final signed PDF + certificate, six emails, delivery status.
-- [ ] API + webhook events; public marketing pages only after the feature is tested and switched on.
+- [x] Phase 1 built behind the switch: /esignatures list (search, status filters, balance), 4-step request (PDF check + upload, up to 3 recipients with order, field placement by tap / drag / keyboard, review). 14 rule tests + 15 server tests; desktop and 375px walk-through passed with simulated server responses (signed in as the owner, nothing saved).
+- [x] Database change written and proven on an isolated copy (111 checks): docs/esign/migration.sql, rollback.sql, test-results.txt; summary in .lovable/reviews/esign-database-change.md.
+- [ ] WAITING ON OWNER: approve the database change. Then: apply it, create the private esign-documents file area, deploy the esign function, switch on the owner's organization, and run one real draft end to end.
+- [ ] Next build: send (hold credits) + void, recipient signing page with consent and decline, final signed PDF (pdf-lib, rotation-aware) + certificate, six emails with duplicate protection and delivery/bounce status, hourly expiry sweep, request detail screen with downloads.
+- [ ] Then: pick a PDF from the existing Documents library, API operations + esignature.* webhook events, 25 MB upload memory check on the server, real-inbox and SPF/DKIM/DMARC checks, landing pages (/electronic-signatures, /docusign-alternative, /send-pdf-for-signature, /pay-as-you-go-electronic-signatures) only after the feature is on.
 
 ## Booking system expansion (owner upload, Dec 5 23:24)
 - [ ] Read-only review and phased plan (no code, database or payment changes) — after E-Signatures phase 1 unless the owner reorders.

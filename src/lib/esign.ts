@@ -69,7 +69,7 @@ export function clampBox(box: EsignBox): EsignBox {
 }
 
 /** A new field centred on the given point (fractions of the displayed page). */
-export function createField(type: EsignFieldType, recipientId: string, pageNumber: number, page: EsignPage, at: { x: number; y: number }, id = crypto.randomUUID()): EsignField {
+export function createField(type: EsignFieldType, recipientId: string, pageNumber: number, page: EsignPage, at: { x: number; y: number }, id: string = crypto.randomUUID()): EsignField {
   const kind = FIELD_KINDS.find((k) => k.type === type)!;
   const size = displaySize(page);
   const w = kind.width / size.width;

@@ -108,7 +108,7 @@ export function FieldEditor({ doc, pages, recipients, fields, onChange }: Props)
               return (
                 <Button key={kind.type} type="button" variant={placing === kind.type ? "default" : "outline"} size="sm" disabled={full}
                   aria-pressed={placing === kind.type} className="min-h-11 justify-start gap-2"
-                  onClick={() => setPlacing(placing === kind.type ? null : kind.type)}>
+                  onClick={() => { setSelectedId(null); setPlacing(placing === kind.type ? null : kind.type); }}>
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="truncate">{kind.label}</span>
                 </Button>
@@ -130,7 +130,7 @@ export function FieldEditor({ doc, pages, recipients, fields, onChange }: Props)
         </div>
 
         {selected && (
-          <div className="fixed inset-x-0 bottom-16 z-40 max-h-[45vh] overflow-y-auto rounded-t-lg border bg-card p-3 shadow-lg lg:static lg:max-h-none lg:rounded-lg lg:shadow-none" data-testid="field-inspector">
+          <div className="fixed inset-x-0 bottom-16 z-40 max-h-[45vh] overflow-y-auto rounded-t-lg border bg-card p-3 pr-16 shadow-lg lg:static lg:max-h-none lg:rounded-lg lg:pr-3 lg:shadow-none" data-testid="field-inspector">
             <p className="mb-3 text-sm font-semibold">{fieldLabel(selected.type)} · page {selected.page}</p>
             <div className="space-y-3">
               <div className="space-y-1">

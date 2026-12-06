@@ -136,7 +136,7 @@ export default function ESignatureRequest() {
             const reachable = n === 1 || (!!doc && (n <= 2 || peopleProblems.length === 0));
             return (
               <li key={label}>
-                <button type="button" disabled={!reachable || busy !== null} aria-current={step === n ? "step" : undefined} onClick={() => goTo(n)}
+                <button type="button" disabled={!reachable || busy !== null} aria-current={step === n ? "step" : undefined} aria-label={`Step ${n}: ${label}`} onClick={() => goTo(n)}
                   className={cn("w-full rounded-md border-t-4 px-1 py-2 text-left text-xs font-medium sm:text-sm", step === n ? "border-foreground" : n < step ? "border-success text-muted-foreground" : "border-border text-muted-foreground")}>
                   <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Step {n}</span>
                   <span className="hidden sm:block">{label}</span>
@@ -146,6 +146,17 @@ export default function ESignatureRequest() {
           })}
         </ol>
         <h2 className="font-heading text-lg font-semibold sm:hidden">{STEPS[step - 1]}</h2>
+        <div className="z-30 flex items-center justify-between gap-2 border-y bg-background py-2 md:sticky md:top-0" data-testid="esign-actions">
+          <Button type="button" variant="outline" className="min-h-11" disabled={step === 1 || busy !== null} onClick={() => goTo(step - 1)}>Back</Button>
+          <div className="flex gap-2">
+            {doc && <Button type="button" variant="ghost" className="min-h-11" disabled={busy !== null} onClick={() => void save()}>{busy === "save" ? "Saving…" : "Save draft"}</Button>}
+            {step < 4 && (
+              <Button type="button" className="min-h-11" disabled={busy !== null || !doc || (step === 2 && peopleProblems.length > 0)} onClick={() => void save(() => goTo(step + 1))}>
+                Continue
+              </Button>
+            )}
+          </div>
+        </div>
 
         {error && <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
 
@@ -235,7 +246,7 @@ export default function ESignatureRequest() {
                 <PdfPageView key={i} doc={doc} pageNumber={i + 1} page={page}>
                   {fields.filter((f) => f.page === i + 1).map((f) => {
                     const color = RECIPIENT_COLORS[Math.max(0, recipients.findIndex((r) => r.id === f.recipient_id))];
-                    return <div key={f.id} className="absolute overflow-hidden rounded-sm border-2 text-[10px] font-semibold leading-none sm:text-xs"
+                    return <div key={f.id} className="absolute flex items-center overflow-hidden rounded-sm border-2 text-[10px] font-semibold leading-none sm:text-xs"
                       style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%`, borderColor: `hsl(${color})`, background: `hsl(${color} / 0.16)`, borderStyle: f.required ? "solid" : "dashed" }}>
                       {f.type !== "checkbox" && <span className="px-1">{f.label || fieldLabel(f.type)}</span>}
                     </div>;
@@ -284,19 +295,6 @@ export default function ESignatureRequest() {
           </div>
         )}
 
-        <div className="fixed inset-x-0 bottom-16 z-30 border-t bg-background/95 p-3 backdrop-blur md:bottom-0 md:left-64">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
-            <Button type="button" variant="outline" className="min-h-11" disabled={step === 1 || busy !== null} onClick={() => goTo(step - 1)}>Back</Button>
-            <div className="flex gap-2">
-              {doc && <Button type="button" variant="ghost" className="min-h-11" disabled={busy !== null} onClick={() => void save()}>{busy === "save" ? "Saving…" : "Save draft"}</Button>}
-              {step < 4 && (
-                <Button type="button" className="min-h-11" disabled={busy !== null || !doc || (step === 2 && peopleProblems.length > 0)} onClick={() => void save(() => goTo(step + 1))}>
-                  Continue
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
     </DashboardLayout>
   );
