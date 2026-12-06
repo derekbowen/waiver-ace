@@ -1,5 +1,9 @@
 # Roadmap
 
+## Owner-approved schedule history cleanup (Dec 6, 2026)
+- [x] Owner approved removing completed schedule history older than seven days; fixed cutoff 2026-11-29T20:01:03Z. Managed cleanup confirmed 10,000 rows deleted; two further batches timed out with unknown deletion counts. No application records, balances or schedule definitions changed.
+- [ ] Remaining eligible history cleanup blocked by managed cleanup timeouts. Database remains up, disk still 87%; physical space reclamation and lower storage charges are not verified. No retention schedule, raw managed-table SQL or disk resize applied; earlier incident-preservation deferral remains separate.
+
 ## Homepage SEO opportunity (Dec 6, 2026)
 - [x] Clarify rental/hospitality title, description and opening copy; retain audiences and the 100-free-signature offer; preserve the supplied 351-impression / 7-click / 1.99%-CTR / 21.3-position baseline in docs/seo/homepage-search-result-2026-12-06.md.
 - [x] Desktop/375px homepage, unique title/description/canonical and signup link verified without runtime errors; 10 existing signup/pricing tests passed. Correction ready for SEO rescan; live wording requires the next publish.
