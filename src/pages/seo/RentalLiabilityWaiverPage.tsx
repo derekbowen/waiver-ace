@@ -17,6 +17,16 @@ const faqItems = [
       "A rental waiver is a signed agreement in which the renter acknowledges the risks of the property or equipment they are renting and releases the owner from liability for injuries covered by the waiver. It is separate from the rental agreement, which covers dates, payment, and conditions of use.",
   },
   {
+    question: "Can I use this as a release of liability for a rental property?",
+    answer:
+      "Yes. The template works as a release of liability waiver for a vacation home, short-term rental, pool, or event space, and equally for rented equipment. Name the property and its specific hazards — pool, hot tub, stairs, dock, fire pit — because specific wording is stronger than generic wording.",
+  },
+  {
+    question: "Is this the same as an apartment liability waiver fee or a renters insurance waiver?",
+    answer:
+      "No. Some apartment communities charge a monthly liability waiver fee in place of requiring renters insurance; that is a lease program between a landlord and a long-term tenant. The waiver on this page is a release form that guests and customers sign before a short-term rental of property or equipment.",
+  },
+  {
     question: "Is there a free rental liability waiver template?",
     answer:
       "Yes. You can download our free rental liability waiver template as a PDF on this page — no email required. It includes assumption of risk, release of liability, minors and guardian clauses, damage responsibility, and indemnification.",
@@ -53,8 +63,8 @@ export default function RentalLiabilityWaiverPage() {
 
   return (
     <SeoPageLayout
-      metaTitle="Rental Liability Waiver Template (Free PDF) + Sample Clauses"
-      metaDescription="Free rental liability waiver PDF with all 9 key clauses, plus sample release wording. Or have renters sign on their phone. 100 free, no monthly fee."
+      metaTitle="Rental Liability Waiver & Release Form (Free PDF Template)"
+      metaDescription="Free rental liability waiver and release form for rental property or equipment: 9 clauses plus sample wording. Download the PDF or have renters sign by phone."
       canonicalPath="/p/rental-liability-waiver"
     >
       <JsonLd
@@ -96,8 +106,9 @@ export default function RentalLiabilityWaiverPage() {
             equipment and releases you from liability for covered injuries.
           </p>
           <p className="text-base text-white/70 max-w-2xl mx-auto mb-8">
-            Download the free PDF template below — or skip the paperwork entirely and have renters sign on their phone
-            in 60 seconds for 6.25¢ a waiver, with no monthly fee.
+            Use it as a release of liability form for a vacation rental, pool, or event space, or for rented equipment.
+            Download the free PDF template below — or skip the paperwork and have renters sign on their phone in 60
+            seconds for 6.25¢ a waiver, with no monthly fee.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="text-base">
@@ -183,6 +194,72 @@ export default function RentalLiabilityWaiverPage() {
             limit them further. Have an attorney licensed in your state review your final version, and keep your
             insurance in place: a waiver does not replace it.
           </p>
+        </div>
+      </SeoSection>
+
+      <SeoSection title="Rental Property or Rental Equipment: Which Waiver Do You Need?" muted>
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card>
+            <CardContent className="pt-6 space-y-2 text-sm text-muted-foreground">
+              <h3 className="font-semibold text-foreground">Release of liability for a rental property</h3>
+              <p>
+                For vacation homes, short-term rentals, pools, and event spaces. The guest who booked signs before
+                arrival and accepts the risks of the property itself — pool, hot tub, stairs, dock, fire pit — for
+                everyone in their party.
+              </p>
+              <Link to="/p/vacation-rental-waiver" className="inline-flex items-center font-medium text-primary hover:underline">
+                Vacation rental waiver <ArrowRight className="ml-1 h-4 w-4" />
+              </Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6 space-y-2 text-sm text-muted-foreground">
+              <h3 className="font-semibold text-foreground">Liability waiver for rental equipment</h3>
+              <p>
+                For bounce houses, boats, bikes, ATVs, and tools. Each renter or driver signs before pickup, accepts
+                the risks of using the equipment, and takes responsibility for damage beyond normal wear.
+              </p>
+              <Link to="/waiver-templates" className="inline-flex items-center font-medium text-primary hover:underline">
+                Waiver templates by activity <ArrowRight className="ml-1 h-4 w-4" />
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+        <p className="mt-6 text-sm text-muted-foreground max-w-3xl">
+          Looking for the monthly liability waiver fee on an apartment lease, or a renters insurance waiver? That is a
+          separate landlord program for long-term tenants, not this form. This waiver is for guests and customers of
+          short-term rentals.
+        </p>
+      </SeoSection>
+
+      <SeoSection title="How to Put Your Rental Waiver to Work">
+        <ol className="grid sm:grid-cols-2 gap-4">
+          {[
+            { t: "Download the free template", d: "Start from the rental liability waiver PDF on this page. No email required." },
+            { t: "Customize it", d: "Name your property or equipment and its specific hazards, plus your business name and state." },
+            { t: "Have it reviewed", d: "Ask an attorney licensed in your state to check the final wording." },
+            { t: "Collect signatures before the rental", d: "Create a free account, add your waiver, and send a signing link or post a QR code. Your first 100 signatures are free." },
+          ].map((step, i) => (
+            <li key={step.t} className="flex gap-4 rounded-lg border bg-card p-4">
+              <span className="font-heading text-2xl font-bold text-primary">{i + 1}</span>
+              <div>
+                <h3 className="font-semibold mb-1">{step.t}</h3>
+                <p className="text-sm text-muted-foreground">{step.d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+          <Button asChild>
+            <Link to="/signup">
+              Start free with 100 signatures <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <a href={PDF} download>
+              <Download className="mr-2 h-4 w-4" /> Download the PDF
+            </a>
+          </Button>
         </div>
       </SeoSection>
 
