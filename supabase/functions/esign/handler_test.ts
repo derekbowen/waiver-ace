@@ -40,7 +40,7 @@ const post = (body: unknown, token = "good") =>
 function upload(bytes: Uint8Array, name = "lease.pdf", token = "good") {
   const form = new FormData();
   form.set("request_id", REQ);
-  form.set("file", new File([bytes], name, { type: "application/pdf" }));
+  form.set("file", new File([new Uint8Array(bytes)], name, { type: "application/pdf" }));
   return new Request("http://x/esign", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
 }
 const draft = { action: "save", request_id: REQ, title: "Lease", signing_order: "parallel", expires_in_days: 14,

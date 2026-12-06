@@ -1,6 +1,6 @@
 # E-Signatures — database change for your approval
 
-Nothing below has been applied to the live system. Per your standing rule, this needs your yes before it goes live.
+Approved by the owner and applied Dec 6, 2026 as `0038_esign_requests.sql`. Private PDF storage is installed and draft creation is enabled only for the owner's organization. Sending remains disabled. See `docs/esign/release-check.md` for live verification.
 
 ## What it adds (nothing existing is changed)
 
