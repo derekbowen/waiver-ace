@@ -18,7 +18,8 @@
 - [ ] Then: pick a PDF from the existing Documents library, API operations + esignature.* webhook events, 25 MB upload memory check on the server, real-inbox and SPF/DKIM/DMARC checks, landing pages (/electronic-signatures, /docusign-alternative, /send-pdf-for-signature, /pay-as-you-go-electronic-signatures) only after the feature is on.
 
 ## Booking system expansion (owner upload, Dec 5 23:24)
-- [ ] Read-only review and phased plan (no code, database or payment changes) — after E-Signatures phase 1 unless the owner reorders.
+- [x] Read-only review and phased plan delivered to the owner's Files (booking-system-review.md): reuse table, the four missing foundations (calendar/stock, per-business customer list, business time zone, Stripe Connect), recommended no-payments first version. No code, database or payment changes.
+- [ ] WAITING ON OWNER: decide whether to pursue bookings after E-Signatures, and at what scope.
 
 ## Group confirmation email case repair
 - [x] Reproduced uppercase-email failures (409 before PDF/email; lowercase succeeded). Normalized request/stored email matching and client submissions; actual handler exercised with isolated storage/email providers: 6 receipt tests plus 10 related regressions and 11 booking-flow tests passed. Deployed send-completion-email; no customer signatures or real messages created. Inbox placement remains unverified; client normalization awaits website publishing, but deployed server handles existing clients.
