@@ -17,7 +17,10 @@ $RUN initdb -D $D/data -U postgres -A trust >/dev/null
 $RUN pg_ctl -D $D/data -o "-p $PORT -k $D -c listen_addresses='' -c max_connections=150" -l $D/log -w start >/dev/null
 P="psql -X -q -v ON_ERROR_STOP=1 -h $D -p $PORT -U postgres -d postgres"
 Q="$P -At"
-MIG1="$ROOT/docs/zapier/migration-part1.sql"; MIG2="$ROOT/docs/zapier/migration-part2.sql"
+MIG1="$ROOT/docs/zapier/migration-part1.sql"; MIG2="$ROOT/docs/zapier/migration-part2.sql"; MIG3="$ROOT/docs/zapier/migration-part3.sql"
+# LIVE_RULES=1 loads the live database's "no UPDATE or DELETE without WHERE" rule (safeupdate) into every API-role session.
+# WITHOUT_PART3=1 leaves the correction out, to reproduce the fault it fixes.
+SAFE=""; [ "${LIVE_RULES:-0}" = 1 ] && SAFE="LOAD 'safeupdate';"
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS  $1 (= $2)"; else fail=$((fail+1)); echo "FAIL  $1: expected $3, got $2"; fi; }
 denied() { if out=$($Q -c "$2" 2>&1); then fail=$((fail+1)); echo "FAIL  $1: was allowed"; else pass=$((pass+1)); echo "PASS  $1 (denied)"; fi; }
@@ -62,7 +65,7 @@ INSERT INTO user_roles (user_id,role,org_id) VALUES ('a1000000-0000-0000-0000-00
 INSERT INTO templates (id,org_id,name) VALUES ('7a000000-0000-0000-0000-000000000001','$OA','Kayak Waiver'),('7b000000-0000-0000-0000-000000000002','$OB','Waiver B');
 INSERT INTO template_versions (id,template_id) VALUES ('$TVA','7a000000-0000-0000-0000-000000000001'),('$TVB','7b000000-0000-0000-0000-000000000002');
 SQL
-ANON="SET ROLE anon;"; SVC="SET ROLE service_role;"
+ANON="$SAFE SET ROLE anon;"; SVC="$SAFE SET ROLE service_role;"
 # What happens on the live system outside the SQL files:
 #  mktimers = the two timers are created with the platform scheduler (retry starts switched on), and the retry
 #             timer's first run a minute later tells the database its number and tidies up.
@@ -70,11 +73,11 @@ ANON="SET ROLE anon;"; SVC="SET ROLE service_role;"
 #  runjob   = the platform fires a timer (only if it is switched on): the worker starts.
 tick() { if [ "$1" = webhook-retry ]; then $P -c "$SVC SELECT webhook_set_retry_job($($Q -c "SELECT jobid FROM cron.job WHERE jobname='webhook-retry'"))" >/dev/null; fi; $P -c "$SVC SELECT webhook_settle_schedule()" >/dev/null; }
 mktimers() { $P -c "INSERT INTO cron.job(jobname,schedule,command) VALUES ('webhook-watchdog','17 * * * *','POST webhook-dispatch'),('webhook-retry','* * * * *','POST webhook-dispatch') ON CONFLICT DO NOTHING"; tick webhook-retry; }
-applysql() { $P -f "$MIG1"; $P -f "$MIG2"; }
+applysql() { $P -f "$MIG1"; $P -f "$MIG2"; [ "${WITHOUT_PART3:-0}" = 1 ] || $P -f "$MIG3"; }
 apply() { applysql; mktimers; }
 undo() { $P -f "$RB"; $P -c "DELETE FROM cron.job"; }
 runjob() { [ "$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='$1' AND active")" = 1 ] || return 0; $P -c "INSERT INTO net.calls(url,headers) VALUES ('timer:$1','{}')"; tick $1; }
-ADMIN_A="SET request.jwt.claim.sub='a1000000-0000-0000-0000-000000000001'; SET ROLE authenticated;"
+ADMIN_A="$SAFE SET request.jwt.claim.sub='a1000000-0000-0000-0000-000000000001'; SET ROLE authenticated;"
 mkenv() { $Q -F'|' -c "INSERT INTO envelopes (org_id,template_version_id,signer_email,signer_name,status,booking_id,is_group_waiver) VALUES ('${3:-$OA}','${4:-$TVA}','guest@example.com','Guest','$1','${2:-BK-1}',${5:-false}) RETURNING id, signing_token, coalesce(group_token,'')"; }
 sign() { $Q -c "$ANON SELECT sign_envelope('$1','Guest Name','{\"signature\":\"x\"}'::jsonb)->>'success'"; }
 events() { $Q -c "SELECT count(*) FROM webhook_events WHERE envelope_id='$1' ${2:+AND event_type='$2'}"; }
@@ -293,8 +296,8 @@ TOK=$($Q -c "SELECT token FROM webhook_worker_token")
 check "the wake token is one random 64-character value" "$($Q -c "SELECT count(*)||'/'||bool_and(token ~ '^[0-9a-f]{64}\$') FROM webhook_worker_token")" "1/true"
 check "the worker's check says yes to the real token and no to a wrong, empty or missing one" "$($Q -c "$SVC SELECT webhook_check_wake('$TOK')||'/'||webhook_check_wake('${TOK%??}zz')||'/'||webhook_check_wake('')||'/'||webhook_check_wake(NULL)")" "true/false/false/false"
 check "every start request carried the wake token and no system key" "$($Q -c "SELECT (count(*)>0)||'/'||bool_and(headers->>'X-Webhook-Wake'='$TOK')||'/'||bool_or(headers ? 'Authorization') FROM net.calls WHERE url LIKE 'https://%'")" "true/true/false"
-check "the change never mentions the platform's secret store" "$(cat "$MIG1" "$MIG2" "$RB" | grep -ci 'vault\|decrypted_secret\|service_role_key' || true)" 0
-check "the change creates no timers and never reads the scheduler's tables" "$(cat "$MIG1" "$MIG2" "$RB" | grep -ci 'cron\.schedule\|cron\.unschedule\|cron\.job' || true)" 0
+check "the change never mentions the platform's secret store" "$(cat "$MIG1" "$MIG2" "$MIG3" "$RB" | grep -ci 'vault\|decrypted_secret\|service_role_key' || true)" 0
+check "the change creates no timers and never reads the scheduler's tables" "$(cat "$MIG1" "$MIG2" "$MIG3" "$RB" | grep -ci 'cron\.schedule\|cron\.unschedule\|cron\.job' || true)" 0
 check "no file mixes scheduler access with web requests (part 1 / part 2 / undo)" "$(grep -c 'net\.http_post' "$MIG1" || true)/$(grep -c 'cron\.' "$MIG2" || true)/$(grep -c 'net\.http_post' "$RB" || true)" "0/0/0"
 denied "a guest cannot tell the database which timer to control" "$ANON SELECT webhook_set_retry_job(1)"
 denied "a signed-in customer cannot tell the database which timer to control" "$ADMIN_A SELECT webhook_set_retry_job(1)"

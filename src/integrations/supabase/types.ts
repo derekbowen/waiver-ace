@@ -3015,39 +3015,54 @@ export type Database = {
       webhook_deliveries: {
         Row: {
           attempt: number
+          claimed_until: string | null
           created_at: string
           delivered_at: string | null
           envelope_id: string | null
+          event_id: string | null
           event_type: string
           id: string
+          next_attempt_at: string | null
           payload: NonNullable<Json>
+          received_at: string | null
           response_body: string | null
           response_status: number | null
+          state: string
           webhook_endpoint_id: string
         }
         ComputedFields: never
         Insert: {
           attempt?: number
+          claimed_until?: string | null
           created_at?: string
           delivered_at?: string | null
           envelope_id?: string | null
+          event_id?: string | null
           event_type: string
           id?: string
+          next_attempt_at?: string | null
           payload: NonNullable<Json>
+          received_at?: string | null
           response_body?: string | null
           response_status?: number | null
+          state?: string
           webhook_endpoint_id: string
         }
         Update: {
           attempt?: number
+          claimed_until?: string | null
           created_at?: string
           delivered_at?: string | null
           envelope_id?: string | null
+          event_id?: string | null
           event_type?: string
           id?: string
+          next_attempt_at?: string | null
           payload?: NonNullable<Json>
+          received_at?: string | null
           response_body?: string | null
           response_status?: number | null
+          state?: string
           webhook_endpoint_id?: string
         }
         Relationships: [
@@ -3056,6 +3071,13 @@ export type Database = {
             columns: ["envelope_id"]
             isOneToOne: false
             referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_deliveries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "webhook_events"
             referencedColumns: ["id"]
           },
           {
@@ -3108,6 +3130,77 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      webhook_events: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          envelope_id: string
+          event_type: string
+          id: string
+          org_id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          envelope_id: string
+          event_type: string
+          id?: string
+          org_id: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          envelope_id?: string
+          event_type?: string
+          id?: string
+          org_id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_events_envelope_id_fkey"
+            columns: ["envelope_id"]
+            isOneToOne: false
+            referencedRelation: "envelopes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_worker_token: {
+        Row: {
+          created_at: string
+          only_row: boolean
+          retry_active: boolean | null
+          retry_job_id: number | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          only_row?: boolean
+          retry_active?: boolean | null
+          retry_job_id?: number | null
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          only_row?: boolean
+          retry_active?: boolean | null
+          retry_job_id?: number | null
+          token?: string
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -3531,6 +3624,49 @@ export type Database = {
         Args: { p_token: string; p_user_agent?: string }
         Returns: undefined
       }
+      webhook_check_wake: { Args: { p_token: string }; Returns: boolean }
+      webhook_claim_deliveries: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempt: number
+          delivery_id: string
+          endpoint_active: boolean
+          event_id: string
+          event_type: string
+          payload: Json
+          secret: string
+          url: string
+        }[]
+      }
+      webhook_confirm_receipt: {
+        Args: { p_endpoint_id: string; p_event_id: string; p_org_id: string }
+        Returns: string
+      }
+      webhook_enqueue: {
+        Args: {
+          p_dedupe_key: string
+          p_envelope_id: string
+          p_event_type: string
+          p_group_signature_id?: string
+        }
+        Returns: string
+      }
+      webhook_finish_delivery: {
+        Args: {
+          p_attempt: number
+          p_body: string
+          p_delivery_id: string
+          p_permanent?: boolean
+          p_status: number
+        }
+        Returns: string
+      }
+      webhook_set_retry_job: { Args: { p_job: number }; Returns: undefined }
+      webhook_settle_schedule: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      webhook_wake: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "host" | "customer"

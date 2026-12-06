@@ -22,5 +22,5 @@ DROP FUNCTION IF EXISTS public.webhook_check_wake(text);
 DROP TABLE IF EXISTS public.webhook_worker_token;   -- the worker then refuses every wake; re-applying makes a fresh token
 -- Then: delete the two timers (webhook-retry, webhook-watchdog) with the platform scheduler. Until that is done
 -- they call a worker that can no longer claim anything, so nothing is sent.
--- Re-apply: run part 1, then part 2 (both are written to be run repeatedly), then create the two timers again.
+-- Re-apply: run part 1, then part 2, then part 3 (all are written to be run repeatedly), then create the two timers again.
 -- Part 2 ends by starting delivery of everything that was due; the retry timer picks up the rest.

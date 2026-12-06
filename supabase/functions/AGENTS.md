@@ -9,3 +9,4 @@
 - Receivers that cannot deduplicate (Zapier instant triggers) confirm each event through POST /hooks/:id/receipts (webhook_confirm_receipt) before acting, and fail open; retries always resend the stored event unchanged.
 - Zapier subscriptions are ordinary webhook_endpoints rows created and removed through waiverflow-api /hooks; src/lib/webhook-events.ts, HOOK_EVENTS and the trigger's status list must stay identical (src/test/webhook-events.test.ts enforces it).
 - API lists, single lookups and webhook payloads share one waiver shape (shapeWaiver / webhook_enqueue); the Zapier project in zapier/ relies on it.
+- Every UPDATE and DELETE inside a database routine names its rows with WHERE, even on one-row tables: the live API connection loads safeupdate and rejects the statement otherwise. Isolated migration tests run with LIVE_RULES=1 (real safeupdate from nix postgresql_17.withPackages pg_safeupdate) so this fails before approval, not after.
