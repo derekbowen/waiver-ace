@@ -1604,6 +1604,374 @@ export type Database = {
           },
         ]
       }
+      esign_email_dispatches: {
+        Row: {
+          created_at: string
+          kind: string
+          message_id: string
+          recipient_id: string | null
+          request_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          message_id: string
+          recipient_id?: string | null
+          request_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          message_id?: string
+          recipient_id?: string | null
+          request_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_email_dispatches_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "esign_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          ip_address: string | null
+          metadata: NonNullable<Json>
+          org_id: string
+          recipient_id: string | null
+          request_id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          metadata?: NonNullable<Json>
+          org_id: string
+          recipient_id?: string | null
+          request_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: NonNullable<Json>
+          org_id?: string
+          recipient_id?: string | null
+          request_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "esign_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_fields: {
+        Row: {
+          h: number
+          id: string
+          label: string | null
+          org_id: string
+          page: number
+          recipient_id: string
+          request_id: string
+          required: boolean
+          type: string
+          value: Json | null
+          w: number
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          h: number
+          id: string
+          label?: string | null
+          org_id: string
+          page: number
+          recipient_id: string
+          request_id: string
+          required?: boolean
+          type: string
+          value?: Json | null
+          w: number
+          x: number
+          y: number
+        }
+        Update: {
+          h?: number
+          id?: string
+          label?: string | null
+          org_id?: string
+          page?: number
+          recipient_id?: string
+          request_id?: string
+          required?: boolean
+          type?: string
+          value?: Json | null
+          w?: number
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_fields_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "esign_recipients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "esign_fields_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "esign_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_recipient_tokens: {
+        Row: {
+          recipient_id: string
+          request_id: string
+          revoked_at: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          recipient_id: string
+          request_id: string
+          revoked_at?: string | null
+          token?: string
+        }
+        Update: {
+          recipient_id?: string
+          request_id?: string
+          revoked_at?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_recipient_tokens_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: true
+            referencedRelation: "esign_recipients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "esign_recipient_tokens_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "esign_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_recipients: {
+        Row: {
+          consent_text: string | null
+          decline_reason: string | null
+          declined_at: string | null
+          email: string
+          id: string
+          ip_address: string | null
+          name: string
+          org_id: string
+          request_id: string
+          sign_order: number
+          signed_at: string | null
+          status: string
+          user_agent: string | null
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text?: string | null
+          decline_reason?: string | null
+          declined_at?: string | null
+          email: string
+          id: string
+          ip_address?: string | null
+          name: string
+          org_id: string
+          request_id: string
+          sign_order: number
+          signed_at?: string | null
+          status?: string
+          user_agent?: string | null
+          viewed_at?: string | null
+        }
+        Update: {
+          consent_text?: string | null
+          decline_reason?: string | null
+          declined_at?: string | null
+          email?: string
+          id?: string
+          ip_address?: string | null
+          name?: string
+          org_id?: string
+          request_id?: string
+          sign_order?: number
+          signed_at?: string | null
+          status?: string
+          user_agent?: string | null
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_recipients_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "esign_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_requests: {
+        Row: {
+          close_reason: string | null
+          closed_at: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          credits_charged: number
+          credits_held: number
+          expires_at: string | null
+          expires_in_days: number
+          final_sha256: string | null
+          final_size: number | null
+          final_storage_key: string | null
+          finalized_at: string | null
+          id: string
+          message: string | null
+          org_id: string
+          page_count: number | null
+          pages: Json | null
+          sent_at: string | null
+          signing_order: string
+          source_sha256: string | null
+          source_size: number | null
+          source_storage_key: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          close_reason?: string | null
+          closed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          credits_charged?: number
+          credits_held?: number
+          expires_at?: string | null
+          expires_in_days?: number
+          final_sha256?: string | null
+          final_size?: number | null
+          final_storage_key?: string | null
+          finalized_at?: string | null
+          id: string
+          message?: string | null
+          org_id: string
+          page_count?: number | null
+          pages?: Json | null
+          sent_at?: string | null
+          signing_order?: string
+          source_sha256?: string | null
+          source_size?: number | null
+          source_storage_key?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          close_reason?: string | null
+          closed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          credits_charged?: number
+          credits_held?: number
+          expires_at?: string | null
+          expires_in_days?: number
+          final_sha256?: string | null
+          final_size?: number | null
+          final_storage_key?: string | null
+          finalized_at?: string | null
+          id?: string
+          message?: string | null
+          org_id?: string
+          page_count?: number | null
+          pages?: Json | null
+          sent_at?: string | null
+          signing_order?: string
+          source_sha256?: string | null
+          source_size?: number | null
+          source_storage_key?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esign_settings: {
+        Row: {
+          enabled: boolean
+          org_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esign_settings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_signatures: {
         Row: {
           envelope_id: string
@@ -2948,6 +3316,79 @@ export type Database = {
           p_payload: Json
         }
         Returns: boolean
+      }
+      esign_close: {
+        Args: {
+          p_reason: string
+          p_recipient_id?: string
+          p_request_id: string
+          p_status: string
+        }
+        Returns: boolean
+      }
+      esign_delete_draft: {
+        Args: { p_org_id: string; p_request_id: string; p_user_id: string }
+        Returns: Json
+      }
+      esign_expire_due: { Args: { p_limit?: number }; Returns: string[] }
+      esign_finalize: {
+        Args: {
+          p_request_id: string
+          p_sha256: string
+          p_size: number
+          p_storage_key: string
+        }
+        Returns: Json
+      }
+      esign_recipient_decline: {
+        Args: {
+          p_ip_address: string
+          p_reason: string
+          p_token: string
+          p_user_agent: string
+        }
+        Returns: Json
+      }
+      esign_recipient_open: {
+        Args: { p_ip_address: string; p_token: string; p_user_agent: string }
+        Returns: Json
+      }
+      esign_recipient_sign: {
+        Args: {
+          p_consent_text: string
+          p_ip_address: string
+          p_token: string
+          p_user_agent: string
+          p_values: Json
+        }
+        Returns: Json
+      }
+      esign_save_draft: {
+        Args: {
+          p_data: Json
+          p_org_id: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      esign_send: {
+        Args: {
+          p_cost: number
+          p_org_id: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      esign_void: {
+        Args: {
+          p_org_id: string
+          p_reason: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       finalize_waiver_document: {
         Args: {
