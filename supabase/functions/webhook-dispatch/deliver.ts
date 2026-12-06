@@ -30,6 +30,7 @@ export async function deliver(
         "X-Webhook-Event": row.event_type,
         // Same value on every retry of this event, so a receiver can ignore repeats.
         "X-Webhook-Id": row.event_id,
+        "Idempotency-Key": row.event_id,
         "X-Webhook-Attempt": String(row.attempt),
         "X-Webhook-Signature": `sha256=${await sign(row.secret, body)}`,
       },

@@ -1,14 +1,17 @@
+Instant "Waiver Completed" - revision 2 - isolated test results (2026-12-06). Nothing here ran against the live database.
+
+== A. Database: scripts/test-webhook-migration.sh on a throwaway copy of the live structure ==
 Loaded live structure: 68 tables, 22 triggers, 101 policies
-psql:/dev-server/docs/zapier/migration.sql:26: NOTICE:  constraint "webhook_deliveries_state_check" of relation "webhook_deliveries" does not exist, skipping
-psql:/dev-server/docs/zapier/migration.sql:154: NOTICE:  trigger "webhook_capture_envelope" for relation "public.envelopes" does not exist, skipping
-psql:/dev-server/docs/zapier/migration.sql:157: NOTICE:  trigger "webhook_capture_group_signature" for relation "public.group_signatures" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:33: NOTICE:  constraint "webhook_deliveries_state_check" of relation "webhook_deliveries" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:162: NOTICE:  trigger "webhook_capture_envelope" for relation "public.envelopes" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:165: NOTICE:  trigger "webhook_capture_group_signature" for relation "public.group_signatures" does not exist, skipping
 PASS  applying the change leaves every balance and the ledger alone (= 698d71a5155aab6f8f435c3c67f76780/3)
 PASS  no events invented for waivers that already existed (= 0)
 --- 1. Nobody listening: nothing is recorded, signing is unchanged
 PASS  signing works (= true)
 PASS  …costs exactly what it cost before the change (= 1)
 PASS  …no event stored when no one subscribed (= 0)
-PASS  …no worker wake-up, no retry schedule (= 0/0)
+PASS  …no worker start, no once-a-minute schedule; only the hourly check exists (= 0/0/webhook-watchdog 17 * * * *)
 --- 2. Created is not sent
 PASS  creating a draft fires nothing (= 0)
 PASS  editing a draft fires nothing (= 0)
@@ -40,7 +43,8 @@ PASS  the same submission retried (= true)
 PASS  …two events, one per signer (= 2)
 PASS  …each names its own signer (= Ann Lee/ann@example.com/t/t;Bob Lee/-/t/t)
 --- 5. Delivery: claimed once, recorded once, retried safely
-PASS  the worker was woken and the safety-net schedule is armed (= true/1)
+PASS  signing asked the worker to start and did not touch the scheduler (= true/0)
+PASS  the worker (not signing) switches on the once-a-minute retry while deliveries wait (= 1)
 PASS  20 workers claiming at once: every delivery handed out exactly once (= 0/18)
 PASS  a second pass finds nothing to take while claims are held (= 0)
 PASS  success is recorded (= delivered)
@@ -57,32 +61,113 @@ PASS  …and switches that endpoint off (= f)
 PASS  a worker that died mid-send: its delivery is taken over after the lease (= 2)
 PASS  …the dead worker's late result is discarded (= stale)
 PASS  …the new owner's result counts (= delivered)
-------------------------
-(1 row)
-
-PASS  once everything is delivered the safety-net schedule removes itself (= 0)
+PASS  once everything is delivered the once-a-minute schedule removes itself (= 0/1)
 --- 6. Notifications can never block signing
+WARNING:  webhook_wake failed: network down
+WARNING:  webhook_wake failed: network down
 PASS  network stand-in down: guest still signs (= true)
-PASS  …the event is still queued for the safety net to deliver (= 2/1)
+PASS  …the event is still queued, and nothing has started the worker (= 2/0)
+PASS  the lost start is recovered by the hourly check: worker started, once-a-minute retry on (= 1/1)
+WARNING:  webhook capture failed (waiver unaffected): relation "public.webhook_events" does not exist
 PASS  event storage broken outright: guest still signs (= true)
 PASS  …waiver is completed and charged as normal (= completed/1)
---- 7. Who can touch it
+--- 7. Signing never waits on the scheduler
+PASS  the signing-path routines contain no scheduler access and no shared lock (= webhook_enqueue=false,webhook_on_envelope_change=false,webhook_on_group_signature=false)
+PASS  scheduler locked by another session: guest signs straight away (under 1.5 s) (= true/1)
+PASS  …and the event is queued (= 1/1)
+PASS  a slow signature at one business does not hold up a guest at another (= true/1)
+PASS  …both are completed, one event each (= completed,completed/1/1)
+PASS  schedule tidy-up skips instead of waiting when another session is doing it (= 1)
+PASS  event store locked: the signature goes through after at most 2 seconds, not 7 (= true/1)
+PASS  …waiver completed and charged as normal; that one notification is skipped (= completed/1/0)
+--- 8. The receiver got it but its answer was lost: no second event, no second Zap run
+PASS  ordinary receiver: first send reaches it (= 1)
+PASS  …its answer never arrives, so the attempt is recorded as unanswered and retried later (= retry)
+PASS  …the retry is the second attempt of the same delivery (= 2)
+PASS  …still one event and one delivery row (no second copy was created) (= 1/1)
+PASS  …both sends carried the same event id and a byte-identical body (= 2/1/1)
+PASS  …a receiver that checks the event id processes it once (= 1)
+PASS  …and the delivery closes once (= delivered/delivered)
+PASS  Zapier: first send reaches it (= 1)
+PASS  …the Zapier app confirms receipt before running the Zap: first time (= first)
+PASS  …that confirmation closes the delivery, although our worker never got an answer (= delivered/true/true)
+PASS  …the worker's late 'no answer' report is discarded (= stale)
+PASS  …so it is never sent to Zapier a second time (= 0)
+PASS  …and if a second copy did arrive, the Zapier app is told it is a repeat and does not run (= repeat)
+PASS  Zapier, other order: worker records 'no answer' and plans a retry (= retry)
+PASS  …then the confirmation arrives: first (= first)
+PASS  …and the planned retry is cancelled (= 0/delivered)
+PASS  30 copies confirmed at the same instant: exactly one runs the Zap (= 1/29)
+PASS  worker died after Zapier accepted: nothing is re-sent after its claim lapses (= 0)
+PASS  another account's key cannot confirm (or learn about) this event (= unknown/unknown)
+PASS  an event id that does not exist is reported as unknown (= unknown)
+--- 9. Who can touch it
 PASS  a guest cannot read events (denied)
 PASS  a signed-in customer cannot read the event store directly (denied)
 PASS  a signed-in customer cannot claim deliveries (denied)
 PASS  a guest cannot record a delivery result (denied)
 PASS  a signed-in customer cannot inject an event (denied)
 PASS  a guest cannot wake the worker (denied)
+PASS  a signed-in customer cannot change the schedule (denied)
+PASS  a signed-in customer cannot confirm receipt directly (only through their API key) (denied)
 PASS  an account admin sees only their own organization's deliveries (= 0)
---- 8. Rollback and re-apply
-PASS  rollback keeps the event history (= 15/3580c9665b832b236b10730f8bf14903)
-PASS  rollback leaves balances and ledger alone (= 702f088e0125c4399bfdf2e27830f26b/11)
-PASS  rollback removes the schedule and both triggers (= 0/0)
+--- 10. Rollback, then re-apply: waiting deliveries resume by themselves
+PASS  rollback keeps the event history (= 33/f06dccbcde2d6e2be20c0110b724e2cc)
+PASS  rollback keeps the four waiting deliveries exactly as they were (= 4/c6b8948830db5be9984a4aef12a90dc8)
+PASS  rollback leaves balances and ledger alone (= 801e89f1cc4a517ea6b7e69fbc32be4e/21)
+PASS  rollback removes both schedules and both triggers (= 0/0)
 PASS  after rollback guests still sign (= true)
 PASS  …and nothing is captured or delivered (paused) (= 0)
 PASS  after rollback the worker's claim fails, so it sends nothing (denied)
-PASS  re-apply keeps the history (= 15/3580c9665b832b236b10730f8bf14903)
+PASS  re-apply keeps the history and creates no event (= 33/f06dccbcde2d6e2be20c0110b724e2cc)
+PASS  re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back (= 1/webhook-retry,webhook-watchdog)
+PASS  …the worker is handed the two deliveries that were due, each once (= 6d89df87-cc94-4f24-9f8a-82732ef7bdab,f68ed212-5d8e-4a54-9904-ff1a7ad4c05e)
+PASS  …and they are delivered (= delivered/delivered)
+PASS  …the one between retries keeps its place (attempt 2, not restarted, not early) (= 2/pending/true)
+PASS  …when its time comes the once-a-minute check starts the worker (= 1)
+PASS  …the interrupted one is re-sent as attempt 2 with the same event id, the retry as attempt 3 (= 2,3/1)
+PASS  …both finish (= delivered/delivered)
+PASS  …and with nothing left waiting the once-a-minute schedule removes itself (= webhook-watchdog)
 PASS  re-apply: a waiver already announced is not announced again (= 1/1)
 PASS  re-apply: new completions are captured again (= 1)
-PASS  running the change a second time alters nothing (= 17/2)
-RESULT: 72 passed, 0 failed
+PASS  re-apply with the network down still succeeds and switches the retry schedule on (= webhook-retry,webhook-watchdog)
+PASS  …and the next once-a-minute check starts the worker (= 1)
+PASS  re-apply with nothing waiting: no worker start, no once-a-minute schedule (= 0/webhook-watchdog)
+PASS  running the change a second time alters nothing (= 35/2/1)
+RESULT: 116 passed, 0 failed
+
+== B. The same new checks run against the PREVIOUS version of the change (revision 1) ==
+(shows the new checks detect the problems; revision 1 is not being proposed)
+FAIL  signing asked the worker to start and did not touch the scheduler: expected true/0, got true/1
+FAIL  a slow signature at one business does not hold up a guest at another: expected true/1, got blocked/0
+FAIL  …both are completed, one event each: expected completed,completed/1/1, got completed,sent/1/0
+FAIL  event store locked: the signature goes through after at most 2 seconds, not 7: expected true/1, got true/0
+FAIL  …and the planned retry is cancelled: expected 0/delivered, got 1/pending
+
+== C. Delivery worker (Deno): supabase/functions/webhook-dispatch/deliver_test.ts ==
+ok  sends the stored payload once, signed, with a stable event id
+ok  a receiver error is reported for retry, not treated as permanent
+ok  a network failure is retried
+ok  a private or non-https address is never contacted
+ok  a switched-off endpoint is never contacted
+ok  receiver accepted but the answer was lost: the retry is the same event, so it is processed once
+6 passed, 0 failed
+
+== D. Zapier app (zapier/repeat.test.js, version 1.2.0) ==
+PASS  first copy of an event runs the Zap once
+PASS  …after confirming receipt for this subscription and event
+PASS  second copy of the same event (answer was lost, sent again) runs nothing
+PASS  confirmation unreachable: the Zap still runs (never silently dropped)
+PASS  confirmation not available yet: the Zap still runs
+PASS  event Rental Waivers does not recognise (for example a test send): the Zap still runs
+PASS  a waiver for another template is filtered out without confirming
+RESULT: all checks passed
+zapier validate: 0 errors (1 publishing task and 7 style warnings, none blocking a private app)
+
+== E. Live checks made without applying anything ==
+POST /waiverflow-api/hooks/{id}/receipts without a key -> 401; with a wrong key -> 401 Invalid API key
+POST /webhook-dispatch without system credentials -> 401 Unauthorized
+
+== Not covered ==
+- Scheduler, HTTP sender and secret store are stand-ins in the test copy; they record what they were asked to do.
+- No real Zapier run, and the receipts route was not called with a valid key (it needs the unapplied change).

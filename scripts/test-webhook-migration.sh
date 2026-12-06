@@ -17,7 +17,7 @@ $RUN initdb -D $D/data -U postgres -A trust >/dev/null
 $RUN pg_ctl -D $D/data -o "-p $PORT -k $D -c listen_addresses='' -c max_connections=150" -l $D/log -w start >/dev/null
 P="psql -X -q -v ON_ERROR_STOP=1 -h $D -p $PORT -U postgres -d postgres"
 Q="$P -At"
-MIG="$ROOT/docs/zapier/migration.sql"
+MIG="${MIG:-$ROOT/docs/zapier/migration.sql}"
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS  $1 (= $2)"; else fail=$((fail+1)); echo "FAIL  $1: expected $3, got $2"; fi; }
 denied() { if out=$($Q -c "$2" 2>&1); then fail=$((fail+1)); echo "FAIL  $1: was allowed"; else pass=$((pass+1)); echo "PASS  $1 (denied)"; fi; }
@@ -82,7 +82,7 @@ IFS='|' read E1 T1 _ <<<"$(mkenv sent)"; W1=$(wallet)
 check "signing works" "$(sign $T1)" true
 check "…costs exactly what it cost before the change" "$(( W1 - $(wallet) ))" "$COST_BEFORE"
 check "…no event stored when no one subscribed" "$(events $E1)" 0
-check "…no worker wake-up, no retry schedule" "$($Q -c "SELECT (SELECT count(*) FROM net.calls)||'/'||(SELECT count(*) FROM cron.job)")" "0/0"
+check "…no worker start, no once-a-minute schedule; only the hourly check exists" "$($Q -c "SELECT (SELECT count(*) FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry')||'/'||(SELECT string_agg(jobname||' '||schedule, ',') FROM cron.job)")" "0/0/webhook-watchdog 17 * * * *"
 
 $P <<SQL
 INSERT INTO webhook_endpoints (id,org_id,url,secret,events) VALUES
@@ -143,7 +143,9 @@ check "…two events, one per signer" "$(events $EG envelope.completed)" 2
 check "…each names its own signer" "$($Q -c "SELECT string_agg(concat(payload->>'signer_name','/',coalesce(payload->>'signer_email','-'),'/',payload->>'waiver_id'='$EG','/',payload->>'id'<>'$EG'), ';' ORDER BY payload->>'signer_name') FROM webhook_events WHERE envelope_id='$EG' AND event_type='envelope.completed'")" "Ann Lee/ann@example.com/t/t;Bob Lee/-/t/t"
 
 echo "--- 5. Delivery: claimed once, recorded once, retried safely"
-check "the worker was woken and the safety-net schedule is armed" "$($Q -c "SELECT (SELECT count(*)>0 FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry')")" "true/1"
+check "signing asked the worker to start and did not touch the scheduler" "$($Q -c "SELECT (SELECT count(*)>0 FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry')")" "true/0"
+$P -c "$SVC SELECT webhook_settle_schedule()"
+check "the worker (not signing) switches on the once-a-minute retry while deliveries wait" "$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" 1
 PENDING=$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE state='pending'")
 for i in $(seq 1 20); do $Q -c "$SVC SELECT delivery_id FROM webhook_claim_deliveries(50)" >> $D/claims & done; wait
 check "20 workers claiming at once: every delivery handed out exactly once" "$(sort $D/claims | uniq -d | wc -l | tr -d ' ')/$(grep -c . $D/claims)" "0/$PENDING"
@@ -170,47 +172,165 @@ check "a worker that died mid-send: its delivery is taken over after the lease" 
 check "…the dead worker's late result is discarded" "$(fin $D4 1 200 zombie)" stale
 check "…the new owner's result counts" "$(fin $D4 2 200 ok)" delivered
 $P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"; $P -c "SELECT webhook_queue_dispatch()"
-check "once everything is delivered the safety-net schedule removes itself" "$($Q -c "SELECT count(*) FROM cron.job")" 0
+check "once everything is delivered the once-a-minute schedule removes itself" "$($Q -c "SELECT count(*) FILTER (WHERE jobname='webhook-retry')||'/'||count(*) FILTER (WHERE jobname='webhook-watchdog') FROM cron.job")" "0/1"
 
 echo "--- 6. Notifications can never block signing"
 $P -c "INSERT INTO net.broken VALUES (true)"
 IFS='|' read E6 T6 _ <<<"$(mkenv sent BK-6)"
 check "network stand-in down: guest still signs" "$(sign $T6)" true
-check "…the event is still queued for the safety net to deliver" "$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE envelope_id='$E6' AND event_type='envelope.completed' AND state='pending'")/$($Q -c "SELECT count(*) FROM cron.job")" "2/1"
+check "…the event is still queued, and nothing has started the worker" "$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE envelope_id='$E6' AND event_type='envelope.completed' AND state='pending'")/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" "2/0"
 $P -c "DELETE FROM net.broken"
+runjob() { $P -c "$($Q -c "SELECT command FROM cron.job WHERE jobname='$1'")" >/dev/null; }
+calls() { $Q -c "SELECT count(*) FROM net.calls"; }
+C=$(calls); runjob webhook-watchdog
+check "the lost start is recovered by the hourly check: worker started, once-a-minute retry on" "$(( $(calls) - C ))/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" "1/1"
 $P -c "ALTER TABLE webhook_events RENAME TO webhook_events_gone"
 IFS='|' read E7 T7 _ <<<"$(mkenv sent BK-7)"; W=$(wallet)
 check "event storage broken outright: guest still signs" "$(sign $T7 2>/dev/null)" true
 check "…waiver is completed and charged as normal" "$($Q -c "SELECT status FROM envelopes WHERE id='$E7'")/$(( W - $(wallet) ))" "completed/$COST_BEFORE"
 $P -c "ALTER TABLE webhook_events_gone RENAME TO webhook_events"
 
-echo "--- 7. Who can touch it"
+echo "--- 7. Signing never waits on the scheduler"
+check "the signing-path routines contain no scheduler access and no shared lock" "$($Q -c "SELECT string_agg(proname||'='||(prosrc ~* 'cron\.|advisory|settle_schedule|queue_dispatch'), ',' ORDER BY proname) FROM pg_proc WHERE proname IN ('webhook_enqueue','webhook_on_envelope_change','webhook_on_group_signature')")" "webhook_enqueue=false,webhook_on_envelope_change=false,webhook_on_group_signature=false"
+ms() { date +%s%3N; }
+timed_sign() { local t0=$(ms) r; r=$($Q -c "SET statement_timeout='${2:-3s}'; $ANON SELECT sign_envelope('$1','Guest Name','{\"signature\":\"x\"}'::jsonb)->>'success'" 2>/dev/null || echo blocked); echo "$r/$(( ($(ms) - t0) < ${3:-1500} ))"; }
+# (a) Another session holds the scheduler's lock and has the scheduler table locked for 6 seconds.
+$Q -c "BEGIN; SELECT pg_advisory_xact_lock(7700000000000002); LOCK TABLE cron.job IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(6); COMMIT" >/dev/null 2>&1 &
+sleep 1; IFS='|' read E71 T71 _ <<<"$(mkenv sent BK-71)"; J=$($Q -c "SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND granted")
+check "scheduler locked by another session: guest signs straight away (under 1.5 s)" "$(timed_sign $T71)" "true/1"
+check "…and the event is queued" "$(events $E71 envelope.completed)/$J" "1/1"
+wait
+# (b) Guest 1's signature is still being saved (transaction open 5 seconds) when guest 2 of another business signs.
+IFS='|' read E72 T72 _ <<<"$(mkenv sent BK-72)"; IFS='|' read E73 T73 _ <<<"$(mkenv sent BK-73 "$OB" "$TVB")"
+$Q -c "$ANON BEGIN; SELECT sign_envelope('$T72','Guest One','{\"signature\":\"x\"}'::jsonb); SELECT pg_sleep(5); COMMIT" >/dev/null 2>&1 &
+sleep 1
+check "a slow signature at one business does not hold up a guest at another" "$(timed_sign $T73)" "true/1"
+wait
+check "…both are completed, one event each" "$($Q -c "SELECT string_agg(status::text, ',') FROM envelopes WHERE id IN ('$E72','$E73')")/$(events $E72 envelope.completed)/$(events $E73 envelope.completed)" "completed,completed/1/1"
+# (c) The worker tidying the schedule at the same moment does not wait either.
+$Q -c "BEGIN; SELECT pg_advisory_xact_lock(7700000000000002); SELECT pg_sleep(4); COMMIT" >/dev/null 2>&1 &
+sleep 1; T0=$(ms); $P -c "$SVC SELECT webhook_settle_schedule()"; check "schedule tidy-up skips instead of waiting when another session is doing it" "$(( ($(ms) - T0) < 1500 ))" 1; wait
+# (d) Worst case: the event store itself is locked (for example by maintenance) for 7 seconds.
+IFS='|' read E74 T74 _ <<<"$(mkenv sent BK-74)"; W=$(wallet)
+$Q -c "BEGIN; LOCK TABLE webhook_events IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(7); COMMIT" >/dev/null 2>&1 &
+sleep 1
+check "event store locked: the signature goes through after at most 2 seconds, not 7" "$(timed_sign $T74 6s 3500)" "true/1"
+check "…waiver completed and charged as normal; that one notification is skipped" "$($Q -c "SELECT status FROM envelopes WHERE id='$E74'")/$(( W - $(wallet) ))/$(events $E74 envelope.completed)" "completed/$COST_BEFORE/0"
+wait
+
+echo "--- 8. The receiver got it but its answer was lost: no second event, no second Zap run"
+$P -c "CREATE TABLE test_posts (n bigserial, endpoint uuid, event_id uuid, body_md5 text); CREATE TABLE test_processed (endpoint uuid, event_id uuid, PRIMARY KEY (endpoint, event_id))"
+G=e1000000-0000-0000-0000-000000000001; Z=e2000000-0000-0000-0000-000000000002
+$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"
+IFS='|' read EL TL _ <<<"$(mkenv sent BK-L)"; sign $TL >/dev/null
+EVL=$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$EL' AND event_type='envelope.completed'")
+dlv() { $Q -c "SELECT id FROM webhook_deliveries WHERE event_id='$1' AND webhook_endpoint_id='$2'"; }
+DG=$(dlv $EVL $G); DZ=$(dlv $EVL $Z)
+# the worker sends: the receiver stores the post, and processes an event id only the first time it sees it
+claim() { $Q -F'|' -c "$SVC SELECT delivery_id, attempt, event_id, md5(payload::text) FROM webhook_claim_deliveries(50)" >> $D/batch; }
+post() { grep "^$1|" $D/batch | tail -1 | while IFS='|' read d a e m; do
+  $P -c "INSERT INTO test_posts (endpoint,event_id,body_md5) VALUES ('$2','$e','$m'); INSERT INTO test_processed VALUES ('$2','$e') ON CONFLICT DO NOTHING"; echo "$a"; done; }
+claim
+check "ordinary receiver: first send reaches it" "$(post $DG $G)" 1
+check "…its answer never arrives, so the attempt is recorded as unanswered and retried later" "$(fin $DG 1 0 'timed out')" retry
+$P -c "UPDATE webhook_deliveries SET next_attempt_at=now() WHERE id='$DG'"; claim
+check "…the retry is the second attempt of the same delivery" "$(post $DG $G)" 2
+check "…still one event and one delivery row (no second copy was created)" "$(events $EL envelope.completed)/$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE event_id='$EVL' AND webhook_endpoint_id='$G'")" "1/1"
+check "…both sends carried the same event id and a byte-identical body" "$($Q -c "SELECT count(*)||'/'||count(DISTINCT event_id)||'/'||count(DISTINCT body_md5) FROM test_posts WHERE endpoint='$G'")" "2/1/1"
+check "…a receiver that checks the event id processes it once" "$($Q -c "SELECT count(*) FROM test_processed WHERE endpoint='$G'")" 1
+check "…and the delivery closes once" "$(fin $DG 2 200 ok)/$($Q -c "SELECT state FROM webhook_deliveries WHERE id='$DG'")" "delivered/delivered"
+confirm() { $Q -c "$SVC SELECT webhook_confirm_receipt('${3:-$OA}','${2:-$Z}','$1')"; }
+check "Zapier: first send reaches it" "$(post $DZ $Z)" 1
+check "…the Zapier app confirms receipt before running the Zap: first time" "$(confirm $EVL)" first
+check "…that confirmation closes the delivery, although our worker never got an answer" "$($Q -c "SELECT state||'/'||(received_at IS NOT NULL)||'/'||(next_attempt_at IS NULL) FROM webhook_deliveries WHERE id='$DZ'")" "delivered/true/true"
+check "…the worker's late 'no answer' report is discarded" "$(fin $DZ 1 0 'timed out')" stale
+check "…so it is never sent to Zapier a second time" "$($Q -c "UPDATE webhook_deliveries SET claimed_until=NULL WHERE id='$DZ'; $SVC SELECT count(*) FROM webhook_claim_deliveries(50) WHERE delivery_id='$DZ'")" 0
+check "…and if a second copy did arrive, the Zapier app is told it is a repeat and does not run" "$(confirm $EVL)" repeat
+# other order: the worker gives up waiting first, then Zapier's confirmation arrives
+IFS='|' read EM TM _ <<<"$(mkenv sent BK-M)"; sign $TM >/dev/null
+EVM=$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$EM' AND event_type='envelope.completed'"); DM=$(dlv $EVM $Z)
+claim; post $DM $Z >/dev/null
+check "Zapier, other order: worker records 'no answer' and plans a retry" "$(fin $DM 1 0 'timed out')" retry
+check "…then the confirmation arrives: first" "$(confirm $EVM)" first
+check "…and the planned retry is cancelled" "$($Q -c "UPDATE webhook_deliveries SET next_attempt_at=now() WHERE id='$DM' AND state='pending'; $SVC SELECT count(*) FROM webhook_claim_deliveries(50) WHERE delivery_id='$DM'")/$($Q -c "SELECT state FROM webhook_deliveries WHERE id='$DM'")" "0/delivered"
+# retry was already on its way before the confirmation: two copies reach Zapier
+IFS='|' read EN TN _ <<<"$(mkenv sent BK-N)"; sign $TN >/dev/null
+EVN=$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$EN' AND event_type='envelope.completed'")
+: > $D/confirms; for i in $(seq 1 30); do confirm $EVN >> $D/confirms & done; wait
+check "30 copies confirmed at the same instant: exactly one runs the Zap" "$(grep -c first $D/confirms)/$(grep -c repeat $D/confirms)" "1/29"
+# the worker did get the answer but died before recording it
+IFS='|' read EP TP _ <<<"$(mkenv sent BK-P)"; sign $TP >/dev/null
+EVP=$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$EP' AND event_type='envelope.completed'"); DP=$(dlv $EVP $Z)
+claim; post $DP $Z >/dev/null; confirm $EVP >/dev/null
+check "worker died after Zapier accepted: nothing is re-sent after its claim lapses" "$($Q -c "UPDATE webhook_deliveries SET claimed_until=now()-interval '1 second' WHERE id='$DP' AND state='pending'; $SVC SELECT count(*) FROM webhook_claim_deliveries(50) WHERE delivery_id='$DP'")" 0
+check "another account's key cannot confirm (or learn about) this event" "$(confirm $EVN $Z $OB)/$(confirm $EVN e3000000-0000-0000-0000-000000000003 $OB)" "unknown/unknown"
+check "an event id that does not exist is reported as unknown" "$(confirm 00000000-0000-0000-0000-000000000000)" unknown
+
+echo "--- 9. Who can touch it"
 denied "a guest cannot read events" "$ANON SELECT count(*) FROM webhook_events"
 denied "a signed-in customer cannot read the event store directly" "$ADMIN_A SELECT count(*) FROM webhook_events"
 denied "a signed-in customer cannot claim deliveries" "$ADMIN_A SELECT * FROM webhook_claim_deliveries(5)"
 denied "a guest cannot record a delivery result" "$ANON SELECT webhook_finish_delivery('$D1',1,200,'x')"
 denied "a signed-in customer cannot inject an event" "$ADMIN_A SELECT webhook_enqueue('$E1','envelope.completed','fake')"
 denied "a guest cannot wake the worker" "$ANON SELECT webhook_wake()"
+denied "a signed-in customer cannot change the schedule" "$ADMIN_A SELECT webhook_settle_schedule()"
+denied "a signed-in customer cannot confirm receipt directly (only through their API key)" "$ADMIN_A SELECT webhook_confirm_receipt('$OA','$Z','$EVL')"
 check "an account admin sees only their own organization's deliveries" "$($Q -c "$ADMIN_A SELECT count(*) FILTER (WHERE webhook_endpoint_id='e3000000-0000-0000-0000-000000000003') FROM webhook_deliveries")" 0
 
-echo "--- 8. Rollback and re-apply"
+echo "--- 10. Rollback, then re-apply: waiting deliveries resume by themselves"
+$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"
+IFS='|' read ER TR _ <<<"$(mkenv sent BK-R)"; sign $TR >/dev/null
+IFS='|' read ES TS _ <<<"$(mkenv sent BK-S)"; sign $TS >/dev/null
+R1=$(dlv "$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$ER' AND event_type='envelope.completed'")" $G)
+R2=$(dlv "$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$ER' AND event_type='envelope.completed'")" $Z)
+R3=$(dlv "$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$ES' AND event_type='envelope.completed'")" $G)
+R4=$(dlv "$($Q -c "SELECT id FROM webhook_events WHERE envelope_id='$ES' AND event_type='envelope.completed'")" $Z)
+$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending' AND event_type<>'envelope.completed'"
+# R1, R4: waiting, due now. R2: between retries (next try in 1 hour). R3: a worker was mid-send when the rollback happened.
+$P -c "UPDATE webhook_deliveries SET attempt=2, next_attempt_at=now()+interval '1 hour' WHERE id='$R2'; UPDATE webhook_deliveries SET attempt=1, claimed_until=now()+interval '2 minutes' WHERE id='$R3'"
+$P -c "$SVC SELECT webhook_settle_schedule()"
+WAITING="SELECT count(*)||'/'||md5(string_agg(id::text||attempt::text||state, ',' ORDER BY id)) FROM webhook_deliveries WHERE state='pending'"
+PEND_BEFORE=$($Q -c "$WAITING")
 EV_BEFORE=$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events"); SNAP=$(snap)
 $P -f "$RB"
 check "rollback keeps the event history" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
+check "rollback keeps the four waiting deliveries exactly as they were" "$($Q -c "$WAITING")" "$PEND_BEFORE"
 check "rollback leaves balances and ledger alone" "$(snap)" "$SNAP"
-check "rollback removes the schedule and both triggers" "$($Q -c "SELECT (SELECT count(*) FROM cron.job)||'/'||(SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%')")" "0/0"
+check "rollback removes both schedules and both triggers" "$($Q -c "SELECT (SELECT count(*) FROM cron.job)||'/'||(SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%')")" "0/0"
 IFS='|' read E8 T8 _ <<<"$(mkenv sent BK-8)"
 check "after rollback guests still sign" "$(sign $T8)" true
 check "…and nothing is captured or delivered (paused)" "$(events $E8)" 0
 denied "after rollback the worker's claim fails, so it sends nothing" "$SVC SELECT * FROM webhook_claim_deliveries(5)"
+$P -c "$SVC SELECT webhook_finish_delivery('$R3',1,200,'ok')" >/dev/null 2>&1 || true   # the mid-send worker cannot record its result
+C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events")
 $P -f "$MIG" 2>/dev/null
-check "re-apply keeps the history" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
+check "re-apply keeps the history and creates no event" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
+check "re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "1/webhook-retry,webhook-watchdog"
+check "…the worker is handed the two deliveries that were due, each once" "$($Q -c "$SVC SELECT string_agg(delivery_id::text, ',' ORDER BY delivery_id) FROM webhook_claim_deliveries(50)")" "$(printf '%s\n%s\n' $R1 $R4 | sort | paste -sd, -)"
+check "…and they are delivered" "$(fin $R1 1 200 ok)/$(fin $R4 1 200 ok)" "delivered/delivered"
+check "…the one between retries keeps its place (attempt 2, not restarted, not early)" "$($Q -c "SELECT attempt||'/'||state||'/'||(next_attempt_at > now()+interval '50 minutes') FROM webhook_deliveries WHERE id='$R2'")" "2/pending/true"
+$P -c "UPDATE webhook_deliveries SET next_attempt_at=now() WHERE id='$R2'; UPDATE webhook_deliveries SET claimed_until=now()-interval '1 second' WHERE id='$R3'"
+C=$(calls); runjob webhook-retry
+check "…when its time comes the once-a-minute check starts the worker" "$(( $(calls) - C ))" 1
+check "…the interrupted one is re-sent as attempt 2 with the same event id, the retry as attempt 3" "$($Q -c "$SVC SELECT string_agg(attempt::text, ',' ORDER BY attempt) FROM webhook_claim_deliveries(50)")/$($Q -c "SELECT count(DISTINCT event_id) FROM webhook_deliveries WHERE id='$R3'")" "2,3/1"
+check "…both finish" "$(fin $R3 2 200 ok)/$(fin $R2 3 200 ok)" "delivered/delivered"
+runjob webhook-retry
+check "…and with nothing left waiting the once-a-minute schedule removes itself" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "webhook-watchdog"
 $P -c "UPDATE envelopes SET status='completed' WHERE id='$E3'; UPDATE envelopes SET status='sent' WHERE id='$E4'; UPDATE envelopes SET status='completed' WHERE id='$E4'" 2>/dev/null || true
 check "re-apply: a waiver already announced is not announced again" "$(events $E3 envelope.completed)/$(events $E4 envelope.completed)" "1/1"
 IFS='|' read E9 T9 _ <<<"$(mkenv sent BK-9)"; sign $T9 >/dev/null
 check "re-apply: new completions are captured again" "$(events $E9 envelope.completed)" 1
+# Re-apply while the network is down: nothing is lost, the schedule takes over.
+$P -f "$RB"; $P -c "INSERT INTO net.broken VALUES (true)"; $P -f "$MIG" 2>/dev/null
+check "re-apply with the network down still succeeds and switches the retry schedule on" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "webhook-retry,webhook-watchdog"
+$P -c "DELETE FROM net.broken"; C=$(calls); runjob webhook-retry
+check "…and the next once-a-minute check starts the worker" "$(( $(calls) - C ))" 1
+$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"
+# Re-apply with nothing waiting: stays quiet.
+$P -f "$RB"; C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events"); $P -f "$MIG" 2>/dev/null
+check "re-apply with nothing waiting: no worker start, no once-a-minute schedule" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "0/webhook-watchdog"
 $P -f "$MIG" 2>/dev/null
-check "running the change a second time alters nothing" "$($Q -c "SELECT count(*) FROM webhook_events")/$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%'")" "$(( ${EV_BEFORE%%/*} + 2 ))/2"
+check "running the change a second time alters nothing" "$($Q -c "SELECT count(*) FROM webhook_events")/$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%'")/$($Q -c "SELECT count(*) FROM cron.job")" "$EVC/2/1"
 
 $RUN pg_ctl -D $D/data stop -m fast >/dev/null
 echo "RESULT: $pass passed, $fail failed"

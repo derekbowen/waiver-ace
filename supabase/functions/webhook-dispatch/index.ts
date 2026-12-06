@@ -1,5 +1,6 @@
 // Delivers queued waiver notifications (webhooks and Zapier subscriptions).
-// Woken by the database when an event is queued, and once a minute while anything is still waiting.
+// Woken by the database when an event is queued, once a minute while anything is still waiting, and by an hourly check.
+// Signing never touches the scheduler: this worker switches the once-a-minute retry on and off when it finishes.
 // Service-only: each delivery is claimed exclusively in the database and its result is fenced by attempt number.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
@@ -31,14 +32,22 @@ Deno.serve(async (req) => {
     if (!rows.length) break;
     await Promise.all(rows.map(async (row) => {
       const out = await deliver(row, { fetch, isSafe: isSafeWebhookUrl });
-      const { data: result, error: finishErr } = await admin.rpc("webhook_finish_delivery", {
-        p_delivery_id: row.delivery_id, p_attempt: row.attempt, p_status: out.status, p_body: out.body, p_permanent: out.permanent,
-      });
+      // Recording the result is retried: an unrecorded success would be sent again when the claim lapses.
+      let result: unknown, finishErr: { message: string } | null = null;
+      for (let i = 0; i < 3; i++) {
+        ({ data: result, error: finishErr } = await admin.rpc("webhook_finish_delivery", {
+          p_delivery_id: row.delivery_id, p_attempt: row.attempt, p_status: out.status, p_body: out.body, p_permanent: out.permanent,
+        }));
+        if (!finishErr) break;
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
       if (finishErr) console.error("finish failed:", row.delivery_id, finishErr.message);
       const key = finishErr ? "unrecorded" : String(result);
       tally[key] = (tally[key] ?? 0) + 1;
       if (key !== "delivered") console.warn("delivery", row.delivery_id, "attempt", row.attempt, "->", key, out.status, out.body.slice(0, 200));
     }));
   }
+  const { error: settleErr } = await admin.rpc("webhook_settle_schedule");
+  if (settleErr) console.error("schedule tidy-up failed:", settleErr.message);
   return respond({ ok: true, ...tally });
 });

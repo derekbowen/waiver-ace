@@ -82,11 +82,28 @@ const waiverCompleted = {
       const response = await z.request({ url: `${BASE}/hooks/${bundle.subscribeData.id}`, method: 'DELETE' });
       return response.data;
     },
-    perform: (z, bundle) => {
+    // Zapier does not remove repeats on instant triggers, so each notification is confirmed with Rental Waivers
+    // first. If Zapier already had this event (its earlier answer was lost and it was sent again), nothing runs.
+    // If the confirmation itself cannot be made, the Zap runs rather than being skipped.
+    perform: async (z, bundle) => {
       const waiver = bundle.cleanedRequest;
       const wanted = bundle.inputData.template_id;
       if (!waiver || !waiver.id) return [];
       if (wanted && waiver.template_id !== wanted) return [];
+      const hookId = bundle.subscribeData && bundle.subscribeData.id;
+      if (waiver.event_id && hookId) {
+        try {
+          const response = await z.request({
+            url: `${BASE}/hooks/${hookId}/receipts`,
+            method: 'POST',
+            body: { event_id: waiver.event_id },
+            skipThrowForStatus: true,
+          });
+          if (response.status === 200 && response.data && response.data.status === 'repeat') return [];
+        } catch (e) {
+          z.console.log(`Could not confirm receipt of ${waiver.event_id}: ${e.message}`);
+        }
+      }
       return [waiver];
     },
     // Used only for sample data while building a Zap.

@@ -43,3 +43,23 @@ Deno.test("a switched-off endpoint is never contacted", async () => {
   const out = await deliver({ ...row, endpoint_active: false }, { isSafe: safe, fetch: (() => { called = true; return Promise.resolve(new Response("")); }) as typeof fetch });
   assertEquals([called, out.permanent], [false, true]);
 });
+
+Deno.test("receiver accepted but the answer was lost: the retry is the same event, so it is processed once", async () => {
+  const received: Array<{ id: string; key: string; body: string; sig: string; attempt: string }> = [];
+  const processed = new Set<string>(); // a receiver that remembers event ids
+  let call = 0;
+  const lossy = ((_url: string, init: RequestInit) => {
+    const h = init.headers as Record<string, string>;
+    received.push({ id: h["X-Webhook-Id"], key: h["Idempotency-Key"], body: String(init.body), sig: h["X-Webhook-Signature"], attempt: h["X-Webhook-Attempt"] });
+    processed.add(h["X-Webhook-Id"]);
+    return ++call === 1 ? Promise.reject(new Error("timed out")) : Promise.resolve(new Response("ok", { status: 200 }));
+  }) as typeof fetch;
+  const first = await deliver({ ...row, attempt: 1 }, { isSafe: safe, fetch: lossy });
+  assertEquals(first, { status: 0, body: "timed out", permanent: false }); // reported as unanswered, never as delivered
+  const second = await deliver({ ...row, attempt: 2 }, { isSafe: safe, fetch: lossy });
+  assertEquals(second.status, 200);
+  assertEquals(received.length, 2);
+  assertEquals([received[0].id, received[0].key, received[0].body, received[0].sig], [received[1].id, received[1].key, received[1].body, received[1].sig]);
+  assertEquals([received[0].attempt, received[1].attempt], ["1", "2"]);
+  assertEquals(processed.size, 1);
+});

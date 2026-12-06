@@ -493,6 +493,19 @@ serve(async (req: Request) => {
       return json({ success: true, removed: removed?.length ?? 0 });
     }
 
+    // POST /hooks/:id/receipts - the receiver confirms it has an event (the Zapier app calls this before running a Zap).
+    // first=true: run it. first=false with status "repeat": this subscription already had it, skip it.
+    if (req.method === "POST" && path.match(/^\/hooks\/[0-9a-f-]{36}\/receipts\/?$/i)) {
+      const body = await req.json().catch(() => ({}));
+      const eventId = String(body.event_id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) return json({ error: "event_id is required" }, 400);
+      const { data: status, error } = await supabase.rpc("webhook_confirm_receipt", {
+        p_org_id: orgId, p_endpoint_id: path.split("/")[2], p_event_id: eventId,
+      });
+      if (error) return json({ error: "Receipt confirmation is not available" }, 503);
+      return json({ status, first: status !== "repeat" });
+    }
+
     // GET /hooks - list this account's subscriptions
     if (req.method === "GET" && (path === "/hooks" || path === "/hooks/")) {
       const { data, error } = await supabase

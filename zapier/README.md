@@ -1,6 +1,6 @@
 # Rental Waivers for Zapier
 
-A ready-to-upload Zapier integration (Zapier Platform CLI, version 1.1.0).
+A ready-to-upload Zapier integration (Zapier Platform CLI, version 1.2.0).
 
 | Type | Name | How it works |
 |---|---|---|
@@ -19,7 +19,7 @@ npm install
 npm install -g zapier-platform-cli
 zapier login
 zapier link        # pick the existing "Rental Waivers" integration (app 252565)
-zapier push        # uploads version 1.1.0 next to the 1.0.0 made in the visual builder
+zapier push        # uploads version 1.2.0 next to the 1.0.0 made in the visual builder
 ```
 
 If `zapier link` or `zapier push` refuses because 1.0.0 was made in the visual builder, run
@@ -41,6 +41,7 @@ Base address: `https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-
   - Subscribe: `POST {base}/hooks`, JSON body `{"target_url": "{{bundle.targetUrl}}", "event": "envelope.completed"}`
   - Unsubscribe: `DELETE {base}/hooks/{{bundle.subscribeData.id}}`
   - Perform List (sample data): `GET {base}/completions?format=array&limit=5`
+  - Repeat protection (code mode, already in this project): before running, `POST {base}/hooks/{{bundle.subscribeData.id}}/receipts` with `{"event_id": "..."}`; when the answer's `status` is `repeat`, return no items
 - **New Waiver Sent** (Polling): `GET {base}/envelopes?sent=true&format=array&page_size=100`
 - **Templates dropdown** (hidden polling trigger, key `template`): `GET {base}/templates?active=true&format=array&page_size=100`
 - **Send Waiver** (Create): `POST {base}/envelopes`, JSON body `template_id` (dropdown `template.id.name`), `signer_email`, `signer_name`, `booking_id`
