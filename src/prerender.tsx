@@ -8,6 +8,10 @@ import { I18nProvider } from "@/components/I18nProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SeoHeadCollector, type SeoHead } from "@/lib/seo-head";
 import { AppRoutes } from "./App";
+import { KB_ARTICLES } from "@/lib/kb-data";
+
+/** Public pages that are not listed in a sitemap but should still get their own first-load HTML. */
+export const extraRoutes = ["/free-liability-waiver", "/free-waiver-template", ...KB_ARTICLES.map((a) => `/docs/${a.id}`)];
 
 export function render(path: string): { html: string; head: SeoHead | null } {
   const collector: { head?: SeoHead } = {};

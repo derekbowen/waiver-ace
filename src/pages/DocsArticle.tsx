@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.png";
 import { KB_ARTICLES, KB_CATEGORIES } from "@/lib/kb-data";
 import { ArrowLeft, ChevronRight } from "lucide-react";
+import { usePageMeta } from "@/lib/use-page-meta";
 
 /** Simple markdown-to-JSX renderer for KB articles */
 function renderContent(content: string) {
@@ -13,6 +14,7 @@ function renderContent(content: string) {
   const elements: React.ReactNode[] = [];
   let i = 0;
   let key = 0;
+  let sawHeading = false;
 
   const parseInline = (text: string): React.ReactNode[] => {
     const parts: React.ReactNode[] = [];
@@ -103,10 +105,13 @@ function renderContent(content: string) {
       continue;
     }
     if (line.startsWith("## ")) {
+      // The first heading is the page's main heading; it looks the same as the others.
+      const Heading = sawHeading ? "h2" : "h1";
+      sawHeading = true;
       elements.push(
-        <h2 key={key++} className="font-heading text-xl font-bold mt-8 mb-3">
+        <Heading key={key++} className="font-heading text-xl font-bold mt-8 mb-3">
           {parseInline(line.slice(3))}
-        </h2>
+        </Heading>
       );
       i++;
       continue;
@@ -210,6 +215,11 @@ export default function DocsArticle() {
   const navigate = useNavigate();
 
   const article = KB_ARTICLES.find((a) => a.id === articleId);
+  usePageMeta(
+    article ? `${article.title} | Rental Waivers Knowledge Base` : "Article Not Found | Rental Waivers",
+    article?.description ?? "This knowledge base article could not be found.",
+    article ? `/docs/${article.id}` : "/docs"
+  );
   const category = article
     ? KB_CATEGORIES.find((c) => c.id === article.category)
     : null;

@@ -25,4 +25,4 @@ All 1,130 sitemap pages except the homepage: unique title, unique description, s
 | /waiver-templates | not in the top-page rows returned | | |
 | Whole site | 62 | 4,603 | 23.1 |
 
-Not covered: the homepage body (its file is also the fallback for signed-in and signing routes), and pages outside the sitemaps.
+Also covered: 28 help articles under /docs, /free-liability-waiver and /free-waiver-template (canonical to /free-waiver-generator), and the homepage's heading, text and links inside noscript (its file is also the fallback for signed-in and signing routes). Left as the plain shell: /signup, /login and other app screens.

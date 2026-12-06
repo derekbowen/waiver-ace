@@ -4,6 +4,20 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 interface Head { title: string; description: string; canonicalPath: string; noindex?: boolean }
 
+/**
+ * The homepage file is also the fallback for signed-in and signing routes, so its text cannot go
+ * inside the app root. It goes in <noscript>: readers without JavaScript get the heading, text and
+ * links, and browsers running the app never display it. Styling and icons are dropped to keep it small.
+ */
+export function applyHomeNoscript(shell: string, body: string): string {
+  const plain = body
+    .replace(/<(script|svg|video|style|noscript)\b[\s\S]*?<\/\1>/g, "")
+    .replace(/<(img|video|source)\b[^>]*>/g, "")
+    .replace(/ (class|style|aria-[a-z]+|data-[a-z-]+|tabindex|role|id)="[^"]*"/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  return shell.replace('<div id="root"></div>', () => `<div id="root"></div><noscript>${plain}</noscript>`);
+}
+
 /** Puts a page's own head tags and rendered body into the app shell. */
 export function applyPage(shell: string, head: Head, body: string): string {
   const url = `${SITE}${head.canonicalPath}`;

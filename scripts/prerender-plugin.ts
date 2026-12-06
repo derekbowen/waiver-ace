@@ -4,7 +4,7 @@ import { pathToFileURL } from "url";
 import { build, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
-import { SITE, applyPage } from "./prerender-html";
+import { SITE, applyHomeNoscript, applyPage } from "./prerender-html";
 
 /** Every path listed in the public sitemaps. */
 async function sitemapPaths(root: string): Promise<string[]> {
@@ -48,11 +48,11 @@ export function prerenderPlugin(): Plugin {
             rollupOptions: { output: { format: "es", entryFileNames: "prerender.mjs", chunkFileNames: "[name]-[hash].mjs" } },
           },
         });
-        const { render } = await import(`${pathToFileURL(path.join(tmp, "prerender.mjs")).href}?t=${Date.now()}`);
+        const { render, extraRoutes } = await import(`${pathToFileURL(path.join(tmp, "prerender.mjs")).href}?t=${Date.now()}`);
         const shell = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         const skipped: string[] = [];
         let written = 0, kept = 0;
-        for (const route of await sitemapPaths(root)) {
+        for (const route of [...new Set([...(await sitemapPaths(root)), ...(extraRoutes as string[])])]) {
           const base = path.join(outDir, route.slice(1));
           const exists = await fs.stat(path.join(base, "index.html")).then(() => true, () => false);
           if (exists) { kept++; continue; }
@@ -68,6 +68,12 @@ export function prerenderPlugin(): Plugin {
           await fs.writeFile(path.join(base, "index.html"), out);
           await fs.writeFile(`${base}.html`, out);
           written++;
+        }
+        try {
+          const home = render("/").html;
+          if (/<h1[\s>]/.test(home)) await fs.writeFile(path.join(outDir, "index.html"), applyHomeNoscript(shell, home));
+        } catch (err) {
+          console.warn("[prerender] homepage text skipped:", (err as Error).message);
         }
         console.log(`[prerender] wrote ${written} pages, kept ${kept} from other plugins, skipped ${skipped.length}${skipped.length ? `: ${skipped.slice(0, 20).join(", ")}` : ""}`);
       } catch (err) {
