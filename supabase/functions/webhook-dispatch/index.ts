@@ -1,9 +1,11 @@
 // Delivers queued waiver notifications (webhooks and Zapier subscriptions).
-// Woken by the database when an event is queued, once a minute while anything is still waiting, and by an hourly check.
-// Signing never touches the scheduler: this worker switches the once-a-minute retry on and off when it finishes.
+// Woken by the database when an event is queued, and by two platform-managed schedules: an hourly check and a
+// once-a-minute retry that this worker pauses when nothing is waiting and resumes when something is.
+// Signing never touches the scheduler.
 // Service-only: each delivery is claimed exclusively in the database and its result is fenced by attempt number.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { isTrustedServiceBearer } from "../_shared/service-auth.ts";
 import { isSafeWebhookUrl } from "../_shared/webhook-url.ts";
 import { type Claimed, deliver } from "./deliver.ts";
@@ -16,19 +18,30 @@ const respond = (body: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const admin = createClient(URL_, KEY, { auth: { persistSession: false } });
-  // Two accepted callers: the database's own wake token (checked inside the database, which answers only yes or no),
-  // or a trusted server credential.
+  // Accepted callers: the database's own wake token (checked inside the database, which answers only yes or no),
+  // the platform's scheduler, or a trusted server credential.
   const wake = req.headers.get("x-webhook-wake");
-  let allowed = false;
+  let allowed = false, scheduled = false;
   if (wake) {
     const { data, error } = await admin.rpc("webhook_check_wake", { p_token: wake });
     allowed = !error && data === true;
   }
+  if (!allowed && authenticateCronRequest(req) === null) allowed = scheduled = true;
   if (!allowed) {
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim() || req.headers.get("apikey") || undefined;
     allowed = await isTrustedServiceBearer(URL_, KEY, token);
   }
   if (!allowed) return respond({ error: "Unauthorized" }, 401);
+
+  // The once-a-minute retry schedule carries its own number, so the database knows which schedule to pause and resume.
+  if (scheduled) {
+    const body = await req.json().catch(() => null);
+    const job = body && typeof body === "object" ? (body as Record<string, unknown>).retry_job_id : undefined;
+    if (typeof job === "number" && Number.isSafeInteger(job) && job > 0) {
+      const { error } = await admin.rpc("webhook_set_retry_job", { p_job: job });
+      if (error) console.error("could not record the retry schedule:", error.message);
+    }
+  }
 
   const started = Date.now();
   const tally: Record<string, number> = {};

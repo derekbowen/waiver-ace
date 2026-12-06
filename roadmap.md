@@ -153,7 +153,7 @@
 
 ## Zapier integration (2026-12-06)
 - [x] API: hook subscribe/unsubscribe, completions list, template dropdown, sent-vs-draft filter (deployed, live-checked)
-- [ ] Instant "Waiver Completed": owner approved revision 2 (Dec 6 16:22 UTC) but the platform refused it (migrations may not read the stored system key); nothing applied. Revision 3 in docs/zapier/ (database-generated wake token, 129/129 isolated checks) awaits owner approval. After approval: apply, deploy webhook-dispatch, live test from dashboard/API/Agent Access on the owner account only, owner re-uploads Zapier app 1.2.0.
+- [ ] Instant "Waiver Completed": owner approved revisions 2 and 3 (Dec 6) but the platform refused both before anything ran (no reading stored keys; no SQL-authored timers that call a function; no reading scheduler tables). Nothing applied. Revision 4 in docs/zapier/ (two files, platform-managed hourly check + once-a-minute retry paused when idle, 135/135 isolated checks, text pre-checked against the platform rules) awaits owner approval. After approval: deploy webhook-dispatch, apply part 1 then part 2, create webhook-watchdog (17 * * * *) and webhook-retry (* * * * *, body {"retry_job_id": <its id>}) with the schedule tools, verify pause/resume works, live test on the owner account only, owner re-uploads Zapier app 1.2.0.
 - [x] Webhooks screen matches what works (shows a notice until delivery is switched on)
 - [x] Zapier CLI project in zapier/ validated and smoke-tested against the live API
 - [ ] Owner runs zapier login + link + push (needs his Zapier account)

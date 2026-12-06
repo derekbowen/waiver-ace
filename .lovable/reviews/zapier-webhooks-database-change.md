@@ -1,33 +1,54 @@
-# Instant "Waiver Completed" — revision 3 for your approval
+# Instant "Waiver Completed" — revision 4 for your approval
 
-**Not applied.** The live database is unchanged.
+**Not applied.** The live database is unchanged. I checked after each refusal: no new table, routine, trigger or column exists.
 
-## Why there is a revision 3
+## What happened to revisions 2 and 3
 
-You approved revision 2 and I tried to apply it exactly as written. The platform refused it before anything ran: revision 2 started the delivery worker using a stored system key, and changes written by me are not allowed to read stored keys. Nothing was applied — I checked afterwards: no new table, routine, trigger or column exists.
+You approved both and I submitted each exactly as written. The platform refused each one before anything ran:
 
-## The one thing that changed
+1. **Revision 2** — it started the delivery worker with a stored system key. Changes I write may not read stored keys.
+2. **Revision 3** — it created its own timers (the hourly check and the once-a-minute retry) inside the change. Timers that call the delivery worker must be created with the platform's own scheduler, and a change may not read the scheduler's tables.
 
-Only step 3, "start the delivery worker". Everything else is word-for-word revision 2.
+I should have checked these platform rules before asking you the first time. For revision 4 I did: both parts and the undo pass the same checks that refused the earlier versions. That is strong evidence, not a guarantee — if the platform still refuses, nothing is applied and I will tell you.
 
-- **Before (revision 2):** the database called the worker using the stored system key.
-- **Now (revision 3):** the database makes its own random wake token when the change is applied and sends that instead. The worker asks the database "is this the token?" and gets only yes or no.
-- The token lives in a table nobody can read: not a guest, not a signed-in customer, not even the server key. It is never written into a file or a log, and I never see it.
-- The token can do one thing only: start the worker, which delivers whatever is already waiting. It cannot read waivers, change credits or send anything new.
-- Undo removes the token, so the worker refuses every wake while the change is undone. Re-applying makes a fresh token and resumes waiting deliveries, as in revision 2.
-- The worker still also accepts a trusted server credential, as it does today.
+## What is different in revision 4
 
-## Evidence for revision 3
+What the change does for a guest, for Zapier and for your credits is the same as revision 2. Only the timer plumbing changed:
 
-- **129 of 129 database checks passed** on a throwaway copy of today's real structure (68 tables, no customer data): the 116 from revision 2 plus 13 new ones for the token (nobody can read it or try guesses, real token accepted, wrong/empty/missing refused, every start request carries it and no system key, undo disables it, re-apply renews it, running twice keeps it, the change never touches the secret store).
-- The test copy has **no secret store at all**, so the change is proven not to need one.
-- 6 delivery-worker checks passed.
-- Exact change: `docs/zapier/migration.sql` · Undo: `docs/zapier/rollback.sql` · Results: `docs/zapier/test-results.txt`
+- **The change creates no timers.** After it is applied I create two with the platform scheduler:
+  - an **hourly check** (24 runs a day), the backstop if a "start the worker" request is lost;
+  - a **once-a-minute retry**, which is **paused whenever nothing is waiting** and switched on only while a notification is waiting to be retried (up to 1,440 runs a day during a receiver outage, zero otherwise).
+- **The worker pauses and resumes the retry**, never signing. This is the same rule as before; only the mechanism changed from "create/remove the timer" to "pause/resume the timer".
+- **The change is two files** applied one after the other, because the platform does not allow scheduler access and web requests in the same file. Part 1 is the private settings and the pause/resume routine; part 2 is everything else.
+- **The wake token from revision 3 is kept** (random, made by the database, readable by nobody, can only start the worker).
+- **Undo** pauses the retry, removes the triggers and routines, keeps the event history and waiting notifications, and then I delete the two timers. Re-applying both parts starts whatever is due by itself; I then create the two timers again and the retry picks up the rest.
 
-## Still not proven until it is live
+One honest difference from before: the hourly check and the retry now start the worker directly, even when there is nothing to do, instead of first looking in the database. An empty run does one quick lookup and stops.
 
-- The worker's token check has not run against the live system (it needs the change applied). Right after applying I will complete one waiver on your own account from the dashboard, the API and Agent Access and confirm exactly one event each.
-- Real delivery into Zapier is proven only by your own test: Zapier sends a waiver → you sign → one run.
+## Evidence for revision 4
+
+- **135 of 135 database checks passed** on a throwaway copy of today's real structure (68 tables, no customer data). All earlier checks still pass (signing never waits on the scheduler; a slow signature at one business does not hold up another; event store locked → signature goes through in 2 seconds; undo with four notifications waiting → all four resume without a new waiver; lost answer → one event, processed once; wake token readable by nobody). New checks:
+  - the change creates no timers and never reads the scheduler's tables;
+  - no file mixes scheduler access with web requests;
+  - guests and signed-in customers cannot tell the database which timer to control;
+  - a timer number that no longer exists does not break the worker, and the next run corrects it;
+  - undo pauses the retry; with nothing waiting the retry pauses itself; with something waiting it switches on.
+- 6 delivery-worker checks passed; the worker code type-checks.
+- Exact change: `docs/zapier/migration-part1.sql`, then `docs/zapier/migration-part2.sql` · Undo: `docs/zapier/rollback.sql` · Results: `docs/zapier/test-results.txt`
+
+## Not proven until it is live
+
+- Whether the database is allowed to pause and resume a timer the platform created. If it is not, nothing breaks, but the once-a-minute retry would stay on all the time. I will check this straight after applying and tell you the result before leaving it running.
+- The worker accepting the wake token and the platform's timers (needs the change applied).
+- Real delivery into Zapier: your own test — Zapier sends a waiver → you sign → one run.
+
+## After approval, in this order
+
+1. Update the delivery worker.
+2. Apply part 1, then part 2, exactly as written.
+3. Create the two timers with the platform scheduler.
+4. Check balances and the ledger are unchanged and the retry pauses itself.
+5. On your account only: complete one waiver from the dashboard, the API and Agent Access against a test receiver I control, and confirm exactly one event each. No customer account is touched.
 
 ---
 

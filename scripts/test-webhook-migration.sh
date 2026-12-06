@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated proof for docs/zapier/migration.sql and rollback.sql.
+# Isolated proof for docs/zapier/migration-part1.sql + migration-part2.sql and rollback.sql.
 # Boots a throwaway local Postgres loaded with a structure-only copy of the live public schema
 # (tables, constraints, indexes, functions, triggers, row-level security, policies, grants).
 # Never writes to the live database. Usage: scripts/copy-live-schema.sh /tmp/live-schema.sql && scripts/test-webhook-migration.sh
@@ -17,7 +17,7 @@ $RUN initdb -D $D/data -U postgres -A trust >/dev/null
 $RUN pg_ctl -D $D/data -o "-p $PORT -k $D -c listen_addresses='' -c max_connections=150" -l $D/log -w start >/dev/null
 P="psql -X -q -v ON_ERROR_STOP=1 -h $D -p $PORT -U postgres -d postgres"
 Q="$P -At"
-MIG="${MIG:-$ROOT/docs/zapier/migration.sql}"
+MIG1="$ROOT/docs/zapier/migration-part1.sql"; MIG2="$ROOT/docs/zapier/migration-part2.sql"
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS  $1 (= $2)"; else fail=$((fail+1)); echo "FAIL  $1: expected $3, got $2"; fi; }
 denied() { if out=$($Q -c "$2" 2>&1); then fail=$((fail+1)); echo "FAIL  $1: was allowed"; else pass=$((pass+1)); echo "PASS  $1 (denied)"; fi; }
@@ -45,9 +45,10 @@ CREATE SCHEMA net; CREATE TABLE net.calls (id bigserial PRIMARY KEY, url text, h
 CREATE FUNCTION net.http_post(url text, headers jsonb DEFAULT '{}', body jsonb DEFAULT '{}') RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE i bigint; BEGIN IF EXISTS (SELECT 1 FROM net.broken) THEN RAISE EXCEPTION 'network down'; END IF;
 INSERT INTO net.calls(url, headers) VALUES (url, headers) RETURNING id INTO i; RETURN i; END $$;
-CREATE SCHEMA cron; CREATE TABLE cron.job (jobid bigserial PRIMARY KEY, jobname text UNIQUE, schedule text, command text);
-CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO cron.job(jobname,schedule,command) VALUES (n,s,c) ON CONFLICT (jobname) DO UPDATE SET schedule=excluded.schedule RETURNING jobid $$;
-CREATE FUNCTION cron.unschedule(n text) RETURNS boolean LANGUAGE sql AS $$ DELETE FROM cron.job WHERE jobname=n RETURNING true $$;
+CREATE SCHEMA cron; CREATE TABLE cron.job (jobid bigserial PRIMARY KEY, jobname text UNIQUE, schedule text, command text, active boolean NOT NULL DEFAULT true);
+-- Same behaviour as the real one: fails for a timer that does not exist.
+CREATE FUNCTION cron.alter_job(job_id bigint, schedule text DEFAULT NULL, command text DEFAULT NULL, database text DEFAULT NULL, username text DEFAULT NULL, active boolean DEFAULT NULL) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN UPDATE cron.job j SET active = COALESCE(alter_job.active, j.active) WHERE j.jobid = alter_job.job_id; IF NOT FOUND THEN RAISE EXCEPTION 'could not find valid entry for job %', job_id; END IF; END $$;
 SQL
 $P -f "$SCHEMA" > $D/schema.log 2>&1 || { echo "Live schema copy failed to load:"; tail -5 $D/schema.log; exit 2; }
 echo "Loaded live structure: $($Q -c "select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r'") tables, $($Q -c "select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where c.relnamespace='public'::regnamespace and not tgisinternal") triggers, $($Q -c "select count(*) from pg_policies where schemaname='public'") policies"
@@ -62,6 +63,17 @@ INSERT INTO templates (id,org_id,name) VALUES ('7a000000-0000-0000-0000-00000000
 INSERT INTO template_versions (id,template_id) VALUES ('$TVA','7a000000-0000-0000-0000-000000000001'),('$TVB','7b000000-0000-0000-0000-000000000002');
 SQL
 ANON="SET ROLE anon;"; SVC="SET ROLE service_role;"
+# What happens on the live system outside the SQL files:
+#  mktimers = the two timers are created with the platform scheduler (retry starts switched on), and the retry
+#             timer's first run a minute later tells the database its number and tidies up.
+#  tick     = what the worker does at the end of every run started by a timer.
+#  runjob   = the platform fires a timer (only if it is switched on): the worker starts.
+tick() { if [ "$1" = webhook-retry ]; then $P -c "$SVC SELECT webhook_set_retry_job($($Q -c "SELECT jobid FROM cron.job WHERE jobname='webhook-retry'"))" >/dev/null; fi; $P -c "$SVC SELECT webhook_settle_schedule()" >/dev/null; }
+mktimers() { $P -c "INSERT INTO cron.job(jobname,schedule,command) VALUES ('webhook-watchdog','17 * * * *','POST webhook-dispatch'),('webhook-retry','* * * * *','POST webhook-dispatch') ON CONFLICT DO NOTHING"; tick webhook-retry; }
+applysql() { $P -f "$MIG1"; $P -f "$MIG2"; }
+apply() { applysql; mktimers; }
+undo() { $P -f "$RB"; $P -c "DELETE FROM cron.job"; }
+runjob() { [ "$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='$1' AND active")" = 1 ] || return 0; $P -c "INSERT INTO net.calls(url,headers) VALUES ('timer:$1','{}')"; tick $1; }
 ADMIN_A="SET request.jwt.claim.sub='a1000000-0000-0000-0000-000000000001'; SET ROLE authenticated;"
 mkenv() { $Q -F'|' -c "INSERT INTO envelopes (org_id,template_version_id,signer_email,signer_name,status,booking_id,is_group_waiver) VALUES ('${3:-$OA}','${4:-$TVA}','guest@example.com','Guest','$1','${2:-BK-1}',${5:-false}) RETURNING id, signing_token, coalesce(group_token,'')"; }
 sign() { $Q -c "$ANON SELECT sign_envelope('$1','Guest Name','{\"signature\":\"x\"}'::jsonb)->>'success'"; }
@@ -72,7 +84,7 @@ snap() { $Q -c "SELECT md5(string_agg(org_id::text||credits::text, ',' ORDER BY 
 # Baseline before the change: what one completed waiver costs today.
 IFS='|' read E0 T0 _ <<<"$(mkenv sent BASE)"; W0=$(wallet); sign $T0 >/dev/null; COST_BEFORE=$(( W0 - $(wallet) ))
 SNAP_BEFORE=$(snap)
-$P -f "$MIG"
+apply
 check "applying the change leaves every balance and the ledger alone" "$(snap)" "$SNAP_BEFORE"
 check "no events invented for waivers that already existed" "$($Q -c "SELECT count(*) FROM webhook_events")" 0
 
@@ -81,7 +93,7 @@ IFS='|' read E1 T1 _ <<<"$(mkenv sent)"; W1=$(wallet)
 check "signing works" "$(sign $T1)" true
 check "…costs exactly what it cost before the change" "$(( W1 - $(wallet) ))" "$COST_BEFORE"
 check "…no event stored when no one subscribed" "$(events $E1)" 0
-check "…no worker start, no once-a-minute schedule; only the hourly check exists" "$($Q -c "SELECT (SELECT count(*) FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry')||'/'||(SELECT string_agg(jobname||' '||schedule, ',') FROM cron.job)")" "0/0/webhook-watchdog 17 * * * *"
+check "…no worker start, once-a-minute retry paused; only the hourly check is running" "$($Q -c "SELECT (SELECT count(*) FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active)||'/'||(SELECT string_agg(jobname||' '||schedule, ',') FROM cron.job WHERE active)")" "0/0/webhook-watchdog 17 * * * *"
 
 $P <<SQL
 INSERT INTO webhook_endpoints (id,org_id,url,secret,events) VALUES
@@ -142,9 +154,9 @@ check "…two events, one per signer" "$(events $EG envelope.completed)" 2
 check "…each names its own signer" "$($Q -c "SELECT string_agg(concat(payload->>'signer_name','/',coalesce(payload->>'signer_email','-'),'/',payload->>'waiver_id'='$EG','/',payload->>'id'<>'$EG'), ';' ORDER BY payload->>'signer_name') FROM webhook_events WHERE envelope_id='$EG' AND event_type='envelope.completed'")" "Ann Lee/ann@example.com/t/t;Bob Lee/-/t/t"
 
 echo "--- 5. Delivery: claimed once, recorded once, retried safely"
-check "signing asked the worker to start and did not touch the scheduler" "$($Q -c "SELECT (SELECT count(*)>0 FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry')")" "true/0"
+check "signing asked the worker to start and did not touch the scheduler" "$($Q -c "SELECT (SELECT count(*)>0 FROM net.calls)||'/'||(SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active)")" "true/0"
 $P -c "$SVC SELECT webhook_settle_schedule()"
-check "the worker (not signing) switches on the once-a-minute retry while deliveries wait" "$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" 1
+check "the worker (not signing) switches on the once-a-minute retry while deliveries wait" "$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active")" 1
 PENDING=$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE state='pending'")
 for i in $(seq 1 20); do $Q -c "$SVC SELECT delivery_id FROM webhook_claim_deliveries(50)" >> $D/claims & done; wait
 check "20 workers claiming at once: every delivery handed out exactly once" "$(sort $D/claims | uniq -d | wc -l | tr -d ' ')/$(grep -c . $D/claims)" "0/$PENDING"
@@ -170,19 +182,18 @@ $P -c "UPDATE webhook_deliveries SET claimed_until=now()-interval '1 second' WHE
 check "a worker that died mid-send: its delivery is taken over after the lease" "$($Q -c "$SVC SELECT attempt FROM webhook_claim_deliveries(50) WHERE delivery_id='$D4'")" 2
 check "…the dead worker's late result is discarded" "$(fin $D4 1 200 zombie)" stale
 check "…the new owner's result counts" "$(fin $D4 2 200 ok)" delivered
-$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"; $P -c "SELECT webhook_queue_dispatch()"
-check "once everything is delivered the once-a-minute schedule removes itself" "$($Q -c "SELECT count(*) FILTER (WHERE jobname='webhook-retry')||'/'||count(*) FILTER (WHERE jobname='webhook-watchdog') FROM cron.job")" "0/1"
+$P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"; $P -c "$SVC SELECT webhook_settle_schedule()"
+check "once everything is delivered the once-a-minute retry pauses itself" "$($Q -c "SELECT count(*) FILTER (WHERE jobname='webhook-retry' AND active)||'/'||count(*) FILTER (WHERE jobname='webhook-watchdog' AND active) FROM cron.job")" "0/1"
 
 echo "--- 6. Notifications can never block signing"
 $P -c "INSERT INTO net.broken VALUES (true)"
 IFS='|' read E6 T6 _ <<<"$(mkenv sent BK-6)"
 check "network stand-in down: guest still signs" "$(sign $T6)" true
-check "…the event is still queued, and nothing has started the worker" "$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE envelope_id='$E6' AND event_type='envelope.completed' AND state='pending'")/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" "2/0"
+check "…the event is still queued, and nothing has started the worker" "$($Q -c "SELECT count(*) FROM webhook_deliveries WHERE envelope_id='$E6' AND event_type='envelope.completed' AND state='pending'")/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active")" "2/0"
 $P -c "DELETE FROM net.broken"
-runjob() { $P -c "$($Q -c "SELECT command FROM cron.job WHERE jobname='$1'")" >/dev/null; }
 calls() { $Q -c "SELECT count(*) FROM net.calls"; }
 C=$(calls); runjob webhook-watchdog
-check "the lost start is recovered by the hourly check: worker started, once-a-minute retry on" "$(( $(calls) - C ))/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry'")" "1/1"
+check "the lost start is recovered by the hourly check: worker started, once-a-minute retry on" "$(( $(calls) - C ))/$($Q -c "SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active")" "1/1"
 $P -c "ALTER TABLE webhook_events RENAME TO webhook_events_gone"
 IFS='|' read E7 T7 _ <<<"$(mkenv sent BK-7)"; W=$(wallet)
 check "event storage broken outright: guest still signs" "$(sign $T7 2>/dev/null)" true
@@ -281,8 +292,17 @@ denied "a second wake token cannot exist" "INSERT INTO webhook_worker_token (onl
 TOK=$($Q -c "SELECT token FROM webhook_worker_token")
 check "the wake token is one random 64-character value" "$($Q -c "SELECT count(*)||'/'||bool_and(token ~ '^[0-9a-f]{64}\$') FROM webhook_worker_token")" "1/true"
 check "the worker's check says yes to the real token and no to a wrong, empty or missing one" "$($Q -c "$SVC SELECT webhook_check_wake('$TOK')||'/'||webhook_check_wake('${TOK%??}zz')||'/'||webhook_check_wake('')||'/'||webhook_check_wake(NULL)")" "true/false/false/false"
-check "every start request carried the wake token and no system key" "$($Q -c "SELECT (count(*)>0)||'/'||bool_and(headers->>'X-Webhook-Wake'='$TOK')||'/'||bool_or(headers ? 'Authorization') FROM net.calls")" "true/true/false"
-check "the change never mentions the platform's secret store" "$(grep -ci 'vault\|decrypted_secret\|service_role_key' "$MIG" || true)" 0
+check "every start request carried the wake token and no system key" "$($Q -c "SELECT (count(*)>0)||'/'||bool_and(headers->>'X-Webhook-Wake'='$TOK')||'/'||bool_or(headers ? 'Authorization') FROM net.calls WHERE url LIKE 'https://%'")" "true/true/false"
+check "the change never mentions the platform's secret store" "$(cat "$MIG1" "$MIG2" "$RB" | grep -ci 'vault\|decrypted_secret\|service_role_key' || true)" 0
+check "the change creates no timers and never reads the scheduler's tables" "$(cat "$MIG1" "$MIG2" "$RB" | grep -ci 'cron\.schedule\|cron\.unschedule\|cron\.job' || true)" 0
+check "no file mixes scheduler access with web requests (part 1 / part 2 / undo)" "$(grep -c 'net\.http_post' "$MIG1" || true)/$(grep -c 'cron\.' "$MIG2" || true)/$(grep -c 'net\.http_post' "$RB" || true)" "0/0/0"
+denied "a guest cannot tell the database which timer to control" "$ANON SELECT webhook_set_retry_job(1)"
+denied "a signed-in customer cannot tell the database which timer to control" "$ADMIN_A SELECT webhook_set_retry_job(1)"
+JOB=$($Q -c "SELECT jobid FROM cron.job WHERE jobname='webhook-retry'")
+$P -c "$SVC SELECT webhook_set_retry_job(999999)"; $P -c "$SVC SELECT webhook_settle_schedule()" 2>/dev/null
+check "a retry timer number that no longer exists does not break the worker (and is not remembered as set)" "$($Q -c "SELECT retry_job_id||'/'||coalesce(retry_active::text,'unknown') FROM webhook_worker_token")" "999999/unknown"
+tick webhook-retry
+check "…the timer's next run corrects the number" "$($Q -c "SELECT retry_job_id=$JOB FROM webhook_worker_token")" t
 denied "a signed-in customer cannot change the schedule" "$ADMIN_A SELECT webhook_settle_schedule()"
 denied "a signed-in customer cannot confirm receipt directly (only through their API key)" "$ADMIN_A SELECT webhook_confirm_receipt('$OA','$Z','$EVL')"
 check "an account admin sees only their own organization's deliveries" "$($Q -c "$ADMIN_A SELECT count(*) FILTER (WHERE webhook_endpoint_id='e3000000-0000-0000-0000-000000000003') FROM webhook_deliveries")" 0
@@ -306,18 +326,19 @@ $P -f "$RB"
 check "rollback keeps the event history" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
 check "rollback keeps the four waiting deliveries exactly as they were" "$($Q -c "$WAITING")" "$PEND_BEFORE"
 check "rollback leaves balances and ledger alone" "$(snap)" "$SNAP"
-check "rollback removes both schedules and both triggers" "$($Q -c "SELECT (SELECT count(*) FROM cron.job)||'/'||(SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%')")" "0/0"
+check "rollback pauses the once-a-minute retry and removes both triggers" "$($Q -c "SELECT (SELECT count(*) FROM cron.job WHERE jobname='webhook-retry' AND active)||'/'||(SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%')")" "0/0"
 IFS='|' read E8 T8 _ <<<"$(mkenv sent BK-8)"
 check "after rollback guests still sign" "$(sign $T8)" true
 check "…and nothing is captured or delivered (paused)" "$(events $E8)" 0
 denied "after rollback the worker's claim fails, so it sends nothing" "$SVC SELECT * FROM webhook_claim_deliveries(5)"
 denied "after rollback the wake check is gone, so the worker refuses every wake" "$SVC SELECT webhook_check_wake('$TOK')"
 $P -c "$SVC SELECT webhook_finish_delivery('$R3',1,200,'ok')" >/dev/null 2>&1 || true   # the mid-send worker cannot record its result
+$P -c "DELETE FROM cron.job"   # the two timers are deleted with the platform scheduler
 C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events")
-$P -f "$MIG" 2>/dev/null
+apply 2>/dev/null
 check "re-apply makes a fresh wake token; the old one is refused" "$($Q -c "$SVC SELECT webhook_check_wake('$TOK')")/$($Q -c "SELECT count(*) FROM webhook_worker_token WHERE token<>'$TOK'")" "f/1"
 check "re-apply keeps the history and creates no event" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
-check "re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "1/webhook-retry,webhook-watchdog"
+check "re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job WHERE active")" "1/webhook-retry,webhook-watchdog"
 check "…the worker is handed the two deliveries that were due, each once" "$($Q -c "$SVC SELECT string_agg(delivery_id::text, ',' ORDER BY delivery_id) FROM webhook_claim_deliveries(50)")" "$(printf '%s\n%s\n' $R1 $R4 | sort | paste -sd, -)"
 check "…and they are delivered" "$(fin $R1 1 200 ok)/$(fin $R4 1 200 ok)" "delivered/delivered"
 check "…the one between retries keeps its place (attempt 2, not restarted, not early)" "$($Q -c "SELECT attempt||'/'||state||'/'||(next_attempt_at > now()+interval '50 minutes') FROM webhook_deliveries WHERE id='$R2'")" "2/pending/true"
@@ -327,24 +348,24 @@ check "…when its time comes the once-a-minute check starts the worker" "$(( $(
 check "…the interrupted one is re-sent as attempt 2 with the same event id, the retry as attempt 3" "$($Q -c "$SVC SELECT string_agg(attempt::text, ',' ORDER BY attempt) FROM webhook_claim_deliveries(50)")/$($Q -c "SELECT count(DISTINCT event_id) FROM webhook_deliveries WHERE id='$R3'")" "2,3/1"
 check "…both finish" "$(fin $R3 2 200 ok)/$(fin $R2 3 200 ok)" "delivered/delivered"
 runjob webhook-retry
-check "…and with nothing left waiting the once-a-minute schedule removes itself" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "webhook-watchdog"
+check "…and with nothing left waiting the once-a-minute retry pauses itself" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job WHERE active")" "webhook-watchdog"
 $P -c "UPDATE envelopes SET status='completed' WHERE id='$E3'; UPDATE envelopes SET status='sent' WHERE id='$E4'; UPDATE envelopes SET status='completed' WHERE id='$E4'" 2>/dev/null || true
 check "re-apply: a waiver already announced is not announced again" "$(events $E3 envelope.completed)/$(events $E4 envelope.completed)" "1/1"
 IFS='|' read E9 T9 _ <<<"$(mkenv sent BK-9)"; sign $T9 >/dev/null
 check "re-apply: new completions are captured again" "$(events $E9 envelope.completed)" 1
 # Re-apply while the network is down: nothing is lost, the schedule takes over.
-$P -f "$RB"; $P -c "INSERT INTO net.broken VALUES (true)"; $P -f "$MIG" 2>/dev/null
-check "re-apply with the network down still succeeds and switches the retry schedule on" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "webhook-retry,webhook-watchdog"
+undo; $P -c "INSERT INTO net.broken VALUES (true)"; apply 2>/dev/null
+check "re-apply with the network down still succeeds and switches the retry schedule on" "$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job WHERE active")" "webhook-retry,webhook-watchdog"
 $P -c "DELETE FROM net.broken"; C=$(calls); runjob webhook-retry
 check "…and the next once-a-minute check starts the worker" "$(( $(calls) - C ))" 1
 $P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"
 # Re-apply with nothing waiting: stays quiet.
-$P -f "$RB"; C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events"); $P -f "$MIG" 2>/dev/null
-check "re-apply with nothing waiting: no worker start, no once-a-minute schedule" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "0/webhook-watchdog"
+undo; C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events"); apply 2>/dev/null
+check "re-apply with nothing waiting: no worker start, once-a-minute retry paused" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job WHERE active")" "0/webhook-watchdog"
 TOK2=$($Q -c "SELECT token FROM webhook_worker_token")
-$P -f "$MIG" 2>/dev/null
+applysql 2>/dev/null
 check "running the change a second time keeps the same wake token" "$($Q -c "SELECT token='$TOK2' FROM webhook_worker_token")" t
-check "running the change a second time alters nothing" "$($Q -c "SELECT count(*) FROM webhook_events")/$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%'")/$($Q -c "SELECT count(*) FROM cron.job")" "$EVC/2/1"
+check "running the change a second time alters nothing" "$($Q -c "SELECT count(*) FROM webhook_events")/$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%'")/$($Q -c "SELECT count(*) FROM cron.job WHERE active")" "$EVC/2/1"
 
 $RUN pg_ctl -D $D/data stop -m fast >/dev/null
 echo "RESULT: $pass passed, $fail failed"

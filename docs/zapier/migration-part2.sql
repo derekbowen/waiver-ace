@@ -1,12 +1,11 @@
--- Instant waiver notifications (webhooks / Zapier): capture each waiver event once and deliver it reliably.
--- Safe to run more than once (also used as the re-apply script after a rollback).
+-- Instant waiver notifications (webhooks / Zapier) - PART 2 of 2: capture each waiver event once and deliver it reliably.
+-- Apply migration-part1.sql first. Safe to run more than once (both parts are also the re-apply script after an undo).
 -- Does not touch wallets, credit_transactions, envelopes rows, or any existing function.
 --
--- Revision 3: identical to revision 2 except step 3 (how the database starts the delivery worker).
--- Revision 2 (after owner review):
+-- Revision 4: creates no timers (see part 1). Otherwise as revisions 2 and 3:
 --   * The signing path only stores the event and asks the worker to start. It takes no scheduler lock,
 --     never reads or writes the scheduler, and gives up after 2 seconds if the event store itself is locked.
---   * Applying this file (first time or after a rollback) starts delivery of anything still waiting.
+--   * Applying this file (first time or after an undo) starts delivery of anything still waiting.
 --   * A receiver can confirm it has an event, so a lost answer does not become a second notification.
 
 -- 1. One row per event that ever happened. dedupe_key makes "exactly one event" a database guarantee.
@@ -40,18 +39,8 @@ CREATE INDEX IF NOT EXISTS webhook_deliveries_due
   ON public.webhook_deliveries (next_attempt_at) WHERE state = 'pending';
 
 -- 3. Wake the delivery worker. Never raises.
---    The worker accepts this database's own wake token: random, generated here by the database, kept in a table
---    that browsers, the API and the server key cannot read, and never written into any file or log.
---    (Revision 3: replaces reading the platform's stored system key, which the platform does not allow.)
-CREATE TABLE IF NOT EXISTS public.webhook_worker_token (
-  only_row   boolean PRIMARY KEY DEFAULT true CHECK (only_row),
-  token      text NOT NULL DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-REVOKE ALL ON public.webhook_worker_token FROM PUBLIC, anon, authenticated, service_role;
-ALTER TABLE public.webhook_worker_token ENABLE ROW LEVEL SECURITY;   -- no policies, no grants: definer routines only
-INSERT INTO public.webhook_worker_token DEFAULT VALUES ON CONFLICT DO NOTHING;
-
+--    The worker accepts this database's own wake token (created in part 1), kept in a table that browsers,
+--    the API and the server key cannot read.
 CREATE OR REPLACE FUNCTION public.webhook_wake() RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
 BEGIN
@@ -72,36 +61,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
      AND EXISTS (SELECT 1 FROM public.webhook_worker_token t WHERE t.token = p_token);
 $fn$;
 
--- 4. Scheduler housekeeping. Called only by the scheduler, the delivery worker and this file - never by signing.
---    Never waits: if another session is already doing it, this one skips.
---    'webhook-retry' (once a minute) exists only while deliveries are waiting.
-CREATE OR REPLACE FUNCTION public.webhook_settle_schedule() RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
-DECLARE v_pending boolean; v_armed boolean;
-BEGIN
-  IF NOT pg_catalog.pg_try_advisory_xact_lock(7700000000000002) THEN RETURN; END IF;
-  v_pending := EXISTS (SELECT 1 FROM public.webhook_deliveries WHERE state = 'pending');
-  v_armed   := EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'webhook-retry');
-  IF v_pending AND NOT v_armed THEN
-    PERFORM cron.schedule('webhook-retry', '* * * * *', $cron$ SELECT public.webhook_queue_dispatch(); $cron$);
-  ELSIF v_armed AND NOT v_pending THEN
-    PERFORM cron.unschedule('webhook-retry');
-  END IF;
-EXCEPTION WHEN OTHERS THEN
-  RAISE WARNING 'webhook_settle_schedule failed: %', SQLERRM;
-END $fn$;
-
--- What both schedules run: tidy the retry schedule, then start the worker if anything is due.
-CREATE OR REPLACE FUNCTION public.webhook_queue_dispatch() RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
-BEGIN
-  PERFORM public.webhook_settle_schedule();
-  IF EXISTS (SELECT 1 FROM public.webhook_deliveries
-             WHERE state = 'pending' AND next_attempt_at <= now()
-               AND (claimed_until IS NULL OR claimed_until < now())) THEN
-    PERFORM public.webhook_wake();
-  END IF;
-END $fn$;
+-- 4. (Retry on/off lives in part 1. This file contains no scheduler access at all.)
 
 -- 5. Record one event (if anyone is listening) and queue one delivery per listening endpoint.
 --    This is the only part that runs while a guest signs: two inserts and one "start the worker" request
@@ -267,16 +227,21 @@ BEGIN
 END $fn$;
 
 -- 9. Nothing here is callable from a browser.
-REVOKE ALL ON FUNCTION public.webhook_wake(), public.webhook_settle_schedule(), public.webhook_queue_dispatch(),
+REVOKE ALL ON FUNCTION public.webhook_wake(),
   public.webhook_enqueue(uuid, text, text, uuid), public.webhook_on_envelope_change(), public.webhook_on_group_signature(),
   public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean),
   public.webhook_confirm_receipt(uuid, uuid, uuid), public.webhook_check_wake(text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean),
-  public.webhook_settle_schedule(), public.webhook_confirm_receipt(uuid, uuid, uuid), public.webhook_check_wake(text)
+  public.webhook_confirm_receipt(uuid, uuid, uuid), public.webhook_check_wake(text)
   TO service_role;
 
--- 10. Start, or resume after a rollback. The hourly check is the backstop for a "start the worker" request
---     that got lost: 24 light lookups a day. Then deliver whatever is already waiting, without needing a new event.
-SELECT cron.schedule('webhook-watchdog', '17 * * * *', $cron$ SELECT public.webhook_queue_dispatch(); $cron$);
-SELECT public.webhook_queue_dispatch();
+-- 10. Start, or resume after an undo: deliver whatever is already due, without needing a new event.
+--     (Anything not due yet is picked up by the once-a-minute retry, which is created switched on.)
+DO $do$ BEGIN
+  IF EXISTS (SELECT 1 FROM public.webhook_deliveries
+             WHERE state = 'pending' AND next_attempt_at <= now()
+               AND (claimed_until IS NULL OR claimed_until < now())) THEN
+    PERFORM public.webhook_wake();
+  END IF;
+END $do$;
