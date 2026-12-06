@@ -39,16 +39,15 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authentic
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
 SQL
 RB="$ROOT/docs/zapier/rollback.sql"
-# Stand-ins for the platform's HTTP, scheduler and secret store: they only record what was asked of them.
+# Stand-ins for the platform's HTTP, scheduler: they (there is deliberately no secret store - the change must not need one) only record what was asked of them.
 $P <<'SQL'
-CREATE SCHEMA net; CREATE TABLE net.calls (id bigserial PRIMARY KEY, url text, at timestamptz DEFAULT now()); CREATE TABLE net.broken (yes boolean);
+CREATE SCHEMA net; CREATE TABLE net.calls (id bigserial PRIMARY KEY, url text, headers jsonb, at timestamptz DEFAULT now()); CREATE TABLE net.broken (yes boolean);
 CREATE FUNCTION net.http_post(url text, headers jsonb DEFAULT '{}', body jsonb DEFAULT '{}') RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE i bigint; BEGIN IF EXISTS (SELECT 1 FROM net.broken) THEN RAISE EXCEPTION 'network down'; END IF;
-INSERT INTO net.calls(url) VALUES (url) RETURNING id INTO i; RETURN i; END $$;
+INSERT INTO net.calls(url, headers) VALUES (url, headers) RETURNING id INTO i; RETURN i; END $$;
 CREATE SCHEMA cron; CREATE TABLE cron.job (jobid bigserial PRIMARY KEY, jobname text UNIQUE, schedule text, command text);
 CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO cron.job(jobname,schedule,command) VALUES (n,s,c) ON CONFLICT (jobname) DO UPDATE SET schedule=excluded.schedule RETURNING jobid $$;
 CREATE FUNCTION cron.unschedule(n text) RETURNS boolean LANGUAGE sql AS $$ DELETE FROM cron.job WHERE jobname=n RETURNING true $$;
-CREATE SCHEMA vault; CREATE VIEW vault.decrypted_secrets AS SELECT 'email_queue_service_role_key'::text AS name, 'test-key'::text AS decrypted_secret;
 SQL
 $P -f "$SCHEMA" > $D/schema.log 2>&1 || { echo "Live schema copy failed to load:"; tail -5 $D/schema.log; exit 2; }
 echo "Loaded live structure: $($Q -c "select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r'") tables, $($Q -c "select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where c.relnamespace='public'::regnamespace and not tgisinternal") triggers, $($Q -c "select count(*) from pg_policies where schemaname='public'") policies"
@@ -273,6 +272,17 @@ denied "a signed-in customer cannot claim deliveries" "$ADMIN_A SELECT * FROM we
 denied "a guest cannot record a delivery result" "$ANON SELECT webhook_finish_delivery('$D1',1,200,'x')"
 denied "a signed-in customer cannot inject an event" "$ADMIN_A SELECT webhook_enqueue('$E1','envelope.completed','fake')"
 denied "a guest cannot wake the worker" "$ANON SELECT webhook_wake()"
+denied "a guest cannot read the wake token" "$ANON SELECT token FROM webhook_worker_token"
+denied "a signed-in customer cannot read the wake token" "$ADMIN_A SELECT token FROM webhook_worker_token"
+denied "the server key cannot read the wake token either" "$SVC SELECT token FROM webhook_worker_token"
+denied "a guest cannot try wake tokens" "$ANON SELECT webhook_check_wake('x')"
+denied "a signed-in customer cannot try wake tokens" "$ADMIN_A SELECT webhook_check_wake('x')"
+denied "a second wake token cannot exist" "INSERT INTO webhook_worker_token (only_row) VALUES (false)"
+TOK=$($Q -c "SELECT token FROM webhook_worker_token")
+check "the wake token is one random 64-character value" "$($Q -c "SELECT count(*)||'/'||bool_and(token ~ '^[0-9a-f]{64}\$') FROM webhook_worker_token")" "1/true"
+check "the worker's check says yes to the real token and no to a wrong, empty or missing one" "$($Q -c "$SVC SELECT webhook_check_wake('$TOK')||'/'||webhook_check_wake('${TOK%??}zz')||'/'||webhook_check_wake('')||'/'||webhook_check_wake(NULL)")" "true/false/false/false"
+check "every start request carried the wake token and no system key" "$($Q -c "SELECT (count(*)>0)||'/'||bool_and(headers->>'X-Webhook-Wake'='$TOK')||'/'||bool_or(headers ? 'Authorization') FROM net.calls")" "true/true/false"
+check "the change never mentions the platform's secret store" "$(grep -ci 'vault\|decrypted_secret\|service_role_key' "$MIG" || true)" 0
 denied "a signed-in customer cannot change the schedule" "$ADMIN_A SELECT webhook_settle_schedule()"
 denied "a signed-in customer cannot confirm receipt directly (only through their API key)" "$ADMIN_A SELECT webhook_confirm_receipt('$OA','$Z','$EVL')"
 check "an account admin sees only their own organization's deliveries" "$($Q -c "$ADMIN_A SELECT count(*) FILTER (WHERE webhook_endpoint_id='e3000000-0000-0000-0000-000000000003') FROM webhook_deliveries")" 0
@@ -301,9 +311,11 @@ IFS='|' read E8 T8 _ <<<"$(mkenv sent BK-8)"
 check "after rollback guests still sign" "$(sign $T8)" true
 check "…and nothing is captured or delivered (paused)" "$(events $E8)" 0
 denied "after rollback the worker's claim fails, so it sends nothing" "$SVC SELECT * FROM webhook_claim_deliveries(5)"
+denied "after rollback the wake check is gone, so the worker refuses every wake" "$SVC SELECT webhook_check_wake('$TOK')"
 $P -c "$SVC SELECT webhook_finish_delivery('$R3',1,200,'ok')" >/dev/null 2>&1 || true   # the mid-send worker cannot record its result
 C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events")
 $P -f "$MIG" 2>/dev/null
+check "re-apply makes a fresh wake token; the old one is refused" "$($Q -c "$SVC SELECT webhook_check_wake('$TOK')")/$($Q -c "SELECT count(*) FROM webhook_worker_token WHERE token<>'$TOK'")" "f/1"
 check "re-apply keeps the history and creates no event" "$($Q -c "SELECT count(*)||'/'||md5(string_agg(dedupe_key, ',' ORDER BY dedupe_key)) FROM webhook_events")" "$EV_BEFORE"
 check "re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "1/webhook-retry,webhook-watchdog"
 check "…the worker is handed the two deliveries that were due, each once" "$($Q -c "$SVC SELECT string_agg(delivery_id::text, ',' ORDER BY delivery_id) FROM webhook_claim_deliveries(50)")" "$(printf '%s\n%s\n' $R1 $R4 | sort | paste -sd, -)"
@@ -329,7 +341,9 @@ $P -c "UPDATE webhook_deliveries SET state='delivered' WHERE state='pending'"
 # Re-apply with nothing waiting: stays quiet.
 $P -f "$RB"; C=$(calls); EVC=$($Q -c "SELECT count(*) FROM webhook_events"); $P -f "$MIG" 2>/dev/null
 check "re-apply with nothing waiting: no worker start, no once-a-minute schedule" "$(( $(calls) - C ))/$($Q -c "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job")" "0/webhook-watchdog"
+TOK2=$($Q -c "SELECT token FROM webhook_worker_token")
 $P -f "$MIG" 2>/dev/null
+check "running the change a second time keeps the same wake token" "$($Q -c "SELECT token='$TOK2' FROM webhook_worker_token")" t
 check "running the change a second time alters nothing" "$($Q -c "SELECT count(*) FROM webhook_events")/$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'webhook_capture%'")/$($Q -c "SELECT count(*) FROM cron.job")" "$EVC/2/1"
 
 $RUN pg_ctl -D $D/data stop -m fast >/dev/null

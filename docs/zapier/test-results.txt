@@ -1,10 +1,22 @@
-Instant "Waiver Completed" - revision 2 - isolated test results (2026-12-06). Nothing here ran against the live database.
+Instant "Waiver Completed" - revision 3 - isolated test results (2026-12-06). Nothing here ran against the live database.
+Revision 3 differs from revision 2 only in how the database starts the delivery worker (its own wake token instead of a stored system key).
+The test copy deliberately has no secret store, so the change is proven not to need one.
 
 == A. Database: scripts/test-webhook-migration.sh on a throwaway copy of the live structure ==
 Loaded live structure: 68 tables, 22 triggers, 101 policies
-psql:/dev-server/docs/zapier/migration.sql:33: NOTICE:  constraint "webhook_deliveries_state_check" of relation "webhook_deliveries" does not exist, skipping
-psql:/dev-server/docs/zapier/migration.sql:162: NOTICE:  trigger "webhook_capture_envelope" for relation "public.envelopes" does not exist, skipping
-psql:/dev-server/docs/zapier/migration.sql:165: NOTICE:  trigger "webhook_capture_group_signature" for relation "public.group_signatures" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:34: NOTICE:  constraint "webhook_deliveries_state_check" of relation "webhook_deliveries" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:182: NOTICE:  trigger "webhook_capture_envelope" for relation "public.envelopes" does not exist, skipping
+psql:/dev-server/docs/zapier/migration.sql:185: NOTICE:  trigger "webhook_capture_group_signature" for relation "public.group_signatures" does not exist, skipping
+ schedule 
+----------
+        1
+(1 row)
+
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
 PASS  applying the change leaves every balance and the ledger alone (= 698d71a5155aab6f8f435c3c67f76780/3)
 PASS  no events invented for waivers that already existed (= 0)
 --- 1. Nobody listening: nothing is recorded, signing is unchanged
@@ -44,6 +56,11 @@ PASS  …two events, one per signer (= 2)
 PASS  …each names its own signer (= Ann Lee/ann@example.com/t/t;Bob Lee/-/t/t)
 --- 5. Delivery: claimed once, recorded once, retried safely
 PASS  signing asked the worker to start and did not touch the scheduler (= true/0)
+ webhook_settle_schedule 
+-------------------------
+ 
+(1 row)
+
 PASS  the worker (not signing) switches on the once-a-minute retry while deliveries wait (= 1)
 PASS  20 workers claiming at once: every delivery handed out exactly once (= 0/18)
 PASS  a second pass finds nothing to take while claims are held (= 0)
@@ -61,6 +78,11 @@ PASS  …and switches that endpoint off (= f)
 PASS  a worker that died mid-send: its delivery is taken over after the lease (= 2)
 PASS  …the dead worker's late result is discarded (= stale)
 PASS  …the new owner's result counts (= delivered)
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
 PASS  once everything is delivered the once-a-minute schedule removes itself (= 0/1)
 --- 6. Notifications can never block signing
 WARNING:  webhook_wake failed: network down
@@ -77,6 +99,11 @@ PASS  scheduler locked by another session: guest signs straight away (under 1.5 
 PASS  …and the event is queued (= 1/1)
 PASS  a slow signature at one business does not hold up a guest at another (= true/1)
 PASS  …both are completed, one event each (= completed,completed/1/1)
+ webhook_settle_schedule 
+-------------------------
+ 
+(1 row)
+
 PASS  schedule tidy-up skips instead of waiting when another session is doing it (= 1)
 PASS  event store locked: the signature goes through after at most 2 seconds, not 7 (= true/1)
 PASS  …waiver completed and charged as normal; that one notification is skipped (= completed/1/0)
@@ -108,20 +135,47 @@ PASS  a signed-in customer cannot claim deliveries (denied)
 PASS  a guest cannot record a delivery result (denied)
 PASS  a signed-in customer cannot inject an event (denied)
 PASS  a guest cannot wake the worker (denied)
+PASS  a guest cannot read the wake token (denied)
+PASS  a signed-in customer cannot read the wake token (denied)
+PASS  the server key cannot read the wake token either (denied)
+PASS  a guest cannot try wake tokens (denied)
+PASS  a signed-in customer cannot try wake tokens (denied)
+PASS  a second wake token cannot exist (denied)
+PASS  the wake token is one random 64-character value (= 1/true)
+PASS  the worker's check says yes to the real token and no to a wrong, empty or missing one (= true/false/false/false)
+PASS  every start request carried the wake token and no system key (= true/true/false)
+PASS  the change never mentions the platform's secret store (= 0)
 PASS  a signed-in customer cannot change the schedule (denied)
 PASS  a signed-in customer cannot confirm receipt directly (only through their API key) (denied)
 PASS  an account admin sees only their own organization's deliveries (= 0)
 --- 10. Rollback, then re-apply: waiting deliveries resume by themselves
-PASS  rollback keeps the event history (= 33/f06dccbcde2d6e2be20c0110b724e2cc)
-PASS  rollback keeps the four waiting deliveries exactly as they were (= 4/c6b8948830db5be9984a4aef12a90dc8)
+ webhook_settle_schedule 
+-------------------------
+ 
+(1 row)
+
+PASS  rollback keeps the event history (= 33/83053c6e5cf54c5001a7a8a498178c58)
+PASS  rollback keeps the four waiting deliveries exactly as they were (= 4/e7405a0e58a1af1f005ca9a4f4782944)
 PASS  rollback leaves balances and ledger alone (= 801e89f1cc4a517ea6b7e69fbc32be4e/21)
 PASS  rollback removes both schedules and both triggers (= 0/0)
 PASS  after rollback guests still sign (= true)
 PASS  …and nothing is captured or delivered (paused) (= 0)
 PASS  after rollback the worker's claim fails, so it sends nothing (denied)
-PASS  re-apply keeps the history and creates no event (= 33/f06dccbcde2d6e2be20c0110b724e2cc)
+PASS  after rollback the wake check is gone, so the worker refuses every wake (denied)
+ schedule 
+----------
+        4
+(1 row)
+
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
+PASS  re-apply makes a fresh wake token; the old one is refused (= f/1)
+PASS  re-apply keeps the history and creates no event (= 33/83053c6e5cf54c5001a7a8a498178c58)
 PASS  re-apply by itself (no new waiver): worker started, once-a-minute retry on, hourly check back (= 1/webhook-retry,webhook-watchdog)
-PASS  …the worker is handed the two deliveries that were due, each once (= 6d89df87-cc94-4f24-9f8a-82732ef7bdab,f68ed212-5d8e-4a54-9904-ff1a7ad4c05e)
+PASS  …the worker is handed the two deliveries that were due, each once (= 4bf884f1-72fc-4218-8a17-7f37770330a8,82ba2718-6551-48ab-8b0d-be1d82c1926c)
 PASS  …and they are delivered (= delivered/delivered)
 PASS  …the one between retries keeps its place (attempt 2, not restarted, not early) (= 2/pending/true)
 PASS  …when its time comes the once-a-minute check starts the worker (= 1)
@@ -130,11 +184,42 @@ PASS  …both finish (= delivered/delivered)
 PASS  …and with nothing left waiting the once-a-minute schedule removes itself (= webhook-watchdog)
 PASS  re-apply: a waiver already announced is not announced again (= 1/1)
 PASS  re-apply: new completions are captured again (= 1)
+ schedule 
+----------
+        6
+(1 row)
+
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
 PASS  re-apply with the network down still succeeds and switches the retry schedule on (= webhook-retry,webhook-watchdog)
 PASS  …and the next once-a-minute check starts the worker (= 1)
+ schedule 
+----------
+        8
+(1 row)
+
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
 PASS  re-apply with nothing waiting: no worker start, no once-a-minute schedule (= 0/webhook-watchdog)
+ schedule 
+----------
+        8
+(1 row)
+
+ webhook_queue_dispatch 
+------------------------
+ 
+(1 row)
+
+PASS  running the change a second time keeps the same wake token (= t)
 PASS  running the change a second time alters nothing (= 35/2/1)
-RESULT: 116 passed, 0 failed
+RESULT: 129 passed, 0 failed
 
 == B. The same new checks run against the PREVIOUS version of the change (revision 1) ==
 (shows the new checks detect the problems; revision 1 is not being proposed)

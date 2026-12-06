@@ -1,6 +1,37 @@
-# Instant "Waiver Completed" — revised database change (revision 2) for your review
+# Instant "Waiver Completed" — revision 3 for your approval
 
-**Not applied.** The live database is unchanged. This replaces the package you paused; the earlier version is withdrawn.
+**Not applied.** The live database is unchanged.
+
+## Why there is a revision 3
+
+You approved revision 2 and I tried to apply it exactly as written. The platform refused it before anything ran: revision 2 started the delivery worker using a stored system key, and changes written by me are not allowed to read stored keys. Nothing was applied — I checked afterwards: no new table, routine, trigger or column exists.
+
+## The one thing that changed
+
+Only step 3, "start the delivery worker". Everything else is word-for-word revision 2.
+
+- **Before (revision 2):** the database called the worker using the stored system key.
+- **Now (revision 3):** the database makes its own random wake token when the change is applied and sends that instead. The worker asks the database "is this the token?" and gets only yes or no.
+- The token lives in a table nobody can read: not a guest, not a signed-in customer, not even the server key. It is never written into a file or a log, and I never see it.
+- The token can do one thing only: start the worker, which delivers whatever is already waiting. It cannot read waivers, change credits or send anything new.
+- Undo removes the token, so the worker refuses every wake while the change is undone. Re-applying makes a fresh token and resumes waiting deliveries, as in revision 2.
+- The worker still also accepts a trusted server credential, as it does today.
+
+## Evidence for revision 3
+
+- **129 of 129 database checks passed** on a throwaway copy of today's real structure (68 tables, no customer data): the 116 from revision 2 plus 13 new ones for the token (nobody can read it or try guesses, real token accepted, wrong/empty/missing refused, every start request carries it and no system key, undo disables it, re-apply renews it, running twice keeps it, the change never touches the secret store).
+- The test copy has **no secret store at all**, so the change is proven not to need one.
+- 6 delivery-worker checks passed.
+- Exact change: `docs/zapier/migration.sql` · Undo: `docs/zapier/rollback.sql` · Results: `docs/zapier/test-results.txt`
+
+## Still not proven until it is live
+
+- The worker's token check has not run against the live system (it needs the change applied). Right after applying I will complete one waiver on your own account from the dashboard, the API and Agent Access and confirm exactly one event each.
+- Real delivery into Zapier is proven only by your own test: Zapier sends a waiver → you sign → one run.
+
+---
+
+# Carried over unchanged from revision 2
 
 ## What changed since the version you paused
 

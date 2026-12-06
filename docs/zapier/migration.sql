@@ -2,6 +2,7 @@
 -- Safe to run more than once (also used as the re-apply script after a rollback).
 -- Does not touch wallets, credit_transactions, envelopes rows, or any existing function.
 --
+-- Revision 3: identical to revision 2 except step 3 (how the database starts the delivery worker).
 -- Revision 2 (after owner review):
 --   * The signing path only stores the event and asks the worker to start. It takes no scheduler lock,
 --     never reads or writes the scheduler, and gives up after 2 seconds if the event store itself is locked.
@@ -38,7 +39,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS webhook_deliveries_once_per_endpoint
 CREATE INDEX IF NOT EXISTS webhook_deliveries_due
   ON public.webhook_deliveries (next_attempt_at) WHERE state = 'pending';
 
--- 3. Wake the delivery worker (same mechanism and credential as the email queue). Never raises.
+-- 3. Wake the delivery worker. Never raises.
+--    The worker accepts this database's own wake token: random, generated here by the database, kept in a table
+--    that browsers, the API and the server key cannot read, and never written into any file or log.
+--    (Revision 3: replaces reading the platform's stored system key, which the platform does not allow.)
+CREATE TABLE IF NOT EXISTS public.webhook_worker_token (
+  only_row   boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+  token      text NOT NULL DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON public.webhook_worker_token FROM PUBLIC, anon, authenticated, service_role;
+ALTER TABLE public.webhook_worker_token ENABLE ROW LEVEL SECURITY;   -- no policies, no grants: definer routines only
+INSERT INTO public.webhook_worker_token DEFAULT VALUES ON CONFLICT DO NOTHING;
+
 CREATE OR REPLACE FUNCTION public.webhook_wake() RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
 BEGIN
@@ -46,11 +59,18 @@ BEGIN
     url := 'https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/webhook-dispatch',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'email_queue_service_role_key')),
+      'X-Webhook-Wake', (SELECT token FROM public.webhook_worker_token)),
     body := '{}'::jsonb);
 EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'webhook_wake failed: %', SQLERRM;
 END $fn$;
+
+-- The worker asks "is this the wake token?" and gets only yes or no. Server only.
+CREATE OR REPLACE FUNCTION public.webhook_check_wake(p_token text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $fn$
+  SELECT COALESCE(p_token, '') <> ''
+     AND EXISTS (SELECT 1 FROM public.webhook_worker_token t WHERE t.token = p_token);
+$fn$;
 
 -- 4. Scheduler housekeeping. Called only by the scheduler, the delivery worker and this file - never by signing.
 --    Never waits: if another session is already doing it, this one skips.
@@ -250,10 +270,10 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.webhook_wake(), public.webhook_settle_schedule(), public.webhook_queue_dispatch(),
   public.webhook_enqueue(uuid, text, text, uuid), public.webhook_on_envelope_change(), public.webhook_on_group_signature(),
   public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean),
-  public.webhook_confirm_receipt(uuid, uuid, uuid)
+  public.webhook_confirm_receipt(uuid, uuid, uuid), public.webhook_check_wake(text)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean),
-  public.webhook_settle_schedule(), public.webhook_confirm_receipt(uuid, uuid, uuid)
+  public.webhook_settle_schedule(), public.webhook_confirm_receipt(uuid, uuid, uuid), public.webhook_check_wake(text)
   TO service_role;
 
 -- 10. Start, or resume after a rollback. The hourly check is the backstop for a "start the worker" request

@@ -15,10 +15,21 @@ const respond = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim() || req.headers.get("apikey") || undefined;
-  if (!(await isTrustedServiceBearer(URL_, KEY, token))) return respond({ error: "Unauthorized" }, 401);
-
   const admin = createClient(URL_, KEY, { auth: { persistSession: false } });
+  // Two accepted callers: the database's own wake token (checked inside the database, which answers only yes or no),
+  // or a trusted server credential.
+  const wake = req.headers.get("x-webhook-wake");
+  let allowed = false;
+  if (wake) {
+    const { data, error } = await admin.rpc("webhook_check_wake", { p_token: wake });
+    allowed = !error && data === true;
+  }
+  if (!allowed) {
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim() || req.headers.get("apikey") || undefined;
+    allowed = await isTrustedServiceBearer(URL_, KEY, token);
+  }
+  if (!allowed) return respond({ error: "Unauthorized" }, 401);
+
   const started = Date.now();
   const tally: Record<string, number> = {};
   // Work in small batches until nothing is due or the time budget is used; the safety-net schedule picks up the rest.

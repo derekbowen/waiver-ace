@@ -15,5 +15,7 @@ DROP FUNCTION IF EXISTS public.webhook_confirm_receipt(uuid, uuid, uuid);
 DROP FUNCTION IF EXISTS public.webhook_queue_dispatch();
 DROP FUNCTION IF EXISTS public.webhook_settle_schedule();
 DROP FUNCTION IF EXISTS public.webhook_wake();
+DROP FUNCTION IF EXISTS public.webhook_check_wake(text);
+DROP TABLE IF EXISTS public.webhook_worker_token;   -- the worker then refuses every wake; re-applying makes a fresh token
 -- Re-apply: run docs/zapier/migration.sql again (it is written to be run repeatedly). Its last two statements
 -- restore the hourly check and immediately resume every delivery that was waiting.
