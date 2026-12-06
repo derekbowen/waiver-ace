@@ -1,0 +1,9 @@
+{
+  "name": "rental-waivers-zapier",
+  "version": "1.1.0",
+  "description": "Rental Waivers for Zapier: send waivers and react the moment they are completed.",
+  "main": "index.js",
+  "private": true,
+  "scripts": { "validate": "zapier validate", "smoke": "node smoke.js" },
+  "dependencies": { "zapier-platform-core": "19.3.0" }
+}

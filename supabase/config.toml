@@ -17,3 +17,6 @@ import_map = "./functions/crm-chat/deno.json"
 
 [functions.ai-waiver-builder]
 import_map = "./functions/ai-waiver-builder/deno.json"
+
+[functions.webhook-dispatch]
+verify_jwt = false

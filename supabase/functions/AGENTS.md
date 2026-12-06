@@ -4,3 +4,6 @@
 
 - The standard API and Agent Access send signing invitations only by calling send-signing-email with an explicit service Authorization header and the organization they verified; neither talks to an email provider itself, and the API accepts only templates and waivers owned by the key's organization.
 - Server code awaits every database write, including usage timestamps: an un-awaited query builder never runs.
+- Waiver webhook events are captured only by database triggers (docs/zapier/migration.sql) and delivered only by webhook-dispatch through webhook_claim_deliveries / webhook_finish_delivery; no function posts to a customer endpoint itself, so one event can never be sent by two code paths.
+- Zapier subscriptions are ordinary webhook_endpoints rows created and removed through waiverflow-api /hooks; src/lib/webhook-events.ts, HOOK_EVENTS and the trigger's status list must stay identical (src/test/webhook-events.test.ts enforces it).
+- API lists, single lookups and webhook payloads share one waiver shape (shapeWaiver / webhook_enqueue); the Zapier project in zapier/ relies on it.

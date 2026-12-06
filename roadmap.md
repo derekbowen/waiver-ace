@@ -150,3 +150,11 @@
 - [x] Shared capability catalog, 13 platform/guide pages plus hub with first-load HTML, sitemap (+3 URLs, none removed), corrected platform × industry and × state copy.
 - [ ] Real-provider verification for each built connection; needs a live account on each provider. Inbox delivery UNVERIFIED.
 - [ ] Other pages still mention integrations loosely (homepage Guesty preview, Updates history, help-centre Zapier article); reviewed but left unchanged as outside the stated pages.
+
+## Zapier integration (2026-12-06)
+- [x] API: hook subscribe/unsubscribe, completions list, template dropdown, sent-vs-draft filter (deployed, live-checked)
+- [ ] Instant "Waiver Completed": database change in docs/zapier/ awaiting owner approval, then deploy webhook-dispatch
+- [x] Webhooks screen matches what works (shows a notice until delivery is switched on)
+- [x] Zapier CLI project in zapier/ validated and smoke-tested against the live API
+- [ ] Owner runs zapier login + link + push (needs his Zapier account)
+- [ ] End-to-end: Zapier sends waiver → owner signs → exactly one completion event (needs owner)

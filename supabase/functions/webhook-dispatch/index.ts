@@ -1,0 +1,44 @@
+// Delivers queued waiver notifications (webhooks and Zapier subscriptions).
+// Woken by the database when an event is queued, and once a minute while anything is still waiting.
+// Service-only: each delivery is claimed exclusively in the database and its result is fenced by attempt number.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { isTrustedServiceBearer } from "../_shared/service-auth.ts";
+import { isSafeWebhookUrl } from "../_shared/webhook-url.ts";
+import { type Claimed, deliver } from "./deliver.ts";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const respond = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim() || req.headers.get("apikey") || undefined;
+  if (!(await isTrustedServiceBearer(URL_, KEY, token))) return respond({ error: "Unauthorized" }, 401);
+
+  const admin = createClient(URL_, KEY, { auth: { persistSession: false } });
+  const started = Date.now();
+  const tally: Record<string, number> = {};
+  // Work in small batches until nothing is due or the time budget is used; the safety-net schedule picks up the rest.
+  while (Date.now() - started < 40_000) {
+    const { data, error } = await admin.rpc("webhook_claim_deliveries", { p_limit: 10 });
+    if (error) {
+      console.error("claim failed:", error.message);
+      return respond({ error: "claim_failed", detail: error.message }, 503);
+    }
+    const rows = (data ?? []) as Claimed[];
+    if (!rows.length) break;
+    await Promise.all(rows.map(async (row) => {
+      const out = await deliver(row, { fetch, isSafe: isSafeWebhookUrl });
+      const { data: result, error: finishErr } = await admin.rpc("webhook_finish_delivery", {
+        p_delivery_id: row.delivery_id, p_attempt: row.attempt, p_status: out.status, p_body: out.body, p_permanent: out.permanent,
+      });
+      if (finishErr) console.error("finish failed:", row.delivery_id, finishErr.message);
+      const key = finishErr ? "unrecorded" : String(result);
+      tally[key] = (tally[key] ?? 0) + 1;
+      if (key !== "delivered") console.warn("delivery", row.delivery_id, "attempt", row.attempt, "->", key, out.status, out.body.slice(0, 200));
+    }));
+  }
+  return respond({ ok: true, ...tally });
+});

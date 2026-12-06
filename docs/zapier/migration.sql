@@ -1,0 +1,223 @@
+-- Instant waiver notifications (webhooks / Zapier): capture each waiver event once and deliver it reliably.
+-- Safe to run more than once (also used as the re-apply script after a rollback).
+-- Does not touch wallets, credit_transactions, envelopes rows, or any existing function.
+
+-- 1. One row per event that ever happened. dedupe_key makes "exactly one event" a database guarantee.
+CREATE TABLE IF NOT EXISTS public.webhook_events (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id      uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  envelope_id uuid NOT NULL REFERENCES public.envelopes(id) ON DELETE CASCADE,
+  event_type  text NOT NULL,
+  dedupe_key  text NOT NULL UNIQUE,
+  payload     jsonb NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON public.webhook_events FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.webhook_events TO service_role;
+ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;   -- no policies: server only
+CREATE INDEX IF NOT EXISTS webhook_events_org_idx ON public.webhook_events (org_id, created_at DESC);
+
+-- 2. The existing delivery log becomes the delivery queue: one row per endpoint per event.
+ALTER TABLE public.webhook_deliveries
+  ADD COLUMN IF NOT EXISTS event_id        uuid REFERENCES public.webhook_events(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS state           text NOT NULL DEFAULT 'logged',
+  ADD COLUMN IF NOT EXISTS next_attempt_at timestamptz,
+  ADD COLUMN IF NOT EXISTS claimed_until   timestamptz;
+ALTER TABLE public.webhook_deliveries DROP CONSTRAINT IF EXISTS webhook_deliveries_state_check;
+ALTER TABLE public.webhook_deliveries ADD CONSTRAINT webhook_deliveries_state_check
+  CHECK (state IN ('logged','pending','delivered','failed'));
+CREATE UNIQUE INDEX IF NOT EXISTS webhook_deliveries_once_per_endpoint
+  ON public.webhook_deliveries (webhook_endpoint_id, event_id) WHERE event_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS webhook_deliveries_due
+  ON public.webhook_deliveries (next_attempt_at) WHERE state = 'pending';
+
+-- 3. Wake the delivery worker (same mechanism and credential as the email queue). Never raises.
+CREATE OR REPLACE FUNCTION public.webhook_wake() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+BEGIN
+  PERFORM net.http_post(
+    url := 'https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/webhook-dispatch',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'email_queue_service_role_key')),
+    body := '{}'::jsonb);
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'webhook_wake failed: %', SQLERRM;
+END $fn$;
+
+-- 4. Safety net: a once-a-minute check that exists only while deliveries are waiting, then removes itself.
+CREATE OR REPLACE FUNCTION public.webhook_arm_retry() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(7700000000000002);
+  IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'webhook-retry') THEN
+    PERFORM cron.schedule('webhook-retry', '* * * * *', $cron$ SELECT public.webhook_queue_dispatch(); $cron$);
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'webhook_arm_retry failed: %', SQLERRM;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.webhook_queue_dispatch() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.webhook_deliveries WHERE state = 'pending') THEN
+    BEGIN
+      PERFORM pg_catalog.pg_advisory_xact_lock(7700000000000002);
+      IF EXISTS (SELECT 1 FROM public.webhook_deliveries WHERE state = 'pending') THEN RETURN; END IF;
+      PERFORM cron.unschedule('webhook-retry');
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'webhook_queue_dispatch: unschedule failed: %', SQLERRM;
+    END;
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.webhook_deliveries
+             WHERE state = 'pending' AND next_attempt_at <= now()
+               AND (claimed_until IS NULL OR claimed_until < now())) THEN
+    PERFORM public.webhook_wake();
+  END IF;
+END $fn$;
+
+-- 5. Record one event (if anyone is listening) and queue one delivery per listening endpoint.
+CREATE OR REPLACE FUNCTION public.webhook_enqueue(p_envelope_id uuid, p_event_type text, p_dedupe_key text, p_group_signature_id uuid DEFAULT NULL)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+DECLARE
+  v_org uuid; v_event uuid := pg_catalog.gen_random_uuid(); v_payload jsonb;
+BEGIN
+  SELECT org_id INTO v_org FROM public.envelopes WHERE id = p_envelope_id;
+  IF v_org IS NULL OR NOT EXISTS (
+       SELECT 1 FROM public.webhook_endpoints w
+       WHERE w.org_id = v_org AND w.is_active AND p_event_type = ANY (w.events)) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT jsonb_build_object(
+           'event', p_event_type, 'event_id', v_event, 'occurred_at', now(),
+           'id', COALESCE(g.id, e.id), 'waiver_id', e.id,
+           'status', CASE WHEN g.id IS NOT NULL THEN 'completed' ELSE e.status::text END,
+           'signer_name',  CASE WHEN g.id IS NOT NULL THEN g.signer_name  ELSE e.signer_name  END,
+           'signer_email', CASE WHEN g.id IS NOT NULL THEN g.signer_email ELSE e.signer_email END,
+           'booking_id', e.booking_id, 'listing_id', e.listing_id,
+           'template_id', t.id, 'template_name', t.name,
+           'is_group_waiver', e.is_group_waiver,
+           'created_at', e.created_at,
+           'signed_at', CASE WHEN g.id IS NOT NULL THEN g.signed_at ELSE e.signed_at END)
+    INTO v_payload
+  FROM public.envelopes e
+  JOIN public.template_versions tv ON tv.id = e.template_version_id
+  JOIN public.templates t ON t.id = tv.template_id
+  LEFT JOIN public.group_signatures g ON g.id = p_group_signature_id
+  WHERE e.id = p_envelope_id;
+  IF v_payload IS NULL THEN RETURN NULL; END IF;
+
+  INSERT INTO public.webhook_events (id, org_id, envelope_id, event_type, dedupe_key, payload)
+  VALUES (v_event, v_org, p_envelope_id, p_event_type, p_dedupe_key, v_payload)
+  ON CONFLICT (dedupe_key) DO NOTHING;
+  IF NOT FOUND THEN RETURN NULL; END IF;      -- this event was already recorded
+
+  INSERT INTO public.webhook_deliveries (webhook_endpoint_id, envelope_id, event_type, payload, attempt, event_id, state, next_attempt_at)
+  SELECT w.id, p_envelope_id, p_event_type, v_payload, 0, v_event, 'pending', now()
+  FROM public.webhook_endpoints w
+  WHERE w.org_id = v_org AND w.is_active AND p_event_type = ANY (w.events)
+  ON CONFLICT DO NOTHING;
+
+  PERFORM public.webhook_arm_retry();
+  PERFORM public.webhook_wake();
+  RETURN v_event;
+END $fn$;
+
+-- 6. Triggers. Any failure is swallowed so signing, sending and billing can never be blocked by notifications.
+CREATE OR REPLACE FUNCTION public.webhook_on_envelope_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+DECLARE v_event text;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.status IS NOT DISTINCT FROM OLD.status THEN RETURN NULL; END IF;
+  IF NEW.status::text NOT IN ('sent','viewed','completed','expired','canceled') THEN RETURN NULL; END IF;  -- drafts never fire
+  IF NEW.status::text IN ('sent','viewed') AND NEW.signer_email = 'kiosk@placeholder.local' THEN RETURN NULL; END IF;  -- QR scan, nobody was sent anything
+  v_event := 'envelope.' || NEW.status::text;
+  PERFORM public.webhook_enqueue(NEW.id, v_event, NEW.id::text || ':' || v_event, NULL);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'webhook capture failed (waiver unaffected): %', SQLERRM;
+  RETURN NULL;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.webhook_on_group_signature() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+BEGIN
+  PERFORM public.webhook_enqueue(NEW.envelope_id, 'envelope.completed', 'group_signature:' || NEW.id::text, NEW.id);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'webhook capture failed (signature unaffected): %', SQLERRM;
+  RETURN NULL;
+END $fn$;
+
+DROP TRIGGER IF EXISTS webhook_capture_envelope ON public.envelopes;
+CREATE TRIGGER webhook_capture_envelope AFTER INSERT OR UPDATE OF status ON public.envelopes
+  FOR EACH ROW EXECUTE FUNCTION public.webhook_on_envelope_change();
+DROP TRIGGER IF EXISTS webhook_capture_group_signature ON public.group_signatures;
+CREATE TRIGGER webhook_capture_group_signature AFTER INSERT ON public.group_signatures
+  FOR EACH ROW EXECUTE FUNCTION public.webhook_on_group_signature();
+
+-- 7. Worker routines: claim a delivery exclusively, then record its outcome (fenced by the attempt number).
+CREATE OR REPLACE FUNCTION public.webhook_claim_deliveries(p_limit integer DEFAULT 20)
+RETURNS TABLE (delivery_id uuid, attempt integer, url text, secret text, endpoint_active boolean, event_id uuid, event_type text, payload jsonb)
+LANGUAGE sql SECURITY DEFINER SET search_path TO '' AS $fn$
+  WITH due AS (
+    SELECT d.id FROM public.webhook_deliveries d
+    WHERE d.state = 'pending' AND d.next_attempt_at <= now()
+      AND (d.claimed_until IS NULL OR d.claimed_until < now())
+    ORDER BY d.next_attempt_at
+    LIMIT LEAST(GREATEST(p_limit, 1), 50)
+    FOR UPDATE SKIP LOCKED),
+  taken AS (
+    UPDATE public.webhook_deliveries d
+       SET attempt = d.attempt + 1, claimed_until = now() + interval '2 minutes'
+      FROM due WHERE d.id = due.id
+    RETURNING d.id, d.attempt, d.webhook_endpoint_id, d.event_id, d.event_type, d.payload)
+  SELECT t.id, t.attempt, w.url, w.secret, w.is_active, t.event_id, t.event_type, t.payload
+  FROM taken t JOIN public.webhook_endpoints w ON w.id = t.webhook_endpoint_id;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.webhook_finish_delivery(p_delivery_id uuid, p_attempt integer, p_status integer, p_body text, p_permanent boolean DEFAULT false)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $fn$
+DECLARE d public.webhook_deliveries; v_permanent boolean := COALESCE(p_permanent, false);
+BEGIN
+  SELECT * INTO d FROM public.webhook_deliveries WHERE id = p_delivery_id FOR UPDATE;
+  IF NOT FOUND OR d.state <> 'pending' OR d.attempt <> p_attempt THEN RETURN 'stale'; END IF;
+
+  IF p_status BETWEEN 200 AND 299 THEN
+    UPDATE public.webhook_deliveries
+       SET state = 'delivered', delivered_at = now(), response_status = p_status, response_body = left(p_body, 2000),
+           claimed_until = NULL, next_attempt_at = NULL
+     WHERE id = d.id;
+    RETURN 'delivered';
+  END IF;
+
+  IF p_status = 410 THEN      -- the receiver says this subscription is gone (Zapier does this when a Zap is deleted)
+    UPDATE public.webhook_endpoints SET is_active = false WHERE id = d.webhook_endpoint_id;
+    v_permanent := true;
+  END IF;
+
+  IF v_permanent OR d.attempt >= 6 THEN
+    UPDATE public.webhook_deliveries
+       SET state = 'failed', response_status = p_status, response_body = left(p_body, 2000),
+           claimed_until = NULL, next_attempt_at = NULL
+     WHERE id = d.id;
+    RETURN 'failed';
+  END IF;
+
+  UPDATE public.webhook_deliveries
+     SET response_status = p_status, response_body = left(p_body, 2000), claimed_until = NULL,
+         next_attempt_at = now() + (ARRAY[interval '1 minute', interval '5 minutes', interval '30 minutes', interval '2 hours', interval '6 hours'])[d.attempt]
+   WHERE id = d.id;
+  PERFORM public.webhook_arm_retry();
+  RETURN 'retry';
+END $fn$;
+
+-- 8. Nothing here is callable from a browser.
+REVOKE ALL ON FUNCTION public.webhook_wake(), public.webhook_arm_retry(), public.webhook_queue_dispatch(),
+  public.webhook_enqueue(uuid, text, text, uuid), public.webhook_on_envelope_change(), public.webhook_on_group_signature(),
+  public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.webhook_claim_deliveries(integer), public.webhook_finish_delivery(uuid, integer, integer, text, boolean)
+  TO service_role;

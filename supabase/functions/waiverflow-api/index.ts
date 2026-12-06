@@ -1,10 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { calculateCreditCost, orgIsBranded } from "../_shared/credit-cost.ts";
+import { isSafeWebhookUrl } from "../_shared/webhook-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-api-key",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -40,139 +42,35 @@ async function checkKioskRateLimit(
 }
 
 
-function ipIsBlocked(ip: string): boolean {
-  // IPv6 loopback / unspecified / link-local / unique-local
-  if (ip === "::1" || ip === "::" || ip.toLowerCase().startsWith("fe80:") ||
-      ip.toLowerCase().startsWith("fc") || ip.toLowerCase().startsWith("fd")) return true;
-  // IPv4-mapped IPv6 -> extract
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  const v4 = mapped ? mapped[1] : ip;
-  const parts = v4.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
-    // Not IPv4 - if it was IPv6 and passed checks above, allow
-    return ip.includes(":") ? false : true;
-  }
-  const [a, b] = parts;
-  if (a === 10) return true;
-  if (a === 127) return true;
-  if (a === 0) return true;
-  if (a === 169 && b === 254) return true; // link-local + cloud metadata
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-  if (a >= 224) return true; // multicast/reserved
-  return false;
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+// Events a webhook or Zapier subscription may listen for. Drafts never produce an event.
+const HOOK_EVENTS = ["envelope.sent", "envelope.viewed", "envelope.completed", "envelope.expired", "envelope.canceled"];
+const MAX_HOOKS_PER_ORG = 20;
+
+const WAIVER_FIELDS =
+  "id, status, signer_email, signer_name, booking_id, listing_id, is_group_waiver, signed_at, created_at, template_versions!inner(template_id, templates(name))";
+
+// One shape everywhere: lists, single lookups and webhook payloads carry the same fields.
+function shapeWaiver(e: any) {
+  return {
+    id: e.id,
+    waiver_id: e.id,
+    status: e.status,
+    signer_name: e.signer_name ?? null,
+    signer_email: e.signer_email ?? null,
+    booking_id: e.booking_id ?? null,
+    listing_id: e.listing_id ?? null,
+    template_id: e.template_versions?.template_id ?? null,
+    template_name: e.template_versions?.templates?.name ?? null,
+    is_group_waiver: Boolean(e.is_group_waiver),
+    created_at: e.created_at,
+    signed_at: e.signed_at ?? null,
+  };
 }
 
-async function isSafeWebhookUrl(rawUrl: string): Promise<boolean> {
-  let url: URL;
-  try { url = new URL(rawUrl); } catch { return false; }
-  if (url.protocol !== "https:") return false;
-  const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (!host || host.toLowerCase() === "localhost" || host.endsWith(".localhost") ||
-      host.endsWith(".internal") || host.endsWith(".local")) return false;
-  // If host is a literal IP, check directly
-  const isLiteralIp = /^[\d.]+$/.test(host) || host.includes(":");
-  try {
-    if (isLiteralIp) {
-      if (ipIsBlocked(host)) return false;
-    } else {
-      const [a, aaaa] = await Promise.allSettled([
-        (Deno as any).resolveDns(host, "A"),
-        (Deno as any).resolveDns(host, "AAAA"),
-      ]);
-      const ips: string[] = [];
-      if (a.status === "fulfilled") ips.push(...(a.value as string[]));
-      if (aaaa.status === "fulfilled") ips.push(...(aaaa.value as string[]));
-      if (ips.length === 0) return false;
-      if (ips.some(ipIsBlocked)) return false;
-    }
-  } catch {
-    return false;
-  }
-  return true;
-}
-
-async function dispatchWebhooks(
-  supabase: any,
-  orgId: string,
-  eventType: string,
-  payload: Record<string, any>
-) {
-  try {
-    const { data: endpoints } = await supabase
-      .from("webhook_endpoints")
-      .select("id, url, secret, events")
-      .eq("org_id", orgId)
-      .eq("is_active", true);
-
-    if (!endpoints?.length) return;
-
-    const body = JSON.stringify({ event: eventType, data: payload, timestamp: new Date().toISOString() });
-
-    for (const ep of endpoints) {
-      if (!(ep.events as string[])?.includes(eventType)) continue;
-
-      if (!(await isSafeWebhookUrl(ep.url))) {
-        await supabase.from("webhook_deliveries").insert({
-          webhook_endpoint_id: ep.id,
-          event_type: eventType,
-          payload,
-          response_status: 0,
-          response_body: "Blocked: webhook URL failed SSRF safety validation (must be https to a public host)",
-        });
-        continue;
-      }
-
-
-
-      // HMAC-SHA256 signature using the stored secret hash as the signing key
-      const encoder = new TextEncoder();
-      const key = await crypto.subtle.importKey(
-        "raw",
-        encoder.encode(ep.secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
-      );
-      const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
-      const signature = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-      try {
-        const res = await fetch(ep.url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Webhook-Signature": `sha256=${signature}`,
-            "X-Webhook-Event": eventType,
-          },
-          body,
-          redirect: "manual",
-        });
-
-
-        await supabase.from("webhook_deliveries").insert({
-          webhook_endpoint_id: ep.id,
-          event_type: eventType,
-          payload,
-          response_status: res.status,
-          response_body: await res.text().catch(() => null),
-          delivered_at: res.ok ? new Date().toISOString() : null,
-        });
-      } catch (err: any) {
-        await supabase.from("webhook_deliveries").insert({
-          webhook_endpoint_id: ep.id,
-          event_type: eventType,
-          payload,
-          response_status: 0,
-          response_body: err.message,
-        });
-      }
-    }
-  } catch (e) {
-    console.error("Webhook dispatch error:", e);
-  }
-}
+const isoOrNull = (v: string | null) => (v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -523,10 +421,7 @@ serve(async (req: Request) => {
         }
       }
 
-      // Dispatch webhook
-      await dispatchWebhooks(supabase, orgId, "envelope.sent", {
-        id: envelope.id, status: "sent", signer_email, signing_url: signingUrl,
-      });
+      // The "sent" notification is captured by the database when the waiver row is created.
 
       // Trigger auto-recharge if needed
       if (credit?.needs_recharge) {
@@ -559,25 +454,88 @@ serve(async (req: Request) => {
       });
     }
 
-    // GET /envelopes/:id - Get envelope status
-    if (req.method === "GET" && path.match(/^\/envelopes\/[^/]+$/)) {
-      const envelopeId = path.split("/")[2];
-      const { data: envelope, error } = await supabase
-        .from("envelopes")
-        .select("id, status, signer_email, signer_name, booking_id, listing_id, signed_at, created_at")
-        .eq("id", envelopeId)
-        .eq("org_id", orgId)
-        .single();
+    // GET /me - who this key belongs to (used by Zapier to test and label the connection)
+    if (req.method === "GET" && (path === "/me" || path === "/me/")) {
+      const [{ data: org }, { data: wallet }] = await Promise.all([
+        supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+        supabase.from("wallets").select("credits").eq("org_id", orgId).maybeSingle(),
+      ]);
+      return json({ organization: org?.name ?? null, credits_remaining: Number(wallet?.credits ?? 0) });
+    }
 
-      if (error || !envelope) {
-        return new Response(JSON.stringify({ error: "Envelope not found" }), {
-          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+    // POST /hooks - subscribe a URL to one or more events (Zapier calls this when a Zap is switched on)
+    if (req.method === "POST" && (path === "/hooks" || path === "/hooks/")) {
+      const body = await req.json().catch(() => ({}));
+      const targetUrl = String(body.target_url ?? body.hookUrl ?? body.url ?? "").trim();
+      const events: string[] = Array.isArray(body.events) ? body.events.map(String) : body.event ? [String(body.event)] : [];
+      if (!targetUrl || targetUrl.length > 2000) return json({ error: "target_url is required" }, 400);
+      if (!events.length || events.some((e) => !HOOK_EVENTS.includes(e))) {
+        return json({ error: `event must be one of: ${HOOK_EVENTS.join(", ")}` }, 400);
       }
+      if (!(await isSafeWebhookUrl(targetUrl))) return json({ error: "target_url must be a public https address" }, 400);
+      const { count } = await supabase.from("webhook_endpoints").select("id", { count: "exact", head: true }).eq("org_id", orgId);
+      if ((count ?? 0) >= MAX_HOOKS_PER_ORG) return json({ error: `Limit of ${MAX_HOOKS_PER_ORG} subscriptions reached` }, 409);
+      const secret = `whsec_${crypto.randomUUID().replace(/-/g, "")}${crypto.randomUUID().replace(/-/g, "")}`;
+      const { data: hook, error } = await supabase
+        .from("webhook_endpoints")
+        .insert({ org_id: orgId, url: targetUrl, secret, events: [...new Set(events)] })
+        .select("id, url, events, created_at")
+        .single();
+      if (error) throw error;
+      return json({ id: hook.id, target_url: hook.url, events: hook.events, secret, created_at: hook.created_at }, 201);
+    }
 
-      return new Response(JSON.stringify(envelope), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    // DELETE /hooks/:id - unsubscribe (Zapier calls this when a Zap is switched off). Safe to repeat.
+    if (req.method === "DELETE" && path.match(/^\/hooks\/[0-9a-f-]{36}$/i)) {
+      const { data: removed, error } = await supabase
+        .from("webhook_endpoints").delete().eq("id", path.split("/")[2]).eq("org_id", orgId).select("id");
+      if (error) throw error;
+      return json({ success: true, removed: removed?.length ?? 0 });
+    }
+
+    // GET /hooks - list this account's subscriptions
+    if (req.method === "GET" && (path === "/hooks" || path === "/hooks/")) {
+      const { data, error } = await supabase
+        .from("webhook_endpoints").select("id, url, events, is_active, created_at").eq("org_id", orgId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return json((data ?? []).map((h: any) => ({ id: h.id, target_url: h.url, events: h.events, is_active: h.is_active, created_at: h.created_at })));
+    }
+
+    // GET /completions - every completed signature, newest signature first: individual waivers plus
+    // each person who signed a group waiver. Same fields as the "envelope.completed" notification.
+    if (req.method === "GET" && (path === "/completions" || path === "/completions/")) {
+      const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || url.searchParams.get("page_size") || "25")));
+      const since = isoOrNull(url.searchParams.get("since"));
+      const templateId = url.searchParams.get("template_id");
+      let single = supabase.from("envelopes").select(WAIVER_FIELDS)
+        .eq("org_id", orgId).eq("status", "completed").eq("is_group_waiver", false)
+        .not("signed_at", "is", null).order("signed_at", { ascending: false }).limit(limit);
+      if (since) single = single.gt("signed_at", since);
+      if (templateId) single = single.eq("template_versions.template_id", templateId);
+      let group = supabase.from("group_signatures")
+        .select("id, signer_name, signer_email, signed_at, envelopes!inner(id, org_id, booking_id, listing_id, created_at, template_versions(template_id, templates(name)))")
+        .eq("envelopes.org_id", orgId).order("signed_at", { ascending: false }).limit(limit);
+      if (since) group = group.gt("signed_at", since);
+      const [a, b] = await Promise.all([single, group]);
+      if (a.error) throw a.error;
+      if (b.error) throw b.error;
+      const rows = [
+        ...(a.data ?? []).map(shapeWaiver),
+        ...(b.data ?? []).map((g: any) => ({
+          ...shapeWaiver({ ...g.envelopes, status: "completed", is_group_waiver: true }),
+          id: g.id, signer_name: g.signer_name ?? null, signer_email: g.signer_email ?? null, signed_at: g.signed_at,
+        })).filter((r: any) => !templateId || r.template_id === templateId),
+      ].sort((x: any, y: any) => Date.parse(y.signed_at) - Date.parse(x.signed_at)).slice(0, limit);
+      return json(url.searchParams.get("format") === "array" ? rows : { data: rows });
+    }
+
+    // GET /envelopes/:id - Get one waiver
+    if (req.method === "GET" && path.match(/^\/envelopes\/[^/]+$/)) {
+      const { data: envelope, error } = await supabase
+        .from("envelopes").select(WAIVER_FIELDS).eq("id", path.split("/")[2]).eq("org_id", orgId).maybeSingle();
+      if (error || !envelope) return json({ error: "Envelope not found" }, 404);
+      return json(shapeWaiver(envelope));
     }
 
     // POST /envelopes/:id/cancel - Cancel envelope
@@ -603,67 +561,56 @@ serve(async (req: Request) => {
         metadata: { source: "api" },
       });
 
-      await dispatchWebhooks(supabase, orgId, "envelope.canceled", { id: envelopeId });
-
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // GET /envelopes - List envelopes with pagination
+    // GET /envelopes - List waivers.
+    //   status=<status>      one status only
+    //   sent=true            everything that was actually sent (drafts are left out)
+    //   order_by=signed_at   newest signature first (default: newest created first)
+    //   signed_after / created_after=<ISO time>, template_id=<id>, format=array
     if (req.method === "GET" && (path === "/envelopes" || path === "/envelopes/")) {
       const page = Math.max(1, parseInt(url.searchParams.get("page") || "1"));
       const pageSize = Math.min(100, Math.max(1, parseInt(url.searchParams.get("page_size") || "20")));
-      const status = url.searchParams.get("status");
       const from = (page - 1) * pageSize;
-      const to = from + pageSize - 1;
+      const status = url.searchParams.get("status");
+      const bySigned = url.searchParams.get("order_by") === "signed_at";
+      const signedAfter = isoOrNull(url.searchParams.get("signed_after"));
+      const createdAfter = isoOrNull(url.searchParams.get("created_after"));
+      const templateId = url.searchParams.get("template_id");
 
-      let query = supabase
-        .from("envelopes")
-        .select("id, status, signer_email, signer_name, booking_id, listing_id, signed_at, created_at", { count: "exact" })
-        .eq("org_id", orgId)
-        .order("created_at", { ascending: false })
-        .range(from, to);
-
+      let query = supabase.from("envelopes").select(WAIVER_FIELDS, { count: "exact" }).eq("org_id", orgId);
       if (status) query = query.eq("status", status);
+      if (url.searchParams.get("sent") === "true") query = query.neq("status", "draft");
+      if (signedAfter) query = query.gt("signed_at", signedAfter);
+      if (createdAfter) query = query.gt("created_at", createdAfter);
+      if (templateId) query = query.eq("template_versions.template_id", templateId);
+      query = bySigned
+        ? query.not("signed_at", "is", null).order("signed_at", { ascending: false })
+        : query.order("created_at", { ascending: false });
 
-      const { data, count, error } = await query;
+      const { data, count, error } = await query.range(from, from + pageSize - 1);
       if (error) throw error;
-
-      return new Response(JSON.stringify({
-        data: data || [],
-        total: count || 0,
-        page,
-        page_size: pageSize,
-        total_pages: Math.ceil((count || 0) / pageSize),
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      const rows = (data || []).map(shapeWaiver);
+      if (url.searchParams.get("format") === "array") return json(rows);
+      return json({ data: rows, total: count || 0, page, page_size: pageSize, total_pages: Math.ceil((count || 0) / pageSize) });
     }
 
-    // GET /templates - List templates with pagination
+    // GET /templates - List templates (active=true for templates that can be sent; format=array)
     if (req.method === "GET" && (path === "/templates" || path === "/templates/")) {
       const page = Math.max(1, parseInt(url.searchParams.get("page") || "1"));
       const pageSize = Math.min(100, Math.max(1, parseInt(url.searchParams.get("page_size") || "20")));
       const from = (page - 1) * pageSize;
-      const to = from + pageSize - 1;
-
-      const { data: templates, count } = await supabase
-        .from("templates")
+      let query = supabase.from("templates")
         .select("id, name, description, is_active, created_at", { count: "exact" })
-        .eq("org_id", orgId)
-        .order("created_at", { ascending: false })
-        .range(from, to);
-
-      return new Response(JSON.stringify({
-        data: templates || [],
-        total: count || 0,
-        page,
-        page_size: pageSize,
-        total_pages: Math.ceil((count || 0) / pageSize),
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+        .eq("org_id", orgId).order("created_at", { ascending: false });
+      if (url.searchParams.get("active") === "true") query = query.eq("is_active", true);
+      const { data: templates, count, error } = await query.range(from, from + pageSize - 1);
+      if (error) throw error;
+      if (url.searchParams.get("format") === "array") return json(templates || []);
+      return json({ data: templates || [], total: count || 0, page, page_size: pageSize, total_pages: Math.ceil((count || 0) / pageSize) });
     }
 
     return new Response(JSON.stringify({ error: "Not found" }), {
