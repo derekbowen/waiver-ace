@@ -27,7 +27,7 @@
 - Owner's real authenticated draft flow: upload a real PDF, save recipient and field, reload private PDF, verify Send enabled at five credits on desktop and 375px, delete only created QA draft. No Send click, email, or charge. Original owner draft retained; owner balance unchanged at 173 credits; signature ledger rows remain zero.
 - Guest browser flow: full review gate, Unicode name, consent, submit and download view passed on desktop and 375px **with simulated responses**, not a live signature or inbox test.
 - Live `esign` status confirms `ready/enabled/sending=true`, price five, owner balance unchanged. Unauthenticated guessed token returns 404.
-- Website build passes. Production publication/route verification is recorded below after publishing.
+- Website build passes. Published to the existing production website; the live private guest route serves the new signing page, rejects an invalid token, and sets `noindex,nofollow,noarchive`. Signed-in production sending and actual inbox placement are not claimed.
 
 ## Not verified / handoff
 
