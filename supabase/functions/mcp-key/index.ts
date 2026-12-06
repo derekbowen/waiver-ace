@@ -293,8 +293,10 @@ const TOOLS: Tool[] = [
         metadata: { source: "agent_key", agent_key_id: agent.id, signer_email: args.signer_email },
       });
 
+      // The service client sends no Authorization header on its own; the email sender requires one.
       const { error: emailErr } = await admin.functions.invoke("send-signing-email", {
-        body: { envelope_id: envelope.id },
+        headers: { Authorization: `Bearer ${SERVICE_ROLE}` },
+        body: { envelope_id: envelope.id, org_id: agent.org_id },
       });
 
       return {

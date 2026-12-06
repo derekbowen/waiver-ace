@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
+import { isTrustedServiceBearer } from "../_shared/service-auth.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -31,24 +32,14 @@ serve(async (req) => {
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      { global: { headers: { Authorization: authHeader } } }
-    );
-
     const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const userId = claimsData.claims.sub;
-    const { envelope_id } = await req.json();
-
+    const adminClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      { auth: { persistSession: false } }
+    );
+    const body = await req.json();
+    const envelope_id = body?.envelope_id;
     if (!envelope_id) {
       return new Response(JSON.stringify({ error: 'Missing required field: envelope_id' }), {
         status: 400,
@@ -56,19 +47,33 @@ serve(async (req) => {
       });
     }
 
-    const adminClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      { auth: { persistSession: false } }
-    );
+    // Our own server code (Agent Access) has already verified its organization and names it explicitly;
+    // everyone else must be a signed-in member, and the waiver must belong to their organization.
+    let orgId: string | null = null;
+    if (await isTrustedServiceBearer(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', token)) {
+      orgId = typeof body.org_id === 'string' ? body.org_id : null;
+    } else {
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+      if (claimsError || !claimsData?.claims) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: profile } = await adminClient
+        .from('profiles')
+        .select('org_id')
+        .eq('user_id', claimsData.claims.sub)
+        .single();
+      orgId = profile?.org_id ?? null;
+    }
 
-    const { data: profile } = await adminClient
-      .from('profiles')
-      .select('org_id')
-      .eq('user_id', userId)
-      .single();
-
-    if (!profile?.org_id) {
+    if (!orgId) {
       return new Response(JSON.stringify({ error: 'User has no organization' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -88,7 +93,7 @@ serve(async (req) => {
       });
     }
 
-    if (envelope.org_id !== profile.org_id) {
+    if (envelope.org_id !== orgId) {
       return new Response(JSON.stringify({ error: 'Forbidden' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -116,7 +121,7 @@ serve(async (req) => {
     const { data: org } = await adminClient
       .from('organizations')
       .select('name')
-      .eq('id', profile.org_id)
+      .eq('id', orgId)
       .single();
 
     const origin = 'https://rentalwaivers.com';
