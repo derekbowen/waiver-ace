@@ -54,7 +54,13 @@ export function createSignatureService(db: SupabaseClient) {
         templateName: 'esign-notice', recipientEmail: normalized, idempotencyKey: id,
         templateData: { kind, name, orgName: org?.name, title: row.title, message: row.message, actionUrl },
       } });
-      if (error || (!data?.success && data?.reason !== 'email_suppressed')) throw new Error('Email is waiting for retry.');
+      if (error || (!data?.success && data?.reason !== 'email_suppressed')) {
+        // Record why the email sender refused, so a stuck notice can be diagnosed from logs (no recipient data).
+        const ctx = (error as any)?.context;
+        const detail = ctx && typeof ctx.text === 'function' ? await ctx.text().catch(() => '') : JSON.stringify(data ?? null);
+        console.error('esign email refused', kind, ctx?.status ?? 'no-status', String(detail).slice(0, 300));
+        throw new Error('Email is waiting for retry.');
+      }
       const { error: updateError } = await db.from('esign_email_dispatches').update({ status: data?.reason === 'email_suppressed' ? 'suppressed' : 'enqueued', updated_at: new Date().toISOString() }).eq('message_id', id);
       if (updateError) throw updateError;
     } catch (error) {

@@ -2,6 +2,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
+import { isTrustedServiceBearer } from '../_shared/service-auth.ts'
 
 // Configuration baked in at scaffold time
 const SITE_NAME = "rentalwaivers"
@@ -51,19 +52,26 @@ Deno.serve(async (req) => {
 
   // Enforce real user (or service-role) — reject bare anon-key callers
   const authHeader = req.headers.get('Authorization') || ''
-  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
-  const isServiceRole = bearer.length > 0 && bearer === supabaseServiceKey
+  // Server callers using the current key format send their credential in `apikey` with no Authorization header.
+  const bearer = authHeader.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : (req.headers.get('apikey') || '').trim()
+  // Accept every live service credential (not only this function's copy), verified by the database.
+  const isServiceRole = await isTrustedServiceBearer(supabaseUrl, supabaseServiceKey, bearer || undefined)
   if (!isServiceRole) {
     if (!bearer) {
+      console.error('send refused: no authorization header')
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
     const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
+      global: { headers: { Authorization: `Bearer ${bearer}` } },
     })
     const { data: userData, error: userErr } = await authClient.auth.getUser(bearer)
     if (userErr || !userData?.user) {
+      // Shape only, never the credential: tells a missing header apart from an unrecognised service caller.
+      console.error('send refused: caller not recognised', { tokenShape: bearer.split('.').length === 3 ? 'jwt' : 'opaque', sameAsLocalKey: bearer === supabaseServiceKey, userError: userErr?.message })
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
