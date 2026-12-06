@@ -43,5 +43,3 @@
 - AI waiver generations are claimed, charged and refunded only by the begin/finish_ai_waiver_generation database routines keyed by a browser request id; the ai-waiver-builder function hides the feature when they are absent, so a retry, double-click or failed draft can never cost credits twice.
 - E-signature requests change state only through the esign_* database routines; credits are held at send (esign_hold) and returned once (esign_release), so existing charges are untouched and retries cannot repeat.
 - E-signature field boxes are fractions of the displayed page from top-left; supabase/functions/esign/policy.ts holds its price and limits.
-- The standard API and Agent Access send signing invitations only by calling send-signing-email with an explicit service Authorization header and the organization they verified; neither talks to an email provider itself, and the API accepts only templates and waivers owned by the key's organization.
-- Server code awaits every database write, including usage timestamps: an un-awaited query builder never runs.
