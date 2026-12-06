@@ -1,5 +1,9 @@
 # Roadmap
 
+## Homepage SEO opportunity (Dec 6, 2026)
+- [x] Clarify rental/hospitality title, description and opening copy; retain audiences and the 100-free-signature offer; preserve the supplied 351-impression / 7-click / 1.99%-CTR / 21.3-position baseline in docs/seo/homepage-search-result-2026-12-06.md.
+- [x] Desktop/375px homepage, unique title/description/canonical and signup link verified without runtime errors; 10 existing signup/pricing tests passed. Correction ready for SEO rescan; live wording requires the next publish.
+
 ## AI waiver builder (first one free, then 20 credits)
 - [x] Owner decisions saved: first AI waiver free per account, later ones 20 credits; QR sign stays 5 credits.
 - [x] Database change drafted (docs/ai-waiver/migration.sql, rollback.sql); 56 isolated checks passed on a structure-only copy of the live schema.

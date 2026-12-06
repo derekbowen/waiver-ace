@@ -31,19 +31,20 @@ export function Hero() {
         <div className="animate-fade-in text-left">
           <p className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/80 px-3 py-1 text-xs font-medium text-ink-muted backdrop-blur">
             <ShieldCheckIcon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-            Digital waivers for hospitality operators
+            Rental Waivers · Rentals & hospitality
           </p>
 
           <h1
             id="hero-heading"
             className="mt-5 max-w-xl font-display text-[2.4rem] font-bold leading-[1.03] tracking-tight text-ink sm:text-[3.25rem] lg:text-[3.75rem]">
 
-            Digital waiver software that collects every guest signature before check-in.
+            Digital waiver software for rentals and hospitality.
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
-            Create, send, and track digital waivers for vacation rentals, amenities, equipment, and guest
-            activities—from one simple dashboard.
+            Collect guest liability waivers before check-in—by phone or QR code. Create, send, and track
+            waivers for vacation rentals, amenities, equipment, and guest activities, including kayak,
+            bounce house, and pool rentals—all from one dashboard.
           </p>
 
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
