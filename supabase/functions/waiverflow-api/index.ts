@@ -40,61 +40,6 @@ async function checkKioskRateLimit(
 }
 
 
-function generateSigningEmailHtml({ signerName, signingUrl, templateName, organizationName }: {
-  signerName?: string;
-  signingUrl: string;
-  templateName?: string;
-  organizationName?: string;
-}): string {
-  const orgName = escapeHtml(organizationName || "Rental Waivers");
-  const displayName = escapeHtml(signerName || "there");
-  const docName = escapeHtml(templateName || "Waiver Agreement");
-
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-  <div style="text-align: center; margin-bottom: 32px;">
-    <h1 style="font-size: 24px; font-weight: 600; margin: 0;">${orgName}</h1>
-  </div>
-  
-  <p style="font-size: 16px; margin-bottom: 16px;">Hi ${displayName},</p>
-  
-  <p style="font-size: 16px; margin-bottom: 24px;">
-    You have a document that requires your signature: <strong>${docName}</strong>
-  </p>
-  
-  <p style="font-size: 16px; margin-bottom: 24px;">
-    Please review and sign the document by clicking the button below:
-  </p>
-  
-  <div style="text-align: center; margin: 32px 0;">
-    <a href="${signingUrl}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 500; font-size: 16px;">
-      Review & Sign Document
-    </a>
-  </div>
-  
-  <p style="font-size: 14px; color: #64748b; margin-top: 32px;">
-    If the button doesn't work, copy and paste this link into your browser:
-    <br>
-    <a href="${signingUrl}" style="color: #3b82f6; word-break: break-all;">${signingUrl}</a>
-  </p>
-  
-  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0;">
-  
-  <p style="font-size: 12px; color: #94a3b8; text-align: center;">
-    This email was sent by ${orgName} via Rental Waivers.<br>
-    If you did not expect this email, please ignore it.
-  </p>
-</body>
-</html>
-  `;
-}
-
 function ipIsBlocked(ip: string): boolean {
   // IPv6 loopback / unspecified / link-local / unique-local
   if (ip === "::1" || ip === "::" || ip.toLowerCase().startsWith("fe80:") ||
@@ -454,7 +399,21 @@ serve(async (req: Request) => {
         });
       }
 
-      // Get current template version with template name
+      // The template must belong to the key's own organization.
+      const { data: template } = await supabase
+        .from("templates")
+        .select("name, require_photo, require_video")
+        .eq("id", template_id)
+        .eq("org_id", orgId)
+        .maybeSingle();
+
+      if (!template) {
+        return new Response(JSON.stringify({ error: "Template not found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Get current template version
       const { data: version } = await supabase
         .from("template_versions")
         .select("id, template_id")
@@ -467,13 +426,6 @@ serve(async (req: Request) => {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-
-      // Get template name and features
-      const { data: template } = await supabase
-        .from("templates")
-        .select("name, require_photo, require_video")
-        .eq("id", template_id)
-        .single();
 
       // Get organization name and branding
       const { data: org } = await supabase
@@ -543,38 +495,31 @@ serve(async (req: Request) => {
       const baseUrl = Deno.env.get("SITE_URL") || "https://rentalwaivers.com";
       const signingUrl = `${baseUrl}/sign/${envelope.signing_token}`;
 
-      // Send email if requested
+      // Send the invitation through the shared signing-email sender (same sender,
+      // template, send log and per-waiver cap as the dashboard and Agent Access).
       let emailSent = false;
+      let emailError: string | null = null;
       if (send_email) {
         try {
-          const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-          if (RESEND_API_KEY) {
-            const emailResponse = await fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: {
-                "Authorization": `Bearer ${RESEND_API_KEY}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                from: "WaiverFlow <onboarding@resend.dev>",
-                to: [signer_email],
-                subject: `Action Required: Please sign "${template?.name || 'Waiver Agreement'}"`,
-                html: generateSigningEmailHtml({
-                  signerName: signer_name,
-                  signingUrl,
-                  templateName: template?.name,
-                  organizationName: org?.name,
-                }),
-              }),
-            });
-            const emailData = await emailResponse.json();
-            emailSent = emailResponse.ok;
-            if (!emailResponse.ok) {
-              console.error("Failed to send email:", emailData);
-            }
+          const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+          const emailResponse = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-signing-email`, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${serviceKey}`,
+              "apikey": serviceKey,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ envelope_id: envelope.id, org_id: orgId }),
+          });
+          const emailData = await emailResponse.json().catch(() => ({}));
+          emailSent = emailResponse.ok && emailData?.success === true;
+          if (!emailSent) {
+            emailError = String(emailData?.details || emailData?.error || `Email sender returned ${emailResponse.status}`);
+            console.error("Signing email not sent:", emailResponse.status, emailError);
           }
-        } catch (emailError) {
-          console.error("Error sending email:", emailError);
+        } catch (emailError_) {
+          emailError = "Email sender unreachable";
+          console.error("Error sending email:", emailError_);
         }
       }
 
@@ -607,6 +552,7 @@ serve(async (req: Request) => {
         signing_token: envelope.signing_token,
         created_at: envelope.created_at,
         email_sent: emailSent,
+        ...(emailError ? { email_error: emailError } : {}),
         credits_remaining: credit?.new_balance,
       }), {
         status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -637,13 +583,19 @@ serve(async (req: Request) => {
     // POST /envelopes/:id/cancel - Cancel envelope
     if (req.method === "POST" && path.match(/^\/envelopes\/[^/]+\/cancel$/)) {
       const envelopeId = path.split("/")[2];
-      const { error } = await supabase
+      const { data: canceled, error } = await supabase
         .from("envelopes")
         .update({ status: "canceled" })
         .eq("id", envelopeId)
-        .eq("org_id", orgId);
+        .eq("org_id", orgId)
+        .select("id");
 
       if (error) throw error;
+      if (!canceled?.length) {
+        return new Response(JSON.stringify({ error: "Envelope not found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
       await supabase.from("envelope_events").insert({
         envelope_id: envelopeId,

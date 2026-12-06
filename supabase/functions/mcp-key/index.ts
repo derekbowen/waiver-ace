@@ -42,7 +42,9 @@ async function authenticate(req: Request): Promise<Agent | null> {
     .eq("key_hash", await sha256Hex(token))
     .maybeSingle();
   if (!data || !data.is_active) return null;
-  void admin.from("agent_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
+  // Must be awaited: the query only runs once it is awaited, so `void` never recorded any use.
+  const { error: usedErr } = await admin.from("agent_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
+  if (usedErr) console.error("agent key last_used_at update failed:", usedErr.message);
   return { id: data.id, org_id: data.org_id, access: data.access as Access };
 }
 
@@ -154,7 +156,12 @@ const TOOLS: Tool[] = [
       return {
         ...data,
         signing_token: undefined,
-        signing_url: pending ? `${APP_ORIGIN}/waiver/${data.signing_token}` : null,
+        // Individual waivers open at /sign/<token>; /waiver/<token> is the group page.
+        signing_url: !pending
+          ? null
+          : data.is_group_waiver && data.group_token
+            ? `${APP_ORIGIN}/waiver/${data.group_token}`
+            : `${APP_ORIGIN}/sign/${data.signing_token}`,
         events: events ?? [],
       };
     },
@@ -294,16 +301,28 @@ const TOOLS: Tool[] = [
       });
 
       // The service client sends no Authorization header on its own; the email sender requires one.
-      const { error: emailErr } = await admin.functions.invoke("send-signing-email", {
-        headers: { Authorization: `Bearer ${SERVICE_ROLE}` },
-        body: { envelope_id: envelope.id, org_id: agent.org_id },
-      });
+      let emailSent = false;
+      let emailError: string | null = null;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/send-signing-email`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${SERVICE_ROLE}`, apikey: SERVICE_ROLE, "Content-Type": "application/json" },
+          body: JSON.stringify({ envelope_id: envelope.id, org_id: agent.org_id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        emailSent = res.ok && data?.success === true;
+        if (!emailSent) emailError = String(data?.details || data?.error || `Email sender returned ${res.status}`);
+      } catch {
+        emailError = "Email sender unreachable";
+      }
+      if (emailError) console.error("Signing email not sent:", emailError);
 
       return {
         id: envelope.id,
-        signing_url: `${APP_ORIGIN}/waiver/${envelope.signing_token}`,
+        signing_url: `${APP_ORIGIN}/sign/${envelope.signing_token}`,
         credits_charged: 0,
-        email_sent: !emailErr,
+        email_sent: emailSent,
+        ...(emailError ? { email_error: emailError } : {}),
       };
     },
   },
