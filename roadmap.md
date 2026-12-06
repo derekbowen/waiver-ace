@@ -3,7 +3,8 @@
 ## Public pages: own first-load HTML (Dec 6, 2026)
 - [x] Also covered: 28 help articles (first heading is now the h1), two generator alias pages (canonical to /free-waiver-generator) and the homepage's heading, text and links (in noscript, because that file is the fallback for app routes). /signup and /login left as the plain shell.
 - [x] Build now writes first-load HTML for 1,115 sitemap pages from the real pages (15 integration/playground pages keep their existing files; homepage stays the shell). All 1,130 checked: unique title and description, self canonical, one h1, signup link. 6 tests; priority pages verified raw, rendered and with JavaScript off on a production build. Baseline in docs/seo/first-load-html-2026-12-06.md.
-- [ ] Verify raw HTML + rendered page, before/after table, signup links; publish needs owner approval; then Search Console URL inspection (stored index result only; live test is owner-run).
+- [x] Published Dec 6; 157 live pages checked (own title, self canonical, one h1, text, signup link). Search Console stored results for the five priority URLs: indexed, Google canonical = own URL, last crawled before this change (Oct 10 to Dec 4).
+- [ ] Owner: run Search Console's live test / Request indexing on the priority URLs (not available to the connection); compare the 28-day numbers in docs/seo/first-load-html-2026-12-06.md about a month after Dec 6.
 
 ## Zapier publishing (Dec 6, 2026)
 - [x] Live runs verified: Waiver Completed delivered once, Send Waiver ran; RGBA logo exported to Files.

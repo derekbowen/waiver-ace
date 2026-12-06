@@ -26,3 +26,7 @@ All 1,130 sitemap pages except the homepage: unique title, unique description, s
 | Whole site | 62 | 4,603 | 23.1 |
 
 Also covered: 28 help articles under /docs, /free-liability-waiver and /free-waiver-template (canonical to /free-waiver-generator), and the homepage's heading, text and links inside noscript (its file is also the fallback for signed-in and signing routes). Left as the plain shell: /signup, /login and other app screens.
+
+## Search Console stored inspection (read 2026-12-06, before Google re-crawled)
+
+All five priority URLs: Submitted and indexed, fetch successful, Google-selected canonical equals the page's own URL. Last crawl: rental liability 2026-12-04, bounce house 2026-11-02, boat rental 2026-10-10, hot tub 2026-10-17, template library 2026-11-13. These predate the change; the live test and Request indexing are only available inside Search Console.
