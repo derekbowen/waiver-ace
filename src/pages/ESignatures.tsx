@@ -113,9 +113,7 @@ export default function ESignatures() {
                 {shown.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                     <div className="min-w-0 flex-1 basis-56">
-                      {r.status === "draft"
-                        ? <Link to={`/esignatures/${r.id}`} className="block truncate font-medium underline-offset-2 hover:underline">{r.title}</Link>
-                        : <p className="truncate font-medium">{r.title}</p>}
+                      <Link to={`/esignatures/${r.id}`} className="block truncate font-medium underline-offset-2 hover:underline">{r.title}</Link>
                       <p className="truncate text-xs text-muted-foreground">
                         {r.esign_recipients.map((p) => p.name).join(", ") || "No recipients yet"} · Created {day(r.created_at)}
                         {r.completed_at && ` · Completed ${day(r.completed_at)}`}

@@ -8,7 +8,10 @@ export interface Deps {
   getUserId(token: string): Promise<string | null>;
   getOrgId(userId: string): Promise<string | null>;
   /** ready=false until the database change is approved; enabled is this organization's switch. */
-  status(orgId: string): Promise<{ ready: boolean; enabled: boolean; credits: number }>;
+  status(orgId: string): Promise<{ ready: boolean; enabled: boolean; sending?: boolean; credits: number }>;
+  send(userId: string, orgId: string, requestId: string): Promise<RoutineResult & { email_pending?: boolean }>;
+  voidRequest(userId: string, orgId: string, requestId: string, reason: string): Promise<RoutineResult>;
+  guest(action: string, token: string, values: Record<string, unknown>, consent: boolean, reason: string, ip: string, agent: string): Promise<{ outcome: string; [key: string]: unknown }>;
   inspectPdf(bytes: Uint8Array): Promise<EsignPage[]>;
   sha256(bytes: Uint8Array): Promise<string>;
   requestStatus(orgId: string, requestId: string): Promise<{ exists: boolean; ownedByOrg: boolean; status: string | null }>;
@@ -28,6 +31,11 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
   z.object({ action: z.literal("get"), request_id: uuid }),
   z.object({ action: z.literal("delete_draft"), request_id: uuid }),
+  z.object({ action: z.literal("send"), request_id: uuid }),
+  z.object({ action: z.literal("void"), request_id: uuid, reason: z.string().trim().max(500).default("") }),
+  z.object({ action: z.literal("recipient_open"), token: uuid }),
+  z.object({ action: z.literal("recipient_sign"), token: uuid, values: z.record(z.unknown()), consent: z.boolean() }),
+  z.object({ action: z.literal("recipient_decline"), token: uuid, reason: z.string().trim().max(500).default("") }),
   z.object({
     action: z.literal("save"),
     request_id: uuid,
@@ -56,11 +64,17 @@ const SAVE_MESSAGES: Record<string, [string, number]> = {
   locked: ["This request has already been sent and can't be changed.", 409],
   draft_limit: ["You have 25 unfinished drafts. Send or delete one before starting another.", 409],
   invalid: ["Some details couldn't be saved. Check each recipient's name and email and try again.", 400],
+  incomplete: ["Add your PDF, recipients, and a required signature field for each person.", 400],
+  insufficient_credits: ["You need 5 credits to send this waiver.", 402],
+  outstanding_limit: ["You already have 50 waivers awaiting signature.", 429],
+  rate_limited: ["You've reached the sending limit. Please try again later.", 429],
+  email_suppressed: ["A recipient cannot receive app emails. Use another address they have authorized.", 409],
+  not_found: ["We couldn't find that waiver.", 404],
 };
 
 export function createHandler(deps: Deps) {
   const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { ...deps.cors, "Content-Type": "application/json" } });
+    new Response(JSON.stringify(body), { status, headers: { ...deps.cors, "Content-Type": "application/json", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
   const fail = (code: string, table: Record<string, [string, number]>) => {
     const [error, status] = table[code] ?? ["Something went wrong. Nothing was charged.", 500];
     return json({ error, code }, status);
@@ -70,6 +84,24 @@ export function createHandler(deps: Deps) {
     if (req.method === "OPTIONS") return new Response("ok", { headers: deps.cors });
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+    const isUpload = (req.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
+    let body: z.infer<typeof Body> | null = null;
+    if (!isUpload) {
+      const text = await req.text();
+      if (text.length > 1600000) return json({ error: "The signing details are too large.", code: "too_large" }, 413);
+      let raw: unknown; try { raw = JSON.parse(text); } catch { return json({ error: "Invalid request", code: "invalid" }, 400); }
+      const parsed = Body.safeParse(raw);
+      if (!parsed.success) return json({ error: "Some details are missing or too long.", code: "invalid" }, 400);
+      body = parsed.data;
+      if (body.action === "recipient_open" || body.action === "recipient_sign" || body.action === "recipient_decline") {
+        const result = await deps.guest(body.action, body.token, "values" in body ? body.values : {}, "consent" in body && body.consent,
+          "reason" in body ? body.reason : "", (req.headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim().slice(0,64), (req.headers.get("user-agent") ?? "").slice(0,400));
+        const invalid = ["not_found", "unavailable"].includes(result.outcome);
+        const signingError = body.action === "recipient_sign" && !["signed", "completed", "already_signed"].includes(result.outcome);
+        return json(invalid ? { ...result, error: "This signing link is invalid or unavailable. Contact the rental operator." } : result, invalid ? 404 : signingError ? 409 : 200);
+      }
+    }
+
     // Nobody reaches storage or the database without being a signed-in member of an organization.
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     const userId = token ? await deps.getUserId(token) : null;
@@ -78,7 +110,6 @@ export function createHandler(deps: Deps) {
     if (!orgId) return json({ error: "Finish setting up your business first.", code: "no_organization" }, 403);
     const state = await deps.status(orgId);
 
-    const isUpload = (req.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
     if (isUpload) {
       if (!state.ready || !state.enabled) return fail("disabled", SAVE_MESSAGES);
       const form = await req.formData().catch(() => null);
@@ -100,12 +131,13 @@ export function createHandler(deps: Deps) {
         const code = (err as { code?: string }).code ?? "corrupt";
         return json({ error: PDF_MESSAGES[code] ?? PDF_MESSAGES.corrupt, code }, 400);
       }
-      const key = `${orgId}/${requestId.data}/source.pdf`;
+      const hash = await deps.sha256(bytes);
+      const key = `${orgId}/${requestId.data}/source-${hash}.pdf`;
       await deps.store(key, bytes);
       const title = String(form?.get("title") ?? "").trim().slice(0, 200) || file.name.replace(/\.pdf$/i, "").slice(0, 200) || "Untitled document";
       const saved = await deps.saveDraft(userId, orgId, requestId.data, {
         ...(existing.exists ? {} : { title }),
-        source: { storage_key: key, sha256: await deps.sha256(bytes), size: bytes.byteLength, pages },
+        source: { storage_key: key, sha256: hash, size: bytes.byteLength, pages },
       });
       if (saved.outcome !== "saved") {
         if (!existing.exists) await deps.remove(key).catch(() => undefined);   // no draft was created: leave nothing behind
@@ -114,16 +146,22 @@ export function createHandler(deps: Deps) {
       return json({ request_id: requestId.data, title, pages, size: bytes.byteLength });
     }
 
-    const parsed = Body.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return json({ error: "Some details are missing or too long.", code: "invalid", fields: parsed.error.flatten().fieldErrors }, 400);
-    const body = parsed.data;
+    if (!body) return json({ error: "Invalid request", code: "invalid" }, 400);
 
-    // Sending stays off in this release: recipient signing and verified email delivery are not live yet.
-    const summary = { ready: state.ready, enabled: state.ready && state.enabled, sending: false, cost: ESIGN_COST, credits: state.credits };
+    const summary = { ready: state.ready, enabled: state.ready && state.enabled, sending: state.ready && state.enabled && state.sending === true, cost: ESIGN_COST, credits: state.credits };
     if (body.action === "status") return json(summary);
     if (!summary.enabled) return fail("disabled", SAVE_MESSAGES);
 
     switch (body.action) {
+      case "send": {
+        if (!summary.sending) return fail("disabled", SAVE_MESSAGES);
+        const result = await deps.send(userId, orgId, body.request_id);
+        return ["sent", "duplicate"].includes(result.outcome) ? json({ sent: true, status: result.status, email_pending: result.email_pending === true }) : fail(result.outcome, SAVE_MESSAGES);
+      }
+      case "void": {
+        const result = await deps.voidRequest(userId, orgId, body.request_id, body.reason);
+        return ["voided", "unchanged"].includes(result.outcome) ? json(result) : fail(result.outcome, SAVE_MESSAGES);
+      }
       case "list":
         return json({ requests: await deps.list(orgId), ...summary });
       case "get": {

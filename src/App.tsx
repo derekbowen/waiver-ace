@@ -93,6 +93,7 @@ const ContractScanner = lazy(() => import("./pages/ContractScanner"));
 const Documents = lazy(() => import("./pages/Documents"));
 const ESignatures = lazy(() => import("./pages/ESignatures"));
 const ESignatureRequest = lazy(() => import("./pages/ESignatureRequest"));
+const ESignatureSigning = lazy(() => import("./pages/ESignatureSigning"));
 const CreditDispute = lazy(() => import("./pages/CreditDispute"));
 const AuditLog = lazy(() => import("./pages/AuditLog"));
 const ListingAnalyzer = lazy(() => import("./pages/ListingAnalyzer"));
@@ -152,6 +153,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="/sign/:token" element={<SigningPage />} />
+            <Route path="/esign/sign/:token" element={<ESignatureSigning />} />
             <Route path="/waiver/:groupToken" element={<GroupSigningPage />} />
             <Route path="/waiver/kiosk/:templateId" element={<KioskPage />} />
             <Route path="/waiver/qr/:code" element={<KioskPage />} />

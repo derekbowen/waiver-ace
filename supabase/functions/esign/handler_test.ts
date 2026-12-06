@@ -22,6 +22,9 @@ function setup(over: Partial<Deps> = {}, saved: RoutineResult = { outcome: "save
     getUserId: async (t) => (t === "good" ? "user-1" : null),
     getOrgId: async () => "org-1",
     status: async () => ({ ready: true, enabled: true, credits: 40 }),
+    send: async () => ({ outcome: "sent", status: "sent" }),
+    voidRequest: async () => ({ outcome: "voided" }),
+    guest: async () => ({ outcome: "not_found" }),
     inspectPdf: async (b) => { calls.inspect++; return await inspectPdf(b); },
     sha256: async () => "a".repeat(64),
     requestStatus: async () => ({ exists: false, ownedByOrg: false, status: null }),
@@ -79,8 +82,8 @@ Deno.test("a real PDF is stored in the organization's own folder with its page s
   const res = await handler(upload(await pdf()));
   assertEquals(res.status, 200);
   assertEquals((await res.json()).pages, [{ width: 612, height: 792, rotation: 0 }, { width: 612, height: 792, rotation: 90 }]);
-  assertEquals(calls.store, [`org-1/${REQ}/source.pdf`]);
-  assertEquals((calls.save[0].source as { storage_key: string }).storage_key, `org-1/${REQ}/source.pdf`);
+  assertEquals(calls.store, [`org-1/${REQ}/source-${"a".repeat(64)}.pdf`]);
+  assertEquals((calls.save[0].source as { storage_key: string }).storage_key, `org-1/${REQ}/source-${"a".repeat(64)}.pdf`);
   assertEquals(calls.save[0].title, "lease");
 });
 
@@ -119,7 +122,7 @@ Deno.test("one organization cannot upload into another's request", async () => {
 Deno.test("when the draft limit refuses a new upload the file is removed again", async () => {
   const { handler, calls } = setup({}, { outcome: "draft_limit" });
   assertEquals((await handler(upload(await pdf()))).status, 409);
-  assertEquals(calls.remove, [`org-1/${REQ}/source.pdf`]);
+  assertEquals(calls.remove, [`org-1/${REQ}/source-${"a".repeat(64)}.pdf`]);
 });
 
 Deno.test("a draft is saved with its recipients and fields", async () => {
@@ -141,4 +144,32 @@ Deno.test("deleting a draft also removes its stored document", async () => {
   const { handler, calls } = setup();
   assertEquals((await handler(post({ action: "delete_draft", request_id: REQ }))).status, 200);
   assertEquals(calls.remove, ["org-1/x/source.pdf"]);
+});
+
+Deno.test("only a switched-on organization can send", async () => {
+  let sent = 0;
+  const {handler} = setup({ status:async()=>({ready:true,enabled:false,sending:true,credits:40}),send:async()=>{sent++;return {outcome:"sent"};} });
+  assertEquals((await handler(post({action:"send",request_id:REQ}))).status,403);
+  assertEquals(sent,0);
+});
+Deno.test("sending is independently disabled unless explicitly ready", async () => {
+  const {handler} = setup();
+  assertEquals((await handler(post({action:"send",request_id:REQ}))).status,403);
+});
+Deno.test("a real sender receives the sent status without guest tokens", async () => {
+  const {handler} = setup({status:async()=>({ready:true,enabled:true,sending:true,credits:40})});
+  assertEquals(await (await handler(post({action:"send",request_id:REQ}))).json(),{sent:true,status:"sent",email_pending:false});
+});
+Deno.test("a held request with pending mail does not claim that nothing was charged", async () => {
+  const {handler} = setup({status:async()=>({ready:true,enabled:true,sending:true,credits:40}),send:async()=>({outcome:"duplicate",status:"sent",email_pending:true})});
+  assertEquals(await (await handler(post({action:"send",request_id:REQ}))).json(),{sent:true,status:"sent",email_pending:true});
+});
+Deno.test("guests need their private UUID, not an account", async () => {
+  const {handler} = setup({getUserId:async()=>{throw new Error("guest path must not use user auth");},guest:async()=>({outcome:"ready",fields:[]})});
+  assertEquals((await handler(post({action:"recipient_open",token:REQ},""))).status,200);
+  assertEquals((await handler(post({action:"recipient_open",token:"guess"},""))).status,400);
+});
+Deno.test("guest signing errors never look successful", async () => {
+  const {handler} = setup({guest:async()=>({outcome:"consent_required"})});
+  assertEquals((await handler(post({action:"recipient_sign",token:REQ,values:{},consent:false},""))).status,409);
 });

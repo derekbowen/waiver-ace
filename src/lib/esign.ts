@@ -1,10 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
-  ESIGN_COST, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS,
+  ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS,
   type EsignFieldType, type EsignPage,
-} from "../../supabase/functions/esign/policy";
+} from "../../supabase/functions/_shared/esign/policy";
 
-export { ESIGN_COST, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS };
+export { ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS };
 export type { EsignFieldType, EsignPage };
 
 export interface EsignRecipient { id: string; name: string; email: string }
@@ -70,7 +70,7 @@ export function clampBox(box: EsignBox): EsignBox {
 
 /** A new field centred on the given point (fractions of the displayed page). */
 export function createField(type: EsignFieldType, recipientId: string, pageNumber: number, page: EsignPage, at: { x: number; y: number }, id: string = crypto.randomUUID()): EsignField {
-  const kind = FIELD_KINDS.find((k) => k.type === type)!;
+  const kind = FIELD_KINDS.find((k) => k.type === type) ?? FIELD_KINDS[0];
   const size = displaySize(page);
   const w = kind.width / size.width;
   const h = kind.height / size.height;
@@ -135,7 +135,21 @@ export async function fetchEsignState(): Promise<EsignState> {
 }
 export const listEsignRequests = () => call<EsignState & { requests: EsignRequestSummary[] }>({ action: "list" });
 export const getEsignRequest = (id: string) =>
-  call<{ request: EsignRequestSummary & { esign_fields: EsignField[] }; document_url: string | null }>({ action: "get", request_id: id });
+  call<{ request: EsignRequestSummary & { esign_fields: EsignField[]; esign_events?: { event_type: string; created_at: string }[] }; document_url: string | null; final_url: string | null; emails: {kind: string; status: string}[] }>({ action: "get", request_id: id });
+export const sendEsignRequest = (id: string) => call<{sent: boolean; email_pending: boolean}>({ action: "send", request_id: id });
+export const voidEsignRequest = (id: string) => call<{outcome: string}>({ action: "void", request_id: id, reason: "Voided by rental operator" });
+export interface RecipientWaiver {
+  outcome: string; title?: string; org_name?: string; message?: string; expires_at?: string;
+  recipient?: {id: string; name: string; email: string}; fields: EsignField[]; pages: EsignPage[];
+  document_url: string | null; final_url: string | null;
+}
+export const getRecipientWaiver = (token: string) => call<RecipientWaiver>({action:"recipient_open", token});
+export async function signRecipientWaiver(token: string, values: Record<string, unknown>) {
+  const result = await call<{outcome: string}>({action:"recipient_sign", token, values, consent: true});
+  if (!["signed","completed","already_signed"].includes(result.outcome)) throw new EsignError("Check every required field and try again.",result.outcome);
+  return result;
+}
+export const declineRecipientWaiver = (token: string, reason: string) => call<{outcome: string}>({action:"recipient_decline",token,reason});
 export const deleteEsignDraft = (id: string) => call<{ deleted: true }>({ action: "delete_draft", request_id: id });
 export function uploadEsignPdf(requestId: string, file: File) {
   const form = new FormData();

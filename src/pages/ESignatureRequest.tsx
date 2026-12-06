@@ -7,6 +7,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { BuyCreditsLink } from "@/components/BuyCreditsLink";
 import { FieldEditor, RECIPIENT_COLORS } from "@/components/esign/FieldEditor";
 import { PdfPageView } from "@/components/esign/PdfPageView";
+import { RequestDetails } from "@/components/esign/RequestDetails";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_RECIPIENTS, canAffordEsign, fetchEsignState, fieldLabel, fieldProblems, getEsignRequest,
-  pruneFields, recipientProblems, saveEsignDraft, uploadEsignPdf, type EsignField, type EsignPage, type EsignRecipient,
+  pruneFields, recipientProblems, saveEsignDraft, sendEsignRequest, uploadEsignPdf, type EsignField, type EsignPage, type EsignRecipient,
 } from "@/lib/esign";
 import { openPdf, type PDFDocumentProxy } from "@/lib/esign-pdf";
 
@@ -27,7 +28,7 @@ export default function ESignatureRequest() {
   const { id: routeId } = useParams();
   const isNew = !routeId || routeId === "new";
   const newId = useMemo(() => crypto.randomUUID(), []);   // one id per request: a retried upload or save reuses it
-  const id = isNew ? newId : routeId!;
+  const id = isNew ? newId : routeId ?? newId;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -42,7 +43,7 @@ export default function ESignatureRequest() {
   const [pages, setPages] = useState<EsignPage[]>([]);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [fileName, setFileName] = useState("");
-  const [busy, setBusy] = useState<"upload" | "save" | null>(null);
+  const [busy, setBusy] = useState<"upload" | "save" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const hydrated = useRef(false);   // true once this screen holds the working copy, so a background reload never overwrites edits
@@ -113,13 +114,24 @@ export default function ESignatureRequest() {
   const setRecipient = (rid: string, change: Partial<EsignRecipient>) => setRecipients((list) => list.map((r) => (r.id === rid ? { ...r, ...change } : r)));
   const swap = (i: number, j: number) => setRecipients((list) => { const next = [...list]; [next[i], next[j]] = [next[j], next[i]]; return next; });
   const cost = state?.cost ?? 5;
+  const send = async () => {
+    setBusy("send"); setError(null);
+    try {
+      await saveEsignDraft(id, draft());
+      const result = await sendEsignRequest(id);
+      toast.success(result.email_pending ? "Waiver sent; the invitation email is waiting for retry." : "Waiver sent for signature");
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["esign"] }), queryClient.invalidateQueries({queryKey:["wallet"]})]);
+      await saved.refetch();
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(null); }
+  };
 
   if (!isNew && saved.isLoading && !hydrated.current) return <DashboardLayout><p className="text-sm text-muted-foreground">Loading draft…</p></DashboardLayout>;
   if (!isNew && saved.error && !hydrated.current) {
     return <DashboardLayout><div className="space-y-3"><p role="alert">{message(saved.error)}</p><Button asChild variant="outline"><Link to="/esignatures">Back to E-Signatures</Link></Button></div></DashboardLayout>;
   }
   if (saved.data && saved.data.request.status !== "draft") {
-    return <DashboardLayout><div className="space-y-3"><p>This request has already been sent and can no longer be changed.</p><Button asChild variant="outline"><Link to="/esignatures">Back to E-Signatures</Link></Button></div></DashboardLayout>;
+    return <RequestDetails id={id} />;
   }
 
   return (
@@ -287,8 +299,8 @@ export default function ESignatureRequest() {
                 {state && <p className="mt-1 text-muted-foreground">You have {state.credits} credits.{!canAffordEsign(state) && <> <BuyCreditsLink /></>}</p>}
               </div>
               {signProblems.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm text-destructive">{signProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
-              <Button type="button" className="min-h-12 w-full" disabled={!state?.sending || signProblems.length > 0 || peopleProblems.length > 0 || !canAffordEsign(state) || busy !== null}>
-                Send for Signature — {cost} Credits
+              <Button type="button" className="min-h-12 w-full" disabled={!state?.sending || signProblems.length > 0 || peopleProblems.length > 0 || !canAffordEsign(state) || busy !== null} onClick={() => void send()}>
+                {busy === "send" ? "Sending…" : `Send for Signature — ${cost} Credits`}
               </Button>
               {state && !state.sending && <p className="text-xs text-muted-foreground" data-testid="esign-sending-off">Sending isn't switched on yet — the signing page and email delivery are still being tested. Your draft is saved and ready for when it is.</p>}
             </CardContent></Card>

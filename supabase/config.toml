@@ -7,6 +7,11 @@ verify_jwt = false
 [functions.process-email-queue]
 verify_jwt = true
 
+[functions.esign]
+verify_jwt = false
+[functions.esign-maintenance]
+verify_jwt = false
+
 [functions.crm-chat]
 import_map = "./functions/crm-chat/deno.json"
 

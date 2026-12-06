@@ -105,6 +105,15 @@ Deno.serve(async (req) => {
     )
   }
 
+  // Signature emails are built exclusively from authorized stored requests, never caller-supplied guest links.
+  if (templateName === 'esign-notice') {
+    if (!isServiceRole) return Response.json({ error: 'Unauthorized' }, { status: 403, headers: corsHeaders })
+    if (!/^esign-(invitation|completed|declined|voided|expired)-[0-9a-f-]{36}-[0-9a-f]{64}$/.test(idempotencyKey)) {
+      return Response.json({ error: 'Invalid signature email identity' }, { status: 400, headers: corsHeaders })
+    }
+    messageId = idempotencyKey
+  }
+
   // 1. Look up template from registry (early — needed to resolve recipient)
   const template = TEMPLATES[templateName]
 
@@ -392,7 +401,7 @@ Deno.serve(async (req) => {
   console.log('Transactional email enqueued', { templateName, effectiveRecipient })
 
   return new Response(
-    JSON.stringify({ success: true, queued: true }),
+    JSON.stringify({ success: true, queued: true, message_id: messageId }),
     {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
