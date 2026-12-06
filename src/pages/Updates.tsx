@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { usePageMeta } from "@/lib/use-page-meta";
 import { Link } from "react-router-dom";
 import { Footer } from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -248,9 +248,11 @@ const updates: Update[] = [
 ];
 
 export default function Updates() {
-  useEffect(() => {
-    document.title = "Product Updates | Rental Waivers";
-  }, []);
+  usePageMeta(
+    "Product Updates | Rental Waivers",
+    "What's new in Rental Waivers: recent features, improvements and fixes to the digital waiver software for rental businesses.",
+    "/updates"
+  );
 
   return (
     <>

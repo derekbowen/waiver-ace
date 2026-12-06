@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useReportSeoHead } from "./seo-head";
 
 const BASE_URL = "https://www.rentalwaivers.com";
 
@@ -8,6 +9,7 @@ const BASE_URL = "https://www.rentalwaivers.com";
  * static index.html values remain the fallback for non-JS crawlers.
  */
 export function usePageMeta(metaTitle: string, metaDescription: string, canonicalPath: string) {
+  useReportSeoHead({ title: metaTitle, description: metaDescription, canonicalPath });
   useEffect(() => {
     document.title = metaTitle;
 

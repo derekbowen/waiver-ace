@@ -58,6 +58,7 @@ import IndustryDetailPage from "./pages/seo/IndustryDetailPage";
 import WaiverTemplatePage from "./pages/seo/WaiverTemplatePage";
 import WaiverLawStatePage from "./pages/seo/WaiverLawStatePage";
 import IndustryStateMatrixPage from "./pages/seo/IndustryStateMatrixPage";
+import QrCodeWaiversPage from "./pages/seo/QrCodeWaiversPage";
 import EmbedGenerator from "./pages/embed/EmbedGenerator";
 import EmbedSign from "./pages/embed/EmbedSign";
 
@@ -88,7 +89,6 @@ const KioskPage = lazy(() => import("./pages/KioskPage"));
 const QrCodes = lazy(() => import("./pages/QrCodes"));
 const CheckIn = lazy(() => import("./pages/CheckIn"));
 const FrontDesk = lazy(() => import("./pages/FrontDesk"));
-const QrCodeWaiversPage = lazy(() => import("./pages/seo/QrCodeWaiversPage"));
 const ContractScanner = lazy(() => import("./pages/ContractScanner"));
 const Documents = lazy(() => import("./pages/Documents"));
 const ESignatures = lazy(() => import("./pages/ESignatures"));
@@ -130,19 +130,8 @@ const LazyFallback = () => (
   </div>
 );
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <ScrollToTop />
-        <PageViewTracker />
-        <CookieConsentBanner />
-        <I18nProvider>
-        <AuthProvider>
-          <ErrorBoundary fallbackRoute="/dashboard">
-          <Suspense fallback={<LazyFallback />}>
+/** Every route of the app. Shared with src/prerender.tsx so static HTML comes from the same pages visitors see. */
+export const AppRoutes = () => (
           <Routes>
             {/* Public / SEO — statically loaded for crawlers */}
             <Route path="/" element={<Landing />} />
@@ -240,6 +229,22 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+);
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <ScrollToTop />
+        <PageViewTracker />
+        <CookieConsentBanner />
+        <I18nProvider>
+        <AuthProvider>
+          <ErrorBoundary fallbackRoute="/dashboard">
+          <Suspense fallback={<LazyFallback />}>
+          <AppRoutes />
           </Suspense>
           <Suspense fallback={null}><SupportChatWidget /></Suspense>
           </ErrorBoundary>

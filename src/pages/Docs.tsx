@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.png";
 import { KB_CATEGORIES, KB_ARTICLES } from "@/lib/kb-data";
+import { usePageMeta } from "@/lib/use-page-meta";
 import {
   ArrowRight,
   BookOpen,
@@ -34,6 +35,11 @@ const iconMap: Record<string, any> = {
 
 export default function Docs() {
   const { user } = useAuth();
+  usePageMeta(
+    "Knowledge Base | Rental Waivers",
+    "Everything you need to set up, integrate, and manage waivers for your rental marketplace.",
+    "/docs"
+  );
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
 

@@ -1,5 +1,13 @@
 # Roadmap
 
+## Public pages: own first-load HTML (Dec 6, 2026)
+- [x] Build now writes first-load HTML for 1,115 sitemap pages from the real pages (15 integration/playground pages keep their existing files; homepage stays the shell). All 1,130 checked: unique title and description, self canonical, one h1, signup link. 6 tests; priority pages verified raw, rendered and with JavaScript off on a production build. Baseline in docs/seo/first-load-html-2026-12-06.md.
+- [ ] Verify raw HTML + rendered page, before/after table, signup links; publish needs owner approval; then Search Console URL inspection (stored index result only; live test is owner-run).
+
+## Zapier publishing (Dec 6, 2026)
+- [x] Live runs verified: Waiver Completed delivered once, Send Waiver ran; RGBA logo exported to Files.
+- [ ] Owner: upload RGBA logo, keep live Zaps on (Send Waiver Zap on the Zapier Review account, not Jed), reviewer notes for the two ID-field warnings, 3 users + domain-matching admin for a public listing.
+
 ## Owner-approved schedule history cleanup (Dec 6, 2026)
 - [x] Owner approved removing completed schedule history older than seven days; fixed cutoff 2026-11-29T20:01:03Z. Managed cleanup confirmed 10,000 rows deleted; two further batches timed out with unknown deletion counts. No application records, balances or schedule definitions changed.
 - [ ] Remaining eligible history cleanup blocked by managed cleanup timeouts. Database remains up, disk still 87%; physical space reclamation and lower storage charges are not verified. No retention schedule, raw managed-table SQL or disk resize applied; earlier incident-preservation deferral remains separate.

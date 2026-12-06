@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { sitemapPlugin } from "./scripts/sitemap-plugin";
 import { playgroundHtmlPlugin } from "./scripts/playground-html-plugin";
 import { integrationHtmlPlugin } from "./scripts/integration-html-plugin";
+import { prerenderPlugin } from "./scripts/prerender-plugin";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
 
 // https://vitejs.dev/config/
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => ({
     sitemapPlugin(),
     playgroundHtmlPlugin(),
     integrationHtmlPlugin(),
+    prerenderPlugin(),
     mcpPlugin(),
   ].filter(Boolean),
   resolve: {

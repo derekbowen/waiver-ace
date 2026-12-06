@@ -16,6 +16,7 @@ import {
   ArrowRight, ChevronDown, ChevronUp
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useReportSeoHead } from "@/lib/seo-head";
 
 const iconMap: Record<string, any> = {
   shield: Shield, zap: Zap, smartphone: Smartphone, "file-text": FileText,
@@ -34,6 +35,7 @@ export default function SeoLanding() {
   const navigate = useNavigate();
   const page = getLandingPageBySlug(slug || "");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  useReportSeoHead(page ? { title: page.metaTitle, description: page.metaDescription, canonicalPath: `/waivers/${page.slug}` } : null);
 
   useEffect(() => {
     if (page) {
@@ -276,9 +278,8 @@ export default function SeoLanding() {
                     <h3 className="font-medium text-sm">{item.question}</h3>
                     {openFaq === i ? <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
                   </div>
-                  {openFaq === i && (
-                    <p className="text-sm text-muted-foreground mt-3">{item.answer}</p>
-                  )}
+                  {/* Always in the HTML so the answer is readable without JavaScript; hidden until opened. */}
+                  <p className={openFaq === i ? "text-sm text-muted-foreground mt-3" : "hidden"}>{item.answer}</p>
                 </CardContent>
               </Card>
             ))}

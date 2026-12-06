@@ -9,6 +9,8 @@ function isValidLocale(v: string | null): v is Locale {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(() => {
+    // Build-time rendering has no browser: pages are produced in English.
+    if (typeof window === "undefined") return "en";
     // 1. Check URL param
     const urlLang = new URLSearchParams(window.location.search).get("lang");
     if (isValidLocale(urlLang)) return urlLang;

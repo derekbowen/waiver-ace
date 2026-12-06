@@ -8,6 +8,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { FileText, ArrowRight, Shield, ChevronDown, ChevronUp, CheckCircle } from "lucide-react";
 import { useState, useEffect, ReactNode } from "react";
 import { faqSchema, breadcrumbSchema } from "@/lib/structured-data";
+import { useReportSeoHead } from "@/lib/seo-head";
 
 interface SeoPageLayoutProps {
   metaTitle: string;
@@ -21,6 +22,7 @@ export function SeoPageLayout({ metaTitle, metaDescription, canonicalPath, noind
   const location = useLocation();
   // Always derive a canonical — default to current pathname if not provided
   const effectiveCanonicalPath = canonicalPath ?? location.pathname;
+  useReportSeoHead({ title: metaTitle, description: metaDescription, canonicalPath: effectiveCanonicalPath, noindex });
 
   useEffect(() => {
     document.title = metaTitle;
@@ -170,7 +172,8 @@ export function SeoFaq({ items }: { items: { question: string; answer: string }[
                   <h3 className="font-medium text-sm">{item.question}</h3>
                   {open === i ? <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 </div>
-                {open === i && <p className="text-sm text-muted-foreground mt-3">{item.answer}</p>}
+                {/* Always in the HTML so the answer is readable without JavaScript; hidden until opened. */}
+                <p className={open === i ? "text-sm text-muted-foreground mt-3" : "hidden"}>{item.answer}</p>
               </CardContent>
             </Card>
           ))}
