@@ -1,5 +1,9 @@
 # Roadmap
 
+## Additional pricing offers (Dec 7, 2026)
+- [ ] Add $5 and $10 packages; blocked on owner-selected credit quantities.
+- [ ] Add $1,000 unlimited-waiver offer for 365 days; blocked on owner-selected coverage, then review any required live billing changes before applying. Existing packages and balances remain unchanged.
+
 ## Public pages: own first-load HTML (Dec 6, 2026)
 - [x] Also covered: 28 help articles (first heading is now the h1), two generator alias pages (canonical to /free-waiver-generator) and the homepage's heading, text and links (in noscript, because that file is the fallback for app routes). /signup and /login left as the plain shell.
 - [x] Build now writes first-load HTML for 1,115 sitemap pages from the real pages (15 integration/playground pages keep their existing files; homepage stays the shell). All 1,130 checked: unique title and description, self canonical, one h1, signup link. 6 tests; priority pages verified raw, rendered and with JavaScript off on a production build. Baseline in docs/seo/first-load-html-2026-12-06.md.
