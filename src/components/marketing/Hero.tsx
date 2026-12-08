@@ -62,7 +62,7 @@ export function Hero() {
           </div>
 
           <p className="mt-6 text-sm text-ink-subtle">
-            100 free signatures • No credit card • No monthly subscription
+            100 free credits • No credit card • No monthly subscription
           </p>
         </div>
 

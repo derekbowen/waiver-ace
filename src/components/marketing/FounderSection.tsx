@@ -35,6 +35,10 @@ export function FounderSection() {
               </a>
               .
             </p>
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink-muted">
+              New accounts get personal setup help from Derek — text that number and he’ll help you load your waiver
+              and get your first signing link live.
+            </p>
             <LinkButton to="/signup" size="lg" className="mt-5 w-full whitespace-normal text-center sm:w-auto">
               Start Free — {SIGNUP_CREDITS} Waiver Credits
               <ArrowRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />

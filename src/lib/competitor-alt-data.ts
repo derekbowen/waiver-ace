@@ -17,15 +17,27 @@ export interface CompetitorAltPage {
   faqItems: { question: string; answer: string }[];
   ctaHeadline: string;
   ctaSubtext: string;
+  /** Optional extra section shown before the FAQ. */
+  extraSection?: { title: string; body: string; links: { label: string; to: string }[] };
 }
 
 export const competitorAltPages: CompetitorAltPage[] = [
   {
     slug: "smartwaiver-alternative",
     competitorName: "Smartwaiver",
-    metaTitle: "Best Smartwaiver Alternative (2025) | Pay-Per-Use Waiver Software",
-    metaDescription: "Looking for a Smartwaiver alternative? RentalWaivers charges only when waivers are signed — no monthly subscription. Built for rental businesses.",
+    metaTitle: "Best Smartwaiver Alternative (2026) | Pay-Per-Use Waiver Software",
+    metaDescription: "Looking for a Smartwaiver alternative? RentalWaivers charges only when waivers are signed — no monthly subscription. Built for rentals, indoor playgrounds, escape rooms, and activity venues.",
     h1: "Smartwaiver Alternative That Actually Saves You Money",
+    extraSection: {
+      title: "Switching from an activity venue?",
+      body: "Indoor playgrounds, escape rooms, paintball fields, and trampoline parks use the same pay-per-waiver pricing as rental businesses: 100 free credits to start, credits never expire, and no monthly fee. See how it works for your type of venue:",
+      links: [
+        { label: "Indoor playgrounds", to: "/industries/indoor-playground-waiver-software" },
+        { label: "Escape rooms", to: "/industries/escape-room-waiver-software" },
+        { label: "Paintball fields", to: "/industries/paintball-waiver-software" },
+        { label: "Trampoline parks", to: "/industries/trampoline-park-waiver-software" },
+      ],
+    },
     subtitle: "No monthly fee vs Smartwaiver's $18–$260/mo lock-in",
     heroDescription: "Smartwaiver charges $18/month for just 100 waivers — and $260/month if you need 5,000. Off-season? You still pay. RentalWaivers charges per waiver, not per month. Zero waivers = zero cost.",
     competitorPricing: "$18–$260+/mo",

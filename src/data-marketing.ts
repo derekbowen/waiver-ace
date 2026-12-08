@@ -33,7 +33,8 @@ export const USE_CASES = [
 {
   title: 'Indoor playgrounds and play centers',
   body: 'One parent signs for every child at the door with a QR code, then shows a check-in pass.',
-  icon: 'blocks'
+  icon: 'blocks',
+  href: '/industries/indoor-playground-waiver-software'
 },
 {
   title: 'Bounce houses and party rentals',

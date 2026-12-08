@@ -28,7 +28,7 @@ const faqs = [
   {
     question: "Is there a free waiver software option?",
     answer:
-      "RentalWaivers gives every new account 100 free credits — 100 signed waivers at no cost, with no credit card required. After that you only pay when a waiver is actually signed, starting at 6.25¢.",
+      "RentalWaivers gives every new account 100 free credits — 100 signed waivers at no cost, with no credit card required. After that you only pay when a waiver is actually signed, as low as 6.25¢.",
   },
   {
     question: "How much does RentalWaivers cost per waiver?",

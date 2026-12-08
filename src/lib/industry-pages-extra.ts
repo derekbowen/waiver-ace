@@ -33,7 +33,7 @@ const niches: { slug: string; name: string; activity: string; risk: string; spec
 export const extraIndustryPages: IndustryPage[] = niches.map((n) => ({
   slug: n.slug,
   name: n.name,
-  metaTitle: `${n.name.replace(" Rentals","").replace(" Venues","").replace(" Tours","").replace(" Fields","").replace(" Studios","").replace(" Parks","").replace(" Tracks","").replace(" Gyms","").replace(" Rooms","")} Waiver Software — Digital Liability Waivers, Pay Per Sign`,
+  metaTitle: n.slug === "escape-room-waiver-software" ? "Escape Room Waiver Software — Digital Liability Waivers, Pay Per Sign" : `${n.name.replace(" Rentals","").replace(" Venues","").replace(" Tours","").replace(" Fields","").replace(" Studios","").replace(" Parks","").replace(" Tracks","").replace(" Gyms","").replace(" Rooms","")} Waiver Software — Digital Liability Waivers, Pay Per Sign`,
   metaDescription: `Digital waiver software built for ${n.name.toLowerCase()}. QR code check-in, group signing, audit trail, and ${n.specific.split(",")[0]}. No monthly fee — pay per waiver.`,
   h1: `Waiver Software for ${n.name}`,
   intro: `${n.name} face a unique liability profile — ${n.risk}. RentalWaivers gives you a fast, legally defensible digital waiver flow purpose-built for ${n.activity} operators: QR code signing at the front desk, group waivers for parties and corporate bookings, automatic minor/guardian handling, and an audit trail that holds up in court. No subscription, no off-season cost — just pay-per-waiver pricing aligned with your real volume.`,

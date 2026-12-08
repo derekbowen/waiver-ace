@@ -44,7 +44,7 @@ const faqItems = [
   {
     question: "How much does rental waiver software cost?",
     answer:
-      "Many waiver platforms charge a monthly subscription whether or not you rent anything that month. RentalWaivers has no monthly fee: you pay per signed waiver, from 6.25 cents each, and your first 100 signatures are free.",
+      "Many waiver platforms charge a monthly subscription whether or not you rent anything that month. RentalWaivers has no monthly fee: you pay per signed waiver, from 6.25 cents each, and your first 100 credits are free.",
   },
   {
     question: "What kinds of rental businesses use this waiver?",
@@ -238,7 +238,7 @@ export default function RentalLiabilityWaiverPage() {
             { t: "Download the free template", d: "Start from the rental liability waiver PDF on this page. No email required." },
             { t: "Customize it", d: "Name your property or equipment and its specific hazards, plus your business name and state." },
             { t: "Have it reviewed", d: "Ask an attorney licensed in your state to check the final wording." },
-            { t: "Collect signatures before the rental", d: "Create a free account, add your waiver, and send a signing link or post a QR code. Your first 100 signatures are free." },
+            { t: "Collect signatures before the rental", d: "Create a free account, add your waiver, and send a signing link or post a QR code. Your first 100 credits are free." },
           ].map((step, i) => (
             <li key={step.t} className="flex gap-4 rounded-lg border bg-card p-4">
               <span className="font-heading text-2xl font-bold text-primary">{i + 1}</span>
@@ -252,7 +252,7 @@ export default function RentalLiabilityWaiverPage() {
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
           <Button asChild>
             <Link to="/signup">
-              Start free with 100 signatures <ArrowRight className="ml-2 h-4 w-4" />
+              Start free with 100 credits <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
           <Button asChild variant="outline">
@@ -310,13 +310,13 @@ export default function RentalLiabilityWaiverPage() {
           <p>
             Upload the template, send a link when a booking is confirmed, or post a QR code at your counter. Renters
             read, add their party and minors, and sign on their phone — no app, no printing.{" "}
-            <strong className="text-foreground">Your first 100 signatures are free, and there is never a monthly fee.</strong>
+            <strong className="text-foreground">Your first 100 credits are free, and there is never a monthly fee.</strong>
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
               { value: "6.25¢", label: "Per signed waiver" },
               { value: "$0", label: "Monthly fee, ever" },
-              { value: "100", label: "Free signatures to start" },
+              { value: "100", label: "Free credits to start" },
             ].map((s) => (
               <div key={s.label}>
                 <p className="font-heading text-2xl md:text-3xl font-bold text-foreground">{s.value}</p>
@@ -334,7 +334,7 @@ export default function RentalLiabilityWaiverPage() {
 
       <SeoCta
         headline="Get your rental liability waiver signed before the next rental"
-        subtext="Free PDF template, or digital signing at 6.25¢ per waiver with no monthly fee and 100 free signatures."
+        subtext="Free PDF template, or digital signing at 6.25¢ per waiver with no monthly fee and 100 free credits."
       />
 
       <InternalLinks currentSlug="rental-liability-waiver" />

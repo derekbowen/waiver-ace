@@ -29,7 +29,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Pair the waiver with a security deposit policy and reference both in your rental agreement",
     ],
     faqItems: [
-      { question: "Is this vacation rental waiver template free?", answer: "Yes. Download it for free and customize it for your property. You can use it on paper or collect digital signatures with RentalWaivers starting at 6.25¢ per waiver." },
+      { question: "Is this vacation rental waiver template free?", answer: "Yes. Download it for free and customize it for your property. You can use it on paper or collect digital signatures with RentalWaivers as low as 6.25¢ per waiver." },
       { question: "Does Airbnb or VRBO's coverage replace a waiver?", answer: "No. Platform protection programs are limited, can deny claims, and don't stop a guest from suing you. A signed waiver is your own direct legal protection." },
       { question: "Should every guest sign, or just the person who booked?", answer: "At minimum, the booking guest signs and accepts responsibility for their party. For higher-risk amenities like pools, having each adult sign provides stronger protection." },
       { question: "Can I use this for long-term tenants?", answer: "This template is designed for short-term stays. Long-term residential tenancies are governed by landlord-tenant law — use a lease agreement reviewed by a local attorney instead." },
@@ -64,7 +64,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Keep signed waivers for at least the statute of limitations for injury claims in your state — usually 2–4 years",
     ],
     faqItems: [
-      { question: "Is this house rental waiver template free?", answer: "Yes. Download it free and customize it for your property. Go digital with RentalWaivers starting at 6.25¢ per signature." },
+      { question: "Is this house rental waiver template free?", answer: "Yes. Download it free and customize it for your property. Go digital with RentalWaivers as low as 6.25¢ per signature." },
       { question: "Does homeowner's insurance make a waiver unnecessary?", answer: "No. Insurance defends and pays claims, but a signed waiver can prevent the claim from succeeding in the first place — and some insurers require one for short-term rentals." },
       { question: "Can I use this for a one-day event at my house?", answer: "Yes. Fill in the rental purpose and times. For larger events, also require the renter's event insurance and vendor lists." },
       { question: "What if a guest is injured and didn't sign?", answer: "Only the signer is bound. Have the primary renter sign and accept responsibility for their party, and ask each adult guest to sign where practical." },

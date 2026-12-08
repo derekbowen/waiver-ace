@@ -153,6 +153,21 @@ export default function CompetitorAltPage() {
         </div>
       </SeoSection>
 
+      {page.extraSection && (
+        <SeoSection title={page.extraSection.title} muted>
+          <p className="text-muted-foreground">{page.extraSection.body}</p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {page.extraSection.links.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className="flex items-center justify-between gap-2 rounded-lg border bg-background px-4 py-3 text-sm font-medium hover:border-primary/40 transition-colors">
+                  {l.label} waiver software <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SeoSection>
+      )}
+
       {/* FAQ */}
       <SeoFaq items={page.faqItems} />
 

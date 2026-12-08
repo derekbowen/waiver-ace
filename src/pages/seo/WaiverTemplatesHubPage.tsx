@@ -117,7 +117,7 @@ export default function WaiverTemplatesHubPage() {
             ["Retrieval", "Manual search through boxes", "Instant search by name/date"],
             ["Legal Evidence", "Faded ink, lost forms", "Timestamped, IP-logged audit trail"],
             ["Weather Resistance", "Vulnerable to water/sun/wind", "100% digital"],
-            ["Cost Per Waiver", "Printing + storage + staff time", "Starting at 6.25¢"],
+            ["Cost Per Waiver", "Printing + storage + staff time", "As low as 6.25¢"],
             ["Pre-Arrival Signing", "Not possible", "Email or text link before arrival"],
             ["Group Signing", "Pass clipboard around", "One link, everyone signs on their phone"],
           ]}
@@ -143,7 +143,7 @@ export default function WaiverTemplatesHubPage() {
       </SeoSection>
 
       <SeoFaq items={[
-        { question: "Are these waiver templates free?", answer: "Yes. All templates are free to download and review. You can use them as paper waivers or go digital with RentalWaivers starting at 6.25¢ per signature." },
+        { question: "Are these waiver templates free?", answer: "Yes. All templates are free to download and review. You can use them as paper waivers or go digital with RentalWaivers as low as 6.25¢ per signature." },
         { question: "Can I customize the templates?", answer: "Absolutely. Edit the language, add custom fields, include your logo, and tailor the waiver to your specific business needs and state requirements." },
         { question: "Do I need a lawyer to use these templates?", answer: "While our templates follow general best practices, we always recommend having a licensed attorney in your state review your waiver. Waiver enforceability varies by jurisdiction." },
         { question: "What's the difference between downloading and going digital?", answer: "Downloading gives you a PDF/document you can print and use on paper. Going digital means customers sign electronically on their phone with timestamps, audit trails, and secure cloud storage." },

@@ -46,7 +46,7 @@ export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
               <span className="font-heading text-lg font-bold tracking-tight">Rental Waivers</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              The lowest-cost digital waiver platform on the market. Pay per waiver, starting at {LOWEST_UNIT_PRICE}. No monthly fees, no contracts.
+              The lowest-cost digital waiver platform on the market. Pay per waiver, as low as {LOWEST_UNIT_PRICE}. No monthly fees, no contracts.
             </p>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a className="flex items-center gap-2 hover:text-foreground transition-colors" href="mailto:hello@rentalwaivers.com">
@@ -176,6 +176,7 @@ export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="text-xs text-muted-foreground space-y-1">
               <p>&copy; {new Date().getFullYear()} Rental Waivers — a product of <a href="https://10000solutions.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground transition-colors">10,000 Solutions LLC</a>. All rights reserved.</p>
+              <p>Rental Waivers is a product of 10,000 Solutions LLC, 7785 Halbrook Terrace, Riverside, CA 92509.</p>
             </div>
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <LanguageSwitcher variant="outline" />

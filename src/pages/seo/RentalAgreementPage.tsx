@@ -184,7 +184,7 @@ export default function RentalAgreementPage() {
             {[
               { value: "6.25¢", label: "Per signed document" },
               { value: "$0", label: "Monthly fee, ever" },
-              { value: "100", label: "Free signatures to start" },
+              { value: "100", label: "Free credits to start" },
             ].map((s) => (
               <div key={s.label}>
                 <p className="font-heading text-2xl md:text-3xl font-bold text-foreground">{s.value}</p>

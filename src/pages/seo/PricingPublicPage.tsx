@@ -16,7 +16,7 @@ export default function PricingPublicPage() {
   return (
     <SeoPageLayout
       metaTitle="RentalWaivers Pricing — Pay Per Waiver, No Subscription Required"
-      metaDescription="RentalWaivers charges per waiver signed — not per month. Starting at 6.25¢ per signature. No monthly fees, no contracts, no off-season charges. See pricing."
+      metaDescription="RentalWaivers charges per waiver signed — not per month. As low as 6.25¢ per signature. No monthly fees, no contracts, no off-season charges. See pricing."
       canonicalPath="/pricing-info"
     >
       <SeoHero

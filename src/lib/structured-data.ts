@@ -114,7 +114,7 @@ export function serviceSchema(opts: {
       "@type": "Offer",
       price: "0.0625",
       priceCurrency: "USD",
-      description: "Pay-per-waiver pricing starting at 6.25¢ per signature. No monthly fee.",
+      description: "Pay-per-waiver pricing as low as 6.25¢ per signature. No monthly fee.",
     },
   };
 }

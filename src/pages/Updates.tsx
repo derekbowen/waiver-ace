@@ -235,7 +235,7 @@ const updates: Update[] = [
     date: "November 1, 2025",
     title: "🚀 Rental Waivers Launch",
     description:
-      "The lowest-cost digital waiver platform goes live. Pay-per-waiver pricing starting at 6.25¢ — no monthly fees, no contracts. Create templates, send waivers, collect signatures.",
+      "The lowest-cost digital waiver platform goes live. Pay-per-waiver pricing as low as 6.25¢ — no monthly fees, no contracts. Create templates, send waivers, collect signatures.",
     tags: [{ label: "Launch", variant: "default" }],
     icon: Rocket,
     highlights: [

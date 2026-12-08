@@ -131,7 +131,7 @@ export const extraTemplatePages: WaiverTemplatePage[] = templates.map((t) => ({
   customFields: t.fields,
   bestPractices: t.bestPractices,
   faqItems: [
-    { question: `Is this ${t.name.toLowerCase()} template free?`, answer: `Yes — download and customize it for free. You can use it as a paper waiver, or run it digitally through RentalWaivers starting at 6.25¢ per signed waiver.` },
+    { question: `Is this ${t.name.toLowerCase()} template free?`, answer: `Yes — download and customize it for free. You can use it as a paper waiver, or run it digitally through RentalWaivers as low as 6.25¢ per signed waiver.` },
     { question: "Will this hold up in court?", answer: `Waiver enforceability depends on (1) clear and conspicuous language, (2) specific risk disclosure, (3) signature evidence, and (4) state law. This template covers items 1–3. State enforceability varies — Virginia and Louisiana broadly disfavor pre-injury releases; most other states enforce well-drafted waivers between adults. Always have a licensed in-state attorney finalize it.` },
     { question: "What about minors?", answer: `Minor waiver enforceability varies dramatically by state. Connecticut, New Jersey, Utah, and Washington (among others) restrict or void parental pre-injury releases for minors. Always collect a guardian signature anyway — it documents informed consent even where it doesn't fully release liability.` },
     { question: "Can I edit the clauses?", answer: "Absolutely — this is a starting template. Add venue-specific hazards, your insurance carrier's required language, and any state-mandated disclosures. Just don't remove the assumption-of-risk and release-of-liability core." },

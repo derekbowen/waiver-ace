@@ -37,7 +37,7 @@ function Check({ val }: { val: boolean }) {
 export default function CompareHubPage() {
   return (
     <SeoPageLayout
-      metaTitle="Compare Waiver Software | RentalWaivers vs Competitors (2025)"
+      metaTitle="Compare Waiver Software | RentalWaivers vs Competitors (2026)"
       metaDescription="Compare RentalWaivers to Smartwaiver, WaiverForever, WaiverFile, DocuSign, and more. See pricing, features, and why rental businesses switch to pay-per-waiver."
       canonicalPath="/compare"
     >

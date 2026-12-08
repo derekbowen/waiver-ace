@@ -143,7 +143,9 @@ const additionalIndustries: IndustryPage[] = [
   return {
     slug,
     name: `${name} Rentals`,
-    metaTitle: `${name} Rental Waiver Software — Digital Waivers, No Monthly Fee`,
+    metaTitle: slug === "bounce-house-rental-waiver-software"
+      ? "Bounce House Rental Waiver Software — Digital Waivers, No Monthly Fee"
+      : `${name} Rental Waiver Software — Digital Waivers, No Monthly Fee`,
     metaDescription: `Waiver software for ${name.toLowerCase()} rental businesses. QR code check-in, group signing, audit trails. Pay per waiver — no subscription.`,
     h1: `Waiver Software for ${name} Rental Businesses`,
     intro: `${name} rental operators need fast, reliable waiver collection that doesn't break the bank during off-season. RentalWaivers delivers QR code signing, group waivers, and secure storage — all with pay-per-waiver pricing that aligns with your seasonal business model.`,
@@ -168,7 +170,7 @@ const additionalIndustries: IndustryPage[] = [
       "Have a state-licensed attorney review your waiver for local compliance",
     ],
     faqItems: [
-      { question: `How much does waiver software cost for ${name.toLowerCase()} rentals?`, answer: `Pay-per-waiver starting at 6.25¢. A typical ${name.toLowerCase()} rental shop processing 1,000 waivers/year pays about $80. No monthly fees.` },
+      { question: `How much does waiver software cost for ${name.toLowerCase()} rentals?`, answer: `Pay-per-waiver as low as 6.25¢. A typical ${name.toLowerCase()} rental shop processing 1,000 waivers/year pays about $80. No monthly fees.` },
       { question: "Do I need separate waivers for different activities?", answer: "We recommend separate templates for activities with different risk profiles. You can manage multiple templates from one dashboard." },
       { question: "Can customers sign before they arrive?", answer: "Yes! Send waivers via email when customers book. They sign on their phone before showing up, eliminating check-in delays." },
       { question: "Is this legally binding?", answer: "Yes. Electronic signatures are legally binding under the E-SIGN Act and UETA. Every waiver includes timestamps, IP addresses, and device information for legal defensibility." },

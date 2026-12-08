@@ -135,7 +135,7 @@ export default function RentalWaiverSoftwarePage() {
             ["Search & Retrieval", "Dig through boxes manually", "Instant search by name, email, date"],
             ["Legal Defensibility", "Faded ink, missing forms", "Timestamped, IP-logged, audit trail"],
             ["Weather Resistance", "Water, sun, wind damage", "100% digital, immune to elements"],
-            ["Cost", "Printing + storage + staff time", "Starting at 6.25¢ per waiver"],
+            ["Cost", "Printing + storage + staff time", "As low as 6.25¢ per waiver"],
           ]}
         />
       </SeoSection>
@@ -156,7 +156,7 @@ export default function RentalWaiverSoftwarePage() {
 
       <SeoFaq items={[
         { question: "Is RentalWaivers specifically built for rental businesses?", answer: "Yes. While any business can use RentalWaivers, the platform is designed around the unique needs of rental operations — seasonal volume, QR code check-in, group signing, and pay-per-use pricing that doesn't penalize off-season months." },
-        { question: "How much does RentalWaivers cost?", answer: "Pay-per-waiver starting at 6.25¢. Buy credits in bulk: 200 for $20, 550 for $50, 1,250 for $100, or 8,000 for $500. No monthly fees, no contracts, no off-season charges." },
+        { question: "How much does RentalWaivers cost?", answer: "Pay-per-waiver as low as 6.25¢. Buy credits in bulk: 200 for $20, 550 for $50, 1,250 for $100, or 8,000 for $500. No monthly fees, no contracts, no off-season charges." },
         { question: "Can I switch from Smartwaiver or WaiverForever?", answer: "Yes. Create your waiver template in RentalWaivers (or paste your existing language), and you can start collecting digital waivers immediately. The entire setup takes under 10 minutes." },
         { question: "Do renters need to download an app?", answer: "No. Renters sign on their phone's web browser. No app download, no account creation — just open the link and sign." },
         { question: "What about minors?", answer: "Include a guardian signature field in your waiver template. The parent or guardian signs on behalf of the minor, with their own name and signature captured separately." },

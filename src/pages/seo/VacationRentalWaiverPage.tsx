@@ -20,7 +20,7 @@ const faqItems = [
   },
   {
     question: "Is this vacation rental waiver template free?",
-    answer: "Yes. Download it free and customize it for your property, or go digital with RentalWaivers starting at 6.25¢ per signed waiver with no monthly fee.",
+    answer: "Yes. Download it free and customize it for your property, or go digital with RentalWaivers as low as 6.25¢ per signed waiver with no monthly fee.",
   },
   {
     question: "When should guests sign the waiver?",

@@ -1,5 +1,6 @@
 import React from "react";
 import { BikeIcon, BlocksIcon, CarFrontIcon, HomeIcon, PartyPopperIcon, PuzzleIcon, MapIcon, ShipIcon, WavesIcon, type LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import { USE_CASES } from "@/data-marketing";
 const ICON_MAP: Record<string, LucideIcon> = {
   blocks: BlocksIcon,
@@ -32,7 +33,13 @@ export function UseCases() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gold-soft text-gold">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-4 font-display text-base font-semibold text-ink">{item.title}</h3>
+                <h3 className="mt-4 font-display text-base font-semibold text-ink">
+                  {'href' in item && item.href ?
+                <Link to={item.href} className="underline decoration-hairline underline-offset-4 hover:text-brand hover:decoration-brand">
+                      {item.title}
+                    </Link> :
+                item.title}
+                </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{item.body}</p>
               </li>;
         })}

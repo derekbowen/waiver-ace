@@ -48,7 +48,7 @@ export function matrixMetaDescription(industry: IndustryPage, state: StateWaiver
       : state.enforceability === "moderate"
       ? "enforceable with care"
       : "challenging to enforce";
-  return `${state.state} ${industry.name.toLowerCase()} waiver guide. Liability waivers are ${enf} in ${state.state}. Free template, state-specific clauses, and pay-per-waiver software starting at 6.25¢.`;
+  return `${state.state} ${industry.name.toLowerCase()} waiver guide. Liability waivers are ${enf} in ${state.state}. Free template, state-specific clauses, and pay-per-waiver software as low as 6.25¢.`;
 }
 
 /** Pair-specific intro paragraph — unique per (industry, state) for SEO uniqueness. */
@@ -95,7 +95,7 @@ export function matrixFaq(industry: IndustryPage, state: StateWaiverLawPage) {
     },
     {
       question: `How much does ${noun} waiver software cost for a ${state.state} operator?`,
-      answer: `RentalWaivers is pay-per-waiver starting at 6.25¢ per signature with no monthly fee. A typical ${state.state} ${noun} operator processing 1,000 waivers a year pays around $80, vs. $228+/year for fixed-monthly competitors like Smartwaiver.`,
+      answer: `RentalWaivers is pay-per-waiver as low as 6.25¢ per signature with no monthly fee. A typical ${state.state} ${noun} operator processing 1,000 waivers a year pays around $80, vs. $228+/year for fixed-monthly competitors like Smartwaiver.`,
     },
   ];
 }

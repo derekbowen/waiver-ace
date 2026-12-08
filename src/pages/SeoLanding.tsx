@@ -144,7 +144,7 @@ export default function SeoLanding() {
             </Button>
           </Link>
         </div>
-        <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · Starting at 6.25¢</p>
+        <p className="text-xs text-muted-foreground mt-4">No credit card required · Pay per waiver · As low as 6.25¢</p>
       </section>
 
       {/* Pain Points */}

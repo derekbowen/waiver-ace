@@ -122,7 +122,7 @@ export default function WaiverSoftwarePage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="Top Waiver Software Options (2025)" muted>
+      <SeoSection title="Top Waiver Software Options (2026)" muted>
         <ComparisonTable
           headers={["Software", "Pricing", "Rental Focus", "Best For"]}
           rows={[
@@ -164,7 +164,7 @@ export default function WaiverSoftwarePage() {
       <SeoFaq items={[
         { question: "What is waiver software?", answer: "Waiver software is a digital platform that lets businesses create, distribute, and store liability waivers electronically. Customers sign on any device, and signed waivers are stored securely in the cloud with full audit trails." },
         { question: "Are digital waivers legally binding?", answer: "Yes. Under the E-SIGN Act and UETA, electronic signatures carry the same legal weight as ink signatures in all 50 US states. Quality waiver software captures timestamps, IP addresses, and device info for legal defensibility." },
-        { question: "How much does waiver software cost?", answer: "Costs range from $10–$260+/month for subscription models. RentalWaivers uses a pay-per-waiver model starting at 6.25¢ per signature — no monthly fees." },
+        { question: "How much does waiver software cost?", answer: "Costs range from $10–$260+/month for subscription models. RentalWaivers uses a pay-per-waiver model as low as 6.25¢ per signature — no monthly fees." },
         { question: "Can customers sign on their phone?", answer: "Yes. Modern waiver software is mobile-first. Customers sign on their phone in under 60 seconds without downloading an app." },
         { question: "How do I send waivers to customers?", answer: "Via email, SMS text link, QR code at your location, embedded on your website, or through a tablet kiosk at check-in." },
         { question: "Can I use my existing waiver language?", answer: "Absolutely. Paste your existing liability waiver text into the template editor, or start with one of our pre-built templates and customize it." },

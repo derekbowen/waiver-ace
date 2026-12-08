@@ -65,12 +65,12 @@ describe("homepage pricing", () => {
     const sorted = [...CREDIT_PACKAGES].sort((a, b) => a.priceCents - b.priceCents);
     expect(rows).toHaveLength(sorted.length);
     rows.forEach((row, i) => {
-      expect(row).toHaveTextContent(`${sorted[i].credits.toLocaleString()} signatures`);
+      expect(row).toHaveTextContent(`${sorted[i].credits.toLocaleString()} credits`);
       expect(row).toHaveTextContent(`$${sorted[i].priceCents / 100}`);
     });
     expect(rows[0]).toHaveTextContent("Entry package");
     expect(rows[0]).toHaveTextContent("$20");
-    expect(rows[0]).toHaveTextContent("200 signatures");
+    expect(rows[0]).toHaveTextContent("200 credits");
   });
 });
 

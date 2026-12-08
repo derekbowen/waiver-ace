@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, QrCode, Users, BadgeCheck, Coins } from "lucide-react";
 import { InternalLinks } from "@/components/InternalLinks";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbSchema } from "@/lib/structured-data";
 
 import { playground, PLAYGROUND_PATH } from "@/lib/indoor-playground-content";
 
@@ -17,6 +19,7 @@ export default function IndoorPlaygroundPage() {
       metaDescription={playground.metaDescription}
       canonicalPath={PLAYGROUND_PATH}
     >
+      <JsonLd data={breadcrumbSchema(playground.breadcrumbs)} />
       <section className="container max-w-4xl py-16 text-center">
         <p className="text-sm font-medium text-primary mb-3">{playground.eyebrow}</p>
         <h1 className="text-3xl md:text-5xl font-bold mb-5">{playground.h1}</h1>
@@ -47,12 +50,7 @@ export default function IndoorPlaygroundPage() {
         </p>
       </SeoSection>
 
-      <SeoFaq items={[
-        { question: "Do parents need a separate waiver for each child?", answer: "No. One parent or guardian adds every child to a single waiver, each with their own first and last name, and signs once." },
-        { question: "Am I charged per child?", answer: "No. One credit is used per completed parent waiver, whether it lists one child or several." },
-        { question: "What does my front-desk employee use?", answer: "The Check-In screen in your account. Scan the parent's pass with the device camera or type the code to confirm the waiver is signed." },
-        { question: "Can parents sign before they arrive?", answer: "Yes. Share the same signing link in your booking or birthday-party confirmation so families arrive already checked in." },
-      ]} />
+      <SeoFaq items={playground.faq} />
 
       <section className="container max-w-3xl py-16 text-center">
         <Link to="/signup">

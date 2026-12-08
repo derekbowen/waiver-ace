@@ -64,7 +64,7 @@ export function PricingSection() {
               <li key={pkg.credits} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-5 py-4">
                   <div>
                     <p className="text-sm font-semibold text-ink">
-                      {pkg.credits.toLocaleString()} signatures
+                      {pkg.credits.toLocaleString()} credits
                       {i === 0 &&
                     <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-ink-muted">
                           Entry package
