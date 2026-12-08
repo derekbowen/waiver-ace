@@ -43,4 +43,3 @@
 - AI waiver generations are claimed, charged and refunded only by the begin/finish_ai_waiver_generation database routines keyed by a browser request id; the ai-waiver-builder function hides the feature when they are absent, so a retry, double-click or failed draft can never cost credits twice.
 - E-signature requests change state only through the esign_* database routines; credits are held at send (esign_hold) and returned once (esign_release), so existing charges are untouched and retries cannot repeat.
 - E-signature field boxes are fractions of the displayed page from top-left; supabase/functions/esign/policy.ts holds its price and limits.
-- Public pricing copy reads the lowest unit price as a floor ("as low as"), and the purchasable unit is "credits"; "signature" is only the act of signing, so wording matches the pack table.
