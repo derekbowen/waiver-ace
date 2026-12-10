@@ -141,7 +141,7 @@ export async function unseal(sealed: string | undefined, secret: string): Promis
 }
 
 // ── What a notice does to the waiver ──
-export interface WaiverRef { id: string; status: string; signatures: number; remind_hours: number }
+export interface WaiverRef { id: string; status: string; signatures: number; remind_hours: number; delivered?: boolean }
 export interface Schedule { ref: string; when: string; start: string; remind_at: string | null }
 export interface SchedulingStore {
   /** The waiver currently tied to this booking reference in this organization, if any. */
@@ -197,7 +197,7 @@ export async function handleEvent(ev: SchedulingEvent, config: SchedulingConfig,
 
   const existing = await store.find(ev.ref);
   if (ev.kind === "rescheduled" && existing && !GONE.has(existing.status)) return await moveTo(existing, ev.ref);
-  if (existing && !GONE.has(existing.status)) {
+  if (existing && !GONE.has(existing.status) && existing.delivered !== false) {
     return { status: 200, outcome: "duplicate", body: { duplicate: true, envelope_id: existing.id, message: "A waiver was already sent for this booking" } };
   }
   if (ev.kind === "confirmed" && ev.previousRef) {
@@ -212,6 +212,7 @@ export async function handleEvent(ev: SchedulingEvent, config: SchedulingConfig,
   if (!validEmail(ev.email)) return skipped(NO_EMAIL, NO_EMAIL);
   // A late or repeated notice must not send a waiver for a booking that has since been cancelled.
   const active = await store.stillActive(ev);
-  if (active === false || (active === null && existing)) return skipped("The booking is no longer active");
+  if (active === false) return skipped("The booking is no longer active");
+  if (active === null) return { status: 502, outcome: "failed", body: { error: "The booking could not be verified with the scheduling provider", retry: true } };
   return await store.send({ ...ev, kind: "confirmed" }, rule, scheduleFor(rule.remind_hours));
 }

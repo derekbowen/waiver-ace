@@ -119,7 +119,7 @@ Deno.test("cancelling withdraws an unsigned waiver, keeps a signed one, and a la
   w.active = false; // the provider now reports the booking as cancelled
   assertEquals((await w.run(readTidycal(tidy("booking.created")))).outcome, "skipped");
   w.active = null;  // provider unreachable: still no second waiver for a booking we already withdrew
-  assertEquals((await w.run(readTidycal(tidy("booking.created")))).outcome, "skipped");
+  assertEquals((await w.run(readTidycal(tidy("booking.created")))).outcome, "failed");
   assertEquals(w.emails.length, 1);
 
   const s = world({ ET7: ON }, [{ id: "ET7", name: "Corporate Yoga Session" }]);
@@ -204,4 +204,25 @@ Deno.test("connecting registers exactly the supported events and keeps the signi
   const post = calls.find((x) => x.method === "POST")!.body;
   assertEquals([post.events, post.scope, post.signing_key === c.signing_secret, c.signing_secret.length], [["invitee.created", "invitee.canceled"], "user", true, 64]);
   assertEquals(c.types[0].id, "ET7");
+});
+
+Deno.test("a booking verification outage asks for a retry and does not send or charge", async () => {
+  const w = world({ "7": ON });
+  w.active = null;
+  const result = await w.run(readTidycal(tidy("booking.created")));
+  assertEquals(result.status, 502);
+  assertEquals(result.body.retry, true);
+  assertEquals(w.emails.length, 0);
+});
+
+Deno.test("a failed invitation retries through the original duplicate guard instead of being reported as delivered", async () => {
+  const w = world({ "7": ON });
+  await w.run(readTidycal(tidy("booking.created")));
+  const waiver = [...w.waivers.values()][0];
+  waiver.delivered = false;
+  w.store.send = async () => ({status:200,outcome:"sent",body:{envelope_id:waiver.id,email_sent:true}});
+  const result = await w.run(readTidycal(tidy("booking.created")));
+  assertEquals(result.outcome, "sent");
+  assertEquals(result.body.envelope_id, waiver.id);
+  assertEquals(w.waivers.size, 1);
 });

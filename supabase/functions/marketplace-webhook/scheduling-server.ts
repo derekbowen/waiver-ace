@@ -50,7 +50,11 @@ function store(host: Host, integration: any, config: SchedulingConfig): Scheduli
       const row = data?.[0];
       if (!row) return null;
       const { count } = await supabase.from("group_signatures").select("id", { count: "exact", head: true }).eq("envelope_id", row.id);
-      return { id: row.id, status: row.status, signatures: count || 0, remind_hours: Number(row.payload?.remind_hours) || 0 };
+      const { data: delivery, error: deliveryError } = await supabase.from("integration_bookings").select("state")
+        .eq("org_id", integration.org_id).eq("platform", platform).eq("envelope_id", row.id).maybeSingle();
+      if (deliveryError) throw new Error("The booking delivery status could not be read");
+      return { id: row.id, status: row.status, signatures: count || 0, remind_hours: Number(row.payload?.remind_hours) || 0,
+        delivered: delivery?.state === "sent" };
     },
     async cancel(waiver) {
       // Only an unsigned waiver is withdrawn; the status filter makes a concurrent signature win.
@@ -190,6 +194,9 @@ export async function schedulingAdmin(host: Host, integration: any, body: any, u
   const now = new Date().toISOString();
 
   if (body.action === "connect") {
+    // Preparation only until concurrent cancellation/reminder safeguards and real-account tests are complete.
+    if (platform === "tidycal") return json({ error: "TidyCal is still in preparation. Live booking tests and lifecycle safeguards are required before connections can be activated." }, 409);
+    if (platform === "calendly") return json({ error: "Calendly customer sign-in is not configured. This integration is not available yet." }, 409);
     const token = String(body.credentials?.token || "").trim();
     if (token.length < 20 || token.length > 4000 || /\s/.test(token)) return json({ error: `Paste your ${name} personal access token` }, 400);
     if (!sealKey()) return json({ error: "Credential encryption is not configured" }, 500);

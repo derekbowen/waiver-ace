@@ -1,8 +1,12 @@
 # Roadmap
 
 ## TidyCal and Calendly connections (Dec 10, 2026)
-- [ ] Build: signed notices (TidyCal booking.created/approved/cancelled/rescheduled, Calendly invitee.created/canceled), per-booking-type waiver, individual or group, pre-session reminder, cancel/move handling, sealed credentials, test, booking list, setup guide. No database change.
-- [ ] Both stay "In testing" (owner-only, absent from public integration pages) until a real booking is tested end to end. Owner answered Dec 10: no TidyCal or Calendly account yet.
+- [x] Prepared owner-only Settings cards, setup guides, booking-type/template/signing/reminder choices, booking status, signed event adapters and sealed credential storage. Marketplace handler deployed with new connections explicitly blocked; public catalog unchanged.
+- [x] 41 server tests and 20 frontend tests passed. Actual signed-in owner settings verified at desktop and 375px; no account writes or messages. No database changes or new schedules.
+- [ ] Live end-to-end booking/signing/email/credit tests for both providers: blocked on accounts (owner answered “Neither yet”). Both stay “In testing”, not available.
+- [ ] Calendly customer OAuth consent and gateway calls: blocked on a configured Calendly App User Connector client (none exists).
+- [ ] Activation also requires transactional cancellation/rescheduling/reminder safeguards and event-bound expiry review. Current fixtures do not prove these concurrency cases; live database approval requirements still apply. Release checklist: docs/integrations/scheduling-release.md.
+- [ ] Pre-session reminder worker prepared, not manually deployed; verify notice spacing/limits and transactional claiming before activation. Existing hourly schedule and existing customer notices left unchanged.
 
 ## E-signature API, templates, auto-place and resend (Dec 9, 2026)
 - [x] Public API for the whole signing flow on regular wf_ keys (upload, recipients, fields, send, status + signer links, signed PDF, audit record, cancel, remind, templates); keys also accepted as Authorization: Bearer. Developer docs article with cURL, JavaScript and Python.

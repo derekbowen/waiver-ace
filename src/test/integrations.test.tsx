@@ -161,7 +161,7 @@ describe("integration settings: each booking system is independent", () => {
     open(); await ready();
     await fireEvent.click(screen.getByRole("button", { name: "Run setup check" }));
     expect(await screen.findByRole("list", { name: "Setup check results" })).toHaveTextContent("Sample booking is read correctly");
-    expect(db.calls).toEqual([{ action: "setup_check", integration_id: "h1" }]);
+    expect(db.calls).toEqual([{ action: "scheduling_access" }, { action: "setup_check", integration_id: "h1" }]);
     expect(screen.getByText(/sends no email, uses no credits, changes no booking/)).toBeInTheDocument();
     expect(within(screen.getByTestId("status-list")).getByText(/No booking has produced a waiver request/)).toBeInTheDocument();
   });

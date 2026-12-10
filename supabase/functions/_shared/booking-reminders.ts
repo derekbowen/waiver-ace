@@ -5,11 +5,7 @@ import { buildEmail, sendEmail } from './email-builder.ts';
 
 const SITE = () => Deno.env.get('SITE_URL') || 'https://rentalwaivers.com';
 
-/** True when a reminder is due now: its time has come, the session has not started, and the waiver is still open. */
-export function bookingReminderDue(w: { status: string; payload: Record<string, unknown> | null }, nowMs: number): boolean {
-  const due = Date.parse(String(w.payload?.remind_at || '')), start = Date.parse(String(w.payload?.event_start || ''));
-  return ['sent', 'viewed'].includes(w.status) && Number.isFinite(due) && Number.isFinite(start) && due <= nowMs && start > nowMs;
-}
+import { bookingReminderDue } from './booking-reminder-policy.ts';
 
 // deno-lint-ignore no-explicit-any
 export async function sendBookingReminders(client: any, nowMs: number, dryRun: boolean) {

@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
-import { bookingReminderDue } from "./booking-reminders.ts";
+import { bookingReminderDue } from "../_shared/booking-reminder-policy.ts";
 
 Deno.test("a booking reminder is due only between its time and the session start, for an unsigned waiver", () => {
   const now = Date.parse("2026-12-14T16:30:00Z");

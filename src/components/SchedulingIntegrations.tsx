@@ -52,7 +52,7 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
 
   const state = useQuery({
     queryKey: key, enabled: !!row, retry: false,
-    queryFn: async () => (await action({ action: "scheduling_state", integration_id: row!.id })) as State,
+    queryFn: async () => (await action({ action: "scheduling_state", integration_id: row?.id })) as State,
   });
   const data = state.data;
   const rules = draft ?? data?.rules ?? {};
@@ -79,17 +79,17 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
     onError: (e: Error) => toast.error(e.message),
   });
   const save = useMutation({
-    mutationFn: async () => (await action({ action: "scheduling_save", integration_id: row!.id, rules })) as State,
+    mutationFn: async () => (await action({ action: "scheduling_save", integration_id: row?.id, rules })) as State,
     onSuccess: (next) => { accept(next); toast.success("Saved"); },
     onError: (e: Error) => toast.error(`Not saved: ${e.message}`),
   });
   const refresh = useMutation({
-    mutationFn: async () => (await action({ action: "scheduling_refresh", integration_id: row!.id })) as State,
+    mutationFn: async () => (await action({ action: "scheduling_refresh", integration_id: row?.id })) as State,
     onSuccess: (next) => { queryClient.setQueryData(key, next); toast.success(`${def.name} ${def.typeWord}s updated`); },
     onError: (e: Error) => toast.error(e.message),
   });
   const test = useMutation({
-    mutationFn: () => action({ action: "scheduling_test", integration_id: row!.id }),
+    mutationFn: () => action({ action: "scheduling_test", integration_id: row?.id }),
     onSuccess: (result: any) => {
       setChecks(result.checks);
       // TidyCal's signed test notice arrives a few seconds later; read the result once it has.
@@ -99,14 +99,14 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
   });
   const pause = useMutation({
     mutationFn: async (on: boolean) => {
-      const { error } = await supabase.from("marketplace_integrations").update({ is_active: on }).eq("id", row!.id).eq("org_id", orgId);
+      const { error } = await supabase.from("marketplace_integrations").update({ is_active: on }).eq("id", row?.id).eq("org_id", orgId);
       if (error) throw new Error(error.message);
     },
     onSuccess: async () => { await onRows(); await queryClient.invalidateQueries({ queryKey: key }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const disconnect = useMutation({
-    mutationFn: () => action({ action: "disconnect", integration_id: row!.id }),
+    mutationFn: () => action({ action: "disconnect", integration_id: row?.id }),
     onSuccess: async () => { setChecks(null); setDraft(null); await onRows(); await queryClient.invalidateQueries({ queryKey: key }); toast.success(`${def.name} disconnected`); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -148,7 +148,9 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
       <CardContent className="space-y-5">
         {state.isError && <p className="text-sm text-destructive" role="alert">{(state.error as Error).message}</p>}
 
-        {!connected && !state.isError && (
+        {def.key === "tidycal" && !connected && <p className="text-sm text-muted-foreground">Live booking tests and cancellation/reminder safeguards are required before this connection can be activated.</p>}
+        {def.key === "calendly" && !connected && <p className="text-sm text-muted-foreground">Customer sign-in setup is required before Calendly can be connected. Not available yet.</p>}
+        {!connected && !state.isError && def.key !== "calendly" && (
           <div className="space-y-3">
             <div className="space-y-2">
               <Label htmlFor={`${def.key}-token`}>{def.name} personal access token</Label>
@@ -158,8 +160,8 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
                 <a href={def.tokenUrl} target="_blank" rel="noreferrer" className="text-primary underline">Open {def.name}</a>
               </p>
             </div>
-            <Button className="w-full" disabled={connect.isLoading || token.trim().length < 20} onClick={() => connect.mutate()}>
-              {connect.isLoading ? "Connecting..." : `Connect ${def.name}`}
+            <Button className="w-full" disabled={true} onClick={() => connect.mutate()}>
+              {`${def.name} activation pending`}
             </Button>
           </div>
         )}
