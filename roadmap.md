@@ -20,6 +20,8 @@
 ## Zapier publishing (Dec 6, 2026)
 - [x] Live runs verified: Waiver Completed delivered once, Send Waiver ran; RGBA logo exported to Files.
 - [ ] Owner: upload RGBA logo, keep live Zaps on (Send Waiver Zap on the Zapier Review account, not Jed), reviewer notes for the two ID-field warnings, 3 users + domain-matching admin for a public listing.
+- [x] Dec 10: prepared a verified 512×512 RGBA icon and current reviewer notes with the review-account connection checklist.
+- [ ] Dec 10 request: connect Zapier Review, upload icon, and enter reviewer notes in the existing Zapier integration. Blocked: no authenticated Zapier developer access in this environment; no connection or Zap was changed. Do not substitute Jed or reuse credentials exposed in chat.
 
 ## Owner-approved schedule history cleanup (Dec 6, 2026)
 - [x] Owner approved removing completed schedule history older than seven days; fixed cutoff 2026-11-29T20:01:03Z. Managed cleanup confirmed 10,000 rows deleted; two further batches timed out with unknown deletion counts. No application records, balances or schedule definitions changed.
