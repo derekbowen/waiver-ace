@@ -45,3 +45,23 @@ export async function verifyUplisting(p: {
   const expected = toHex(await hmacSha256(enc.encode(p.secret), `${p.timestamp}.${p.body}`));
   return timingSafeEqual(p.signature.trim().toLowerCase(), expected);
 }
+
+/**
+ * TidyCal ("TidyCal-Signature") and Calendly ("Calendly-Webhook-Signature") share one scheme:
+ * header "t=<unix seconds>,v1=<hex>", hex HMAC-SHA256 over "<t>.<rawBody>" keyed with the whole secret.
+ */
+export async function verifyTimestampSignature(p: {
+  secret: string; header: string | null; body: string; nowSeconds?: number; toleranceSeconds?: number;
+}): Promise<boolean> {
+  if (!p.secret || !p.header) return false;
+  const parts: Record<string, string> = {};
+  for (const piece of p.header.split(",")) {
+    const i = piece.indexOf("=");
+    if (i > 0) parts[piece.slice(0, i).trim()] = piece.slice(i + 1).trim();
+  }
+  if (!parts.t || !parts.v1 || !/^\d{1,12}$/.test(parts.t)) return false;
+  const now = p.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (Math.abs(now - Number(parts.t)) > (p.toleranceSeconds ?? 300)) return false;
+  const expected = toHex(await hmacSha256(enc.encode(p.secret), `${parts.t}.${p.body}`));
+  return timingSafeEqual(parts.v1.toLowerCase(), expected);
+}

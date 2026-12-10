@@ -1,5 +1,9 @@
 # Roadmap
 
+## TidyCal and Calendly connections (Dec 10, 2026)
+- [ ] Build: signed notices (TidyCal booking.created/approved/cancelled/rescheduled, Calendly invitee.created/canceled), per-booking-type waiver, individual or group, pre-session reminder, cancel/move handling, sealed credentials, test, booking list, setup guide. No database change.
+- [ ] Both stay "In testing" (owner-only, absent from public integration pages) until a real booking is tested end to end. Owner answered Dec 10: no TidyCal or Calendly account yet.
+
 ## E-signature API, templates, auto-place and resend (Dec 9, 2026)
 - [x] Public API for the whole signing flow on regular wf_ keys (upload, recipients, fields, send, status + signer links, signed PDF, audit record, cancel, remind, templates); keys also accepted as Authorization: Bearer. Developer docs article with cURL, JavaScript and Python.
 - [x] Tested live on the owner's account with a temporary key (since removed): upload, 6 fields, send, sign through the signer link, signed PDF + certificate checked page by page, audit record, repeat-send and repeat-cancel protection, cancel returning the hold, templates. Docs' JavaScript and Python examples run as written. Emails accepted by the mail service to the owner's own address; inbox placement not checked.

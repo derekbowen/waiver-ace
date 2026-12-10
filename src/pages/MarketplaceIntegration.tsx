@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertCircle, CheckCircle2, Copy, ExternalLink, Save } from "lucide-react";
 import { toast } from "sonner";
 import { CONNECTABLE, INTEGRATIONS, STATUS_LABEL, type IntegrationEntry } from "@/lib/integration-catalog";
+import { SchedulingIntegrations } from "@/components/SchedulingIntegrations";
 
 const HOSTAWAY_LOGIN = "rentalwaivers";
 const NONE = "__none__";
@@ -309,6 +310,10 @@ export default function MarketplaceIntegration() {
                   </Button>
                 </CardContent>
               </Card>
+            )}
+
+            {roles.includes("admin") && (
+              <SchedulingIntegrations orgId={orgId} rows={connections.data ?? []} templates={templates.data ?? []} onRows={refresh} />
             )}
 
             <Card>

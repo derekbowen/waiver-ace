@@ -5,8 +5,10 @@ import { calculateCreditCost, orgIsBranded } from "../_shared/credit-cost.ts";
 import { readBasicAuthPassword } from "./hostaway.ts";
 import { getProvider, type Booking, type Provider } from "./providers.ts";
 import { processBooking, type FlowDeps, type Waiver } from "./flow.ts";
-import { timingSafeEqual, verifySvix, verifyUplisting } from "./signatures.ts";
+import { timingSafeEqual, verifySvix, verifyUplisting, verifyTimestampSignature } from "./signatures.ts";
 import { connectGuesty, connectUplisting, guestyReservation, type GuestyCredentials } from "./provider-api.ts";
+import { SCHEDULING, SIGNATURE_HEADER } from "./scheduling.ts";
+import { previewAllowed, requestEmail, SCHEDULING_ACTIONS, schedulingAdmin, schedulingNotice, signingSecret, type FlowExtra, type Host } from "./scheduling-server.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -96,7 +98,7 @@ serve(async (req: Request) => {
 
     const url = new URL(req.url);
     const authorization = req.headers.get("authorization") || "";
-    const adminAction = typeof body?.action === "string" && ["setup_check", "connect", "disconnect"].includes(body.action);
+    const adminAction = typeof body?.action === "string" && ["setup_check", "connect", "disconnect", "scheduling_access", ...SCHEDULING_ACTIONS].includes(body.action);
     if (adminAction && /^bearer\s/i.test(authorization)) return await handleAdminAction(supabase, authorization, body);
 
     const apiKey = req.headers.get("x-api-key");
@@ -106,6 +108,8 @@ serve(async (req: Request) => {
     const auth = await authenticate(supabase, req, url, raw);
     if (!auth.ok) return json({ error: auth.error }, auth.status);
     const { integration, provider } = auth;
+    // TidyCal and Calendly have their own rules for cancellations and moved bookings.
+    if (SCHEDULING.has(integration.platform)) return await schedulingNotice(host(supabase), integration, body);
     const now = new Date().toISOString();
     const note = (patch: Record<string, unknown>) => noteStatus(supabase, integration, { last_event_at: now, auth_verified_at: now, ...patch });
 
@@ -168,6 +172,12 @@ async function authenticate(supabase: any, req: Request, url: URL, raw: string):
     if (!UUID.test(connectionId)) return denied;
     const { data: integration } = await supabase.from("marketplace_integrations")
       .select("*, organizations(name)").eq("id", connectionId).maybeSingle();
+    if (integration && SCHEDULING.has(integration.platform)) {
+      // Signed deliveries only: "t=<time>,v1=<signature>" over the exact bytes received, at most five minutes old.
+      const ok = await verifyTimestampSignature({ secret: await signingSecret(host(supabase), integration.id),
+        header: req.headers.get(SIGNATURE_HEADER[integration.platform]), body: raw });
+      return ok ? { ok: true, integration, provider: SIGNED_ONLY } : denied;
+    }
     const provider = integration && getProvider(integration.platform);
     if (!integration || !provider) return denied;
     if (provider.auth === "url_key") {
@@ -205,6 +215,14 @@ async function authenticate(supabase: any, req: Request, url: URL, raw: string):
   return { ok: true, integration, provider };
 }
 
+/** Placeholder for connections whose notices are handled by scheduling.ts; it never decides anything itself. */
+const SIGNED_ONLY: Provider = { auth: "header", sample: { payload: {} },
+  decide: () => ({ send: false, code: "unsupported", reason: "Handled by the scheduling connection" }) };
+const host = (supabase: any): Host => ({
+  supabase, json, functionUrl: FUNCTION_URL, loadCredentials, saveCredentials, noteStatus, flowDeps,
+  disconnect: (integration) => disconnectConnection(supabase, integration),
+});
+
 async function loadCredentials(supabase: any, integrationId: string): Promise<Record<string, any>> {
   const { data } = await supabase.from("integration_secrets").select("credentials").eq("integration_id", integrationId).maybeSingle();
   return (data?.credentials as Record<string, any>) || {};
@@ -237,7 +255,7 @@ async function resolveTemplateVersion(supabase: any, integration: any): Promise<
   return version.id;
 }
 
-function flowDeps(supabase: any, integration: any, booking: Booking): FlowDeps {
+function flowDeps(supabase: any, integration: any, booking: Booking, extra?: FlowExtra): FlowDeps {
   const orgId = integration.org_id;
   const orgName = integration.organizations?.name || "Rental Waivers";
   return {
@@ -270,6 +288,7 @@ function flowDeps(supabase: any, integration: any, booking: Booking): FlowDeps {
         p_payload: {
           customer_name: b.name || "", customer_email: b.email, booking_id: b.reservationId,
           listing_title: b.listingTitle || "", date: b.bookingDate || new Date().toLocaleDateString("en-US"), state: b.state || "",
+          ...(extra?.payload || {}),
         },
       });
       const row = data?.[0];
@@ -298,11 +317,20 @@ function flowDeps(supabase: any, integration: any, booking: Booking): FlowDeps {
       return envelope;
     },
     async sendRequest(waiver, b) {
-      const signingUrl = `${SITE}/sign/${waiver.signing_token}`;
+      let signingUrl = `${SITE}/sign/${waiver.signing_token}`;
+      if (extra?.group) {
+        // Repeatable: a retry after a crash finds the waiver already marked as a group waiver and reuses its link.
+        await supabase.from("envelopes").update({ is_group_waiver: true })
+          .eq("id", waiver.id).eq("org_id", orgId).eq("is_group_waiver", false).in("status", ["sent", "viewed"]);
+        const { data: group } = await supabase.from("envelopes").select("group_token").eq("id", waiver.id).eq("org_id", orgId).maybeSingle();
+        if (!group?.group_token) return { success: false, error: "The group signing link could not be created" };
+        signingUrl = `${SITE}/waiver/${group.group_token}`;
+      }
+      const scheduled = extra ? requestEmail({ name: b.name || "", url: signingUrl, title: b.listingTitle || "", when: extra.when, orgName, group: extra.group }) : null;
       const result = await sendEmail({
         to: b.email,
-        subject: `Sign your waiver for ${b.listingTitle || "your booking"}`,
-        html: generateWaiverEmailHtml({ customerName: b.name || "", signingUrl, listingTitle: b.listingTitle, bookingDate: b.bookingDate, orgName }),
+        subject: scheduled?.subject || `Sign your waiver for ${b.listingTitle || "your booking"}`,
+        html: scheduled?.html || generateWaiverEmailHtml({ customerName: b.name || "", signingUrl, listingTitle: b.listingTitle, bookingDate: b.bookingDate, orgName }),
         templateName: "marketplace-waiver-request",
         envelopeId: waiver.id,
         // One identity per waiver: a retry after a successful send delivers nothing.
@@ -327,6 +355,8 @@ async function handleAdminAction(supabase: any, authorization: string, body: any
   const { data: userData, error: userErr } = await supabase.auth.getUser(token);
   const user = userData?.user;
   if (userErr || !user) return json({ error: "Sign in again to continue" }, 401);
+  // Lets the settings screen show TidyCal and Calendly only to accounts that may use them while they are in testing.
+  if (body.action === "scheduling_access") return json({ allowed: await previewAllowed(supabase, user.id) });
   if (!UUID.test(String(body.integration_id || ""))) return json({ error: "integration_id is required" }, 400);
 
   const { data: profile } = await supabase.from("profiles").select("org_id").eq("user_id", user.id).maybeSingle();
@@ -338,18 +368,11 @@ async function handleAdminAction(supabase: any, authorization: string, body: any
   // Scoped to the caller's organization: another organization's connection is simply not found.
   const { data: integration } = await supabase.from("marketplace_integrations").select("*")
     .eq("id", body.integration_id).eq("org_id", profile.org_id).maybeSingle();
+  if (integration && SCHEDULING.has(integration.platform)) return await schedulingAdmin(host(supabase), integration, body, user.id);
   const provider = integration && getProvider(integration.platform);
-  if (!integration || !provider) return json({ error: "Connection not found" }, 404);
+  if (!integration || !provider || SCHEDULING_ACTIONS.includes(body.action)) return json({ error: "Connection not found" }, 404);
 
-  if (body.action === "disconnect") {
-    const fresh = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
-    const { error } = await supabase.from("marketplace_integrations")
-      .update({ is_active: false, webhook_secret: fresh, client_id: null, client_secret: null }).eq("id", integration.id);
-    if (error) return json({ error: "The connection could not be disconnected" }, 500);
-    await supabase.from("integration_secrets").delete().eq("integration_id", integration.id);
-    await supabase.from("integration_status").delete().eq("integration_id", integration.id);
-    return json({ disconnected: true });
-  }
+  if (body.action === "disconnect") return await disconnectConnection(supabase, integration);
 
   if (body.action === "connect") {
     const input = body.credentials || {};
@@ -398,6 +421,17 @@ async function handleAdminAction(supabase: any, authorization: string, body: any
   const passed = checks.every((c) => c.ok);
   if (passed) await noteStatus(supabase, integration, { setup_checked_at: new Date().toISOString() });
   return json({ passed, checks, note: "This checks your settings only. It does not prove the booking system is sending bookings." });
+}
+
+/** Stops a connection: its address stops working and every stored key is deleted. */
+async function disconnectConnection(supabase: any, integration: any): Promise<Response> {
+  const fresh = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const { error } = await supabase.from("marketplace_integrations")
+    .update({ is_active: false, webhook_secret: fresh, client_id: null, client_secret: null }).eq("id", integration.id);
+  if (error) return json({ error: "The connection could not be disconnected" }, 500);
+  await supabase.from("integration_secrets").delete().eq("integration_id", integration.id);
+  await supabase.from("integration_status").delete().eq("integration_id", integration.id);
+  return json({ disconnected: true });
 }
 
 async function handleStatusCheck(supabase: any, apiKey: string, body: any): Promise<Response> {

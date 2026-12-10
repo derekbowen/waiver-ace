@@ -5,6 +5,7 @@ import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { isTrustedServiceBearer } from '../_shared/service-auth.ts';
 import { buildEmail, sendEmail } from '../_shared/email-builder.ts';
 import { reminderEligible } from '../_shared/reminder-policy.ts';
+import { sendBookingReminders } from '../_shared/booking-reminders.ts';
 
 Deno.serve(async (req: Request) => {
   const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
@@ -41,6 +42,9 @@ Deno.serve(async (req: Request) => {
         if(sent.queued){if(expired)result.expirations_queued++;else result.reminders_queued++;}
       }catch {result.errors++;}
     }
-    return reply(result,result.errors?500:200);
+    // Pre-session reminders for scheduling bookings. A failure here never hides the results above.
+    let booking:Record<string,number>={};
+    if(!input.envelope_id){try{booking=await sendBookingReminders(client,now,input.dry_run);}catch{booking={booking_reminder_errors:1};}}
+    return reply({...result,...booking},result.errors||booking.booking_reminder_errors?500:200);
   }catch(error){console.error('Lifecycle processing failed',error instanceof Error?error.message:'Unknown error');return reply({error:'Lifecycle processing failed'},error instanceof z.ZodError?400:500);}
 });
