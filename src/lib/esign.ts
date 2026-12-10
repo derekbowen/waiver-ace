@@ -1,10 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
-  ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS,
+  ESIGN_AUTOFILL_COST, ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS,
   type EsignFieldType, type EsignPage,
 } from "../../supabase/functions/_shared/esign/policy";
 
-export { ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS };
+export { ESIGN_AUTOFILL_COST, ESIGN_COST, ESIGN_CONSENT, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_FIELDS, ESIGN_MAX_RECIPIENTS };
 export type { EsignFieldType, EsignPage };
 
 export interface EsignRecipient { id: string; name: string; email: string }
@@ -174,3 +174,41 @@ export async function isEsignEnabled(): Promise<boolean> {
     .from("esign_settings").select("enabled").maybeSingle();
   return !error && data?.enabled === true;
 }
+
+// ── Signing links, reminders, templates and automatic field placement ──
+export interface EsignRecipientLink { id: string; name: string; email: string; sign_order: number; status: string; signed_at: string | null; signing_url: string | null }
+export const getSigningLinks = (id: string) => call<{ status: string; recipients: EsignRecipientLink[] }>({ action: "links", request_id: id });
+export const REMINDER_OUTCOME: Record<string, string> = {
+  sent: "Email sent again",
+  too_soon: "An email went out in the last 10 minutes — wait a little, or copy the link and send it yourself",
+  limit_reached: "This person has already been emailed 5 times — copy the link and send it yourself",
+  email_blocked: "This address can't receive our emails — copy the link and send it yourself",
+  link_unavailable: "The signing link is no longer active",
+  failed: "The email couldn't be sent right now — copy the link and send it yourself",
+};
+export const remindRecipient = (id: string, recipientId: string) =>
+  call<{ results: { recipient_id: string; email: string; outcome: string }[] }>({ action: "remind", request_id: id, recipient_id: recipientId });
+
+export interface EsignTemplateSummary { id: string; name: string; created_at: string; page_count: number; signers: number; field_count: number }
+export interface EsignTemplate {
+  id: string; name: string; signers: number; signing_order: "parallel" | "sequential"; message: string | null; expires_in_days: number;
+  fields: { signer: number; page: number; type: EsignFieldType; x: number; y: number; w: number; h: number; required: boolean; label: string | null }[];
+}
+export const listEsignTemplates = () => call<{ templates: EsignTemplateSummary[] }>({ action: "template_list" });
+export const saveEsignTemplate = (requestId: string, name: string) => call<{ template: { id: string; name: string } }>({ action: "template_save", request_id: requestId, name });
+export const deleteEsignTemplate = (templateId: string) => call<{ deleted: true }>({ action: "template_delete", template_id: templateId });
+export const startFromEsignTemplate = (templateId: string, requestId: string) =>
+  call<{ request_id: string; template: EsignTemplate }>({ action: "template_use", template_id: templateId, request_id: requestId });
+
+/** A template names its signers by position; this gives each position a blank recipient and hands them the template's fields. */
+export function seedFromTemplate(template: EsignTemplate, newId: () => string = () => crypto.randomUUID()): { recipients: EsignRecipient[]; fields: EsignField[] } {
+  const recipients = Array.from({ length: Math.min(ESIGN_MAX_RECIPIENTS, Math.max(1, template.signers)) }, () => ({ id: newId(), name: "", email: "" }));
+  const fields = template.fields.filter((f) => recipients[f.signer - 1]).map((f) => ({
+    id: newId(), recipient_id: recipients[f.signer - 1].id, page: f.page, type: f.type, required: f.required, label: f.label ?? "", x: f.x, y: f.y, w: f.w, h: f.h,
+  }));
+  return { recipients, fields };
+}
+
+export interface TextSegment { id: number; kind: "text" | "blank" | "box"; text: string; x: number; y: number; w: number; h: number }
+export const autoPlaceFields = (id: string, pages: { page: number; segments: TextSegment[] }[]) =>
+  call<{ fields: EsignField[]; credits_charged: number; credits: number }>({ action: "auto_fields", request_id: id, pages });

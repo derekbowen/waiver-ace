@@ -441,14 +441,13 @@ All API requests require an API key passed in the \`x-api-key\` header.
 
 ### Using the Key
 \`\`\`bash
-curl -H "x-api-key: rw_live_your_key" \\
-  https://your-project.supabase.co/functions/v1/waiverflow-api/envelopes
+curl -H "x-api-key: wf_your_api_key" \\
+  https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api/envelopes
 \`\`\`
 
 ### Rate Limits
-- **100 requests per minute** per API key
-- Exceeding returns \`429 Too Many Requests\` with a \`Retry-After\` header
-- For bulk operations, use the bulk send feature instead of looping API calls
+- Signature-request calls: **60 per minute** per API key; exceeding returns \`429 Too Many Requests\` with a \`Retry-After\` header
+- For bulk waiver sending, use the bulk send feature instead of looping API calls
     `,
   },
   {
@@ -479,8 +478,8 @@ Create a new envelope and optionally send the signing email.
 ### Example Request
 \`\`\`bash
 curl -X POST \\
-  https://your-project.supabase.co/functions/v1/waiverflow-api/envelopes \\
-  -H "x-api-key: rw_live_your_key" \\
+  https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api/envelopes \\
+  -H "x-api-key: wf_your_api_key" \\
   -H "Content-Type: application/json" \\
   -d '{
     "template_id": "your-template-uuid",
@@ -520,8 +519,8 @@ curl -X POST \\
 Retrieve the current status and details of a single envelope.
 
 \`\`\`bash
-curl https://your-project.supabase.co/functions/v1/waiverflow-api/envelopes/envelope-uuid \\
-  -H "x-api-key: rw_live_your_key"
+curl https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api/envelopes/envelope-uuid \\
+  -H "x-api-key: wf_your_api_key"
 \`\`\`
 
 Status values: \`draft\`, \`sent\`, \`viewed\`, \`signed\`, \`completed\`, \`expired\`, \`canceled\`
@@ -541,6 +540,223 @@ Paginated list of your waiver templates. Use the template ID when creating envel
 
 \`\`\`
 GET /templates?page=1&page_size=20
+\`\`\`
+    `,
+  },
+
+  {
+    id: "api-signature-requests",
+    title: "Signature Requests API (PDF E-Signatures)",
+    description: "Upload a PDF, place fields, send for signature, track, download and cancel — with cURL, JavaScript and Python examples.",
+    category: "api",
+    icon: "Code",
+    content: `
+## Signature Requests API
+
+Send any PDF for signature from your own software or AI agent — no dashboard needed. Upload the PDF, add up to 3 recipients, place fields, send, track, download the signed PDF, or cancel.
+
+> Signature requests are being switched on account by account. If a call returns \`403\` with code \`disabled\`, ask us to switch it on for your account.
+
+### Base URL and key
+Every call uses your regular API key (it starts with \`wf_\`) in the \`x-api-key\` header. \`Authorization: Bearer wf_...\` works too. Create one under **Settings → API Keys**. A key only ever sees its own account's documents.
+
+\`\`\`
+https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api
+\`\`\`
+
+### What it costs
+**5 credits per completed request** (up to 3 signers). The 5 credits are held when you send and are returned if the request is cancelled, declined or expires. Drafts, reminders, downloads and the completion certificate are free.
+
+### The steps
+
+| Step | Call | What it does |
+|------|------|--------------|
+| 1 | \`POST /signature-requests\` | Upload the PDF. Creates a draft and returns its \`id\` and page sizes |
+| 2 | \`PUT /signature-requests/{id}\` | Set recipients, fields, message, signing order and expiry |
+| 3 | \`POST /signature-requests/{id}/send\` | Email each recipient their private link. Holds 5 credits |
+| 4 | \`GET /signature-requests/{id}\` | Status, each recipient's \`signing_url\`, email status |
+| 5 | \`GET /signature-requests/{id}/document\` | Signed PDF with the completion certificate as its last page |
+| 6 | \`GET /signature-requests/{id}/audit\` | Who viewed and signed, when, consent wording, IP and device |
+| — | \`POST /signature-requests/{id}/cancel\` | Cancel a request nobody has finished. Returns the held credits |
+| — | \`POST /signature-requests/{id}/remind\` | Email the invitation again to people who have not signed |
+| — | \`DELETE /signature-requests/{id}\` | Delete a draft that was never sent |
+| — | \`GET /signature-requests\` | List requests (\`?status=sent&limit=25&offset=0\`) |
+
+### Uploading the PDF
+Send the file one of three ways: a form field named \`file\` (multipart), the raw PDF as the body with \`Content-Type: application/pdf\`, or JSON with \`file_base64\`. PDF only, up to 25 MB and 200 pages; password-protected files are refused.
+
+Add an \`Idempotency-Key\` header (any text up to 200 characters, for example your order number). Repeating the call with the same key returns the request it already created instead of making a second one.
+
+### Placing fields
+Each field has a \`page\` (first page is 1), a \`type\`, and a position. \`x\` and \`y\` are the field's top-left corner as a fraction of the page from 0 to 1, measured from the page's top-left corner. \`width\` and \`height\` are fractions too and are optional — leave them out for a standard size.
+
+| Type | Filled with |
+|------|-------------|
+| \`signature\` | Drawn or typed signature. Every recipient needs at least one |
+| \`initials\` | Initials |
+| \`date\` | The date of signing, filled in automatically |
+| \`name\` | The signer's full name |
+| \`text\` | Anything the signer types (phone, address, licence number) |
+| \`checkbox\` | A tick. Optional unless you send \`"required": true\` |
+
+\`recipient\` is the person's position in your recipients list (1, 2 or 3), or their email. Example: a signature box 55% across and 80% down page 2 is \`{"recipient": 1, "page": 2, "type": "signature", "x": 0.55, "y": 0.80}\`.
+
+### Status values
+\`draft\`, \`sent\`, \`partially_signed\`, \`completed\`, \`declined\`, \`expired\`, \`voided\` (cancelled). Signing links stop working when a request is completed, cancelled, declined or expired; links expire after \`expires_in_days\` (1–90, default 14).
+
+### If the email does not arrive
+\`GET /signature-requests/{id}\` returns each waiting recipient's \`signing_url\`. Send that link to the person yourself by text or email, or call \`/remind\` to email it again (at most 5 emails per person, 10 minutes apart). Anyone holding a link can sign as that person, so give each link only to its own recipient.
+
+### Saving a template
+After sending, ask your user whether they want to keep the document as a template. If yes, send \`{"save_as_template": true, "template_name": "Kayak agreement"}\` with the send call, or call \`POST /signature-requests/{id}/template\` later. To reuse it, create a request with \`{"template_id": "...", "recipients": [...]}\` — the PDF and every field are already in place. \`GET /signature-templates\` lists templates; \`DELETE /signature-templates/{id}\` removes one.
+
+### Limits and errors
+60 calls per minute per key (\`429\` with a \`Retry-After\` header), 20 sends per hour and 100 per day, 50 requests awaiting signature, 25 drafts. Errors are JSON: \`{"error": "what went wrong", "code": "short_code", "details": ["which field"]}\`. Common codes: \`invalid\` (400), \`insufficient_credits\` (402), \`disabled\` (403), \`not_found\` (404), \`locked\` (409, already sent), \`not_completed\` (409, signed PDF not ready yet).
+
+### cURL
+
+\`\`\`bash
+BASE="https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api"
+KEY="wf_your_api_key"
+
+# 1. Upload the PDF
+curl -X POST "$BASE/signature-requests" \\
+  -H "x-api-key: $KEY" \\
+  -H "Idempotency-Key: booking-1042" \\
+  -F "file=@rental-agreement.pdf" \\
+  -F "title=Rental Agreement"
+# -> {"id":"REQUEST_ID","status":"draft","page_count":2,"pages":[{"page":1,"width":612,"height":792,"rotation":0}, ...]}
+
+# 2. Recipients and fields
+curl -X PUT "$BASE/signature-requests/REQUEST_ID" \\
+  -H "x-api-key: $KEY" -H "Content-Type: application/json" \\
+  -d '{
+    "message": "Please sign before pickup.",
+    "expires_in_days": 7,
+    "recipients": [{"name": "Jane Renter", "email": "jane@example.com"}],
+    "fields": [
+      {"recipient": 1, "page": 1, "type": "initials",  "x": 0.26, "y": 0.26},
+      {"recipient": 1, "page": 1, "type": "checkbox",  "x": 0.12, "y": 0.24},
+      {"recipient": 1, "page": 2, "type": "name",      "x": 0.25, "y": 0.17, "width": 0.34, "height": 0.03},
+      {"recipient": 1, "page": 2, "type": "signature", "x": 0.28, "y": 0.21, "width": 0.33, "height": 0.045},
+      {"recipient": 1, "page": 2, "type": "date",      "x": 0.70, "y": 0.22}
+    ]
+  }'
+
+# 3. Send (holds 5 credits)
+curl -X POST "$BASE/signature-requests/REQUEST_ID/send" \\
+  -H "x-api-key: $KEY" -H "Content-Type: application/json" -d '{}'
+
+# 4. Status and signing links
+curl "$BASE/signature-requests/REQUEST_ID" -H "x-api-key: $KEY"
+
+# 5. Signed PDF (after everyone has signed) and audit record
+curl -L "$BASE/signature-requests/REQUEST_ID/document" \\
+  -H "x-api-key: $KEY" -H "Accept: application/pdf" -o signed.pdf
+curl "$BASE/signature-requests/REQUEST_ID/audit" -H "x-api-key: $KEY"
+
+# Cancel an unsigned request (returns the held credits)
+curl -X POST "$BASE/signature-requests/REQUEST_ID/cancel" \\
+  -H "x-api-key: $KEY" -H "Content-Type: application/json" \\
+  -d '{"reason": "Booking cancelled"}'
+\`\`\`
+
+### JavaScript (Node 18+)
+
+\`\`\`javascript
+import { readFile, writeFile } from "node:fs/promises";
+
+const BASE = "https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api";
+const KEY = process.env.RENTAL_WAIVERS_API_KEY;
+
+async function api(path, options = {}) {
+  const res = await fetch(BASE + path, { ...options, headers: { "x-api-key": KEY, ...options.headers } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.code + ": " + data.error + " " + (data.details ?? []).join("; "));
+  return data;
+}
+const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+// 1. Upload
+const form = new FormData();
+form.set("file", new Blob([await readFile("rental-agreement.pdf")], { type: "application/pdf" }), "rental-agreement.pdf");
+form.set("title", "Rental Agreement");
+const draft = await api("/signature-requests", { method: "POST", body: form, headers: { "Idempotency-Key": "booking-1042" } });
+
+// 2. Recipients and fields
+await api("/signature-requests/" + draft.id, json("PUT", {
+  recipients: [{ name: "Jane Renter", email: "jane@example.com" }],
+  fields: [
+    { recipient: 1, page: draft.page_count, type: "signature", x: 0.28, y: 0.21, width: 0.33, height: 0.045 },
+    { recipient: 1, page: draft.page_count, type: "date", x: 0.70, y: 0.22 },
+  ],
+}));
+
+// 3. Send
+const sent = await api("/signature-requests/" + draft.id + "/send", json("POST", {}));
+console.log(sent.status, sent.recipients[0].signing_url, "credits left:", sent.credits_remaining);
+
+// 4. Check until everyone has signed, then 5. download
+let current = sent;
+while (["sent", "partially_signed"].includes(current.status)) {
+  await new Promise((resolve) => setTimeout(resolve, 30_000));
+  current = await api("/signature-requests/" + draft.id);
+}
+if (current.status === "completed") {
+  const doc = await api("/signature-requests/" + draft.id + "/document");
+  await writeFile("signed.pdf", Buffer.from(await (await fetch(doc.download_url)).arrayBuffer()));
+  const audit = await api("/signature-requests/" + draft.id + "/audit");
+  console.log(audit.events.map((e) => e.event_type));
+}
+
+// Cancel instead: await api("/signature-requests/" + draft.id + "/cancel", json("POST", { reason: "Booking cancelled" }));
+\`\`\`
+
+### Python
+
+\`\`\`python
+import os, time, requests
+
+BASE = "https://sibwbzhpyiwmhigskgtr.supabase.co/functions/v1/waiverflow-api"
+HEADERS = {"x-api-key": os.environ["RENTAL_WAIVERS_API_KEY"]}
+
+def api(method, path, **kwargs):
+    headers = {**HEADERS, **kwargs.pop("headers", {})}
+    res = requests.request(method, BASE + path, headers=headers, timeout=60, **kwargs)
+    data = res.json()
+    if not res.ok:
+        raise RuntimeError(f"{data.get('code')}: {data.get('error')} {data.get('details', '')}")
+    return data
+
+# 1. Upload
+with open("rental-agreement.pdf", "rb") as pdf:
+    draft = api("POST", "/signature-requests", headers={"Idempotency-Key": "booking-1042"},
+                files={"file": ("rental-agreement.pdf", pdf, "application/pdf")}, data={"title": "Rental Agreement"})
+
+# 2. Recipients and fields
+api("PUT", f"/signature-requests/{draft['id']}", json={
+    "recipients": [{"name": "Jane Renter", "email": "jane@example.com"}],
+    "fields": [
+        {"recipient": 1, "page": draft["page_count"], "type": "signature", "x": 0.28, "y": 0.21, "width": 0.33, "height": 0.045},
+        {"recipient": 1, "page": draft["page_count"], "type": "date", "x": 0.70, "y": 0.22},
+    ],
+})
+
+# 3. Send
+sent = api("POST", f"/signature-requests/{draft['id']}/send", json={})
+print(sent["status"], sent["recipients"][0]["signing_url"], "credits left:", sent["credits_remaining"])
+
+# 4. Check until everyone has signed, then 5. download
+current = sent
+while current["status"] in ("sent", "partially_signed"):
+    time.sleep(30)
+    current = api("GET", f"/signature-requests/{draft['id']}")
+if current["status"] == "completed":
+    doc = api("GET", f"/signature-requests/{draft['id']}/document")
+    open("signed.pdf", "wb").write(requests.get(doc["download_url"], timeout=60).content)
+    print([e["event_type"] for e in api("GET", f"/signature-requests/{draft['id']}/audit")["events"]])
+
+# Cancel instead: api("POST", f"/signature-requests/{draft['id']}/cancel", json={"reason": "Booking cancelled"})
 \`\`\`
     `,
   },

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, FileUp, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BuyCreditsLink } from "@/components/BuyCreditsLink";
@@ -16,10 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
-  ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_RECIPIENTS, canAffordEsign, fetchEsignState, fieldLabel, fieldProblems, getEsignRequest,
+  ESIGN_AUTOFILL_COST, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_RECIPIENTS, autoPlaceFields, canAffordEsign, seedFromTemplate, type EsignTemplate, fetchEsignState, fieldLabel, fieldProblems, getEsignRequest,
   pruneFields, recipientProblems, saveEsignDraft, sendEsignRequest, uploadEsignPdf, type EsignField, type EsignPage, type EsignRecipient,
 } from "@/lib/esign";
-import { openPdf, type PDFDocumentProxy } from "@/lib/esign-pdf";
+import { openPdf, readSegments, type PDFDocumentProxy } from "@/lib/esign-pdf";
 
 const STEPS = ["Upload document", "Add recipients", "Prepare document", "Review and send"];
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -43,7 +43,9 @@ export default function ESignatureRequest() {
   const [pages, setPages] = useState<EsignPage[]>([]);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [fileName, setFileName] = useState("");
-  const [busy, setBusy] = useState<"upload" | "save" | "send" | null>(null);
+  const [busy, setBusy] = useState<"upload" | "save" | "send" | "auto" | null>(null);
+  const [justSent, setJustSent] = useState(false);
+  const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const hydrated = useRef(false);   // true once this screen holds the working copy, so a background reload never overwrites edits
@@ -58,8 +60,15 @@ export default function ESignatureRequest() {
     hydrated.current = true;
     const r = found.request;
     setTitle(r.title); setOrder(r.signing_order); setNote(r.message ?? ""); setExpiry(r.expires_in_days);
-    setRecipients([...r.esign_recipients].sort((a, b) => a.sign_order - b.sign_order).map(({ id: rid, name, email }) => ({ id: rid, name, email })));
-    setFields((r.esign_fields ?? []).map((f) => ({ ...f, label: f.label ?? "" })));
+    // Started from a saved template: the layout is ready, only the people are missing.
+    const template = (location.state as { template?: EsignTemplate } | null)?.template;
+    if (template && r.esign_recipients.length === 0) {
+      const seeded = seedFromTemplate(template);
+      setRecipients(seeded.recipients); setFields(seeded.fields);
+    } else {
+      setRecipients([...r.esign_recipients].sort((a, b) => a.sign_order - b.sign_order).map(({ id: rid, name, email }) => ({ id: rid, name, email })));
+      setFields((r.esign_fields ?? []).map((f) => ({ ...f, label: f.label ?? "" })));
+    }
     setPages(r.pages ?? []);
     if (!found.document_url) return;
     let active = true;
@@ -120,8 +129,24 @@ export default function ESignatureRequest() {
       await saveEsignDraft(id, draft());
       const result = await sendEsignRequest(id);
       toast.success(result.email_pending ? "Waiver sent; the invitation email is waiting for retry." : "Waiver sent for signature");
+      setJustSent(true);
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["esign"] }), queryClient.invalidateQueries({queryKey:["wallet"]})]);
       await saved.refetch();
+    } catch (e) { setError(message(e)); }
+    finally { setBusy(null); }
+  };
+
+  // Reads the document's wording and blanks, then lets the server place every field. Charged only when fields were placed.
+  const autoPlace = async () => {
+    if (!doc) return;
+    if (fields.length > 0 && !window.confirm("This replaces the fields you have already placed. Continue?")) return;
+    setBusy("auto"); setError(null);
+    try {
+      await saveEsignDraft(id, draft());
+      const result = await autoPlaceFields(id, await readSegments(doc));
+      setFields(result.fields.map((f) => ({ ...f, label: f.label ?? "" })));
+      toast.success(`${result.fields.length} field${result.fields.length === 1 ? "" : "s"} placed${result.credits_charged ? ` — ${result.credits_charged} credits used` : ""}. Check each one before sending.`);
+      void queryClient.invalidateQueries({ queryKey: ["esign", "state"] }); void queryClient.invalidateQueries({ queryKey: ["wallet"] });
     } catch (e) { setError(message(e)); }
     finally { setBusy(null); }
   };
@@ -131,7 +156,7 @@ export default function ESignatureRequest() {
     return <DashboardLayout><div className="space-y-3"><p role="alert">{message(saved.error)}</p><Button asChild variant="outline"><Link to="/esignatures">Back to E-Signatures</Link></Button></div></DashboardLayout>;
   }
   if (saved.data && saved.data.request.status !== "draft") {
-    return <RequestDetails id={id} />;
+    return <RequestDetails id={id} askTemplate={justSent} />;
   }
 
   return (
@@ -247,6 +272,17 @@ export default function ESignatureRequest() {
         {step === 3 && doc && (
           <div className="space-y-3">
             {signProblems.length > 0 && <ul className="list-disc space-y-1 rounded-md border bg-card p-3 pl-8 text-sm" data-testid="esign-missing">{signProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
+            <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3" data-testid="esign-auto">
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="text-sm font-semibold">Let us place the fields for you</p>
+                <p className="text-sm text-muted-foreground">We read the document and add every signature, initials, date, checkbox and blank a signer fills in. {ESIGN_AUTOFILL_COST} credits, charged only if fields are placed. Always check the result.</p>
+              </div>
+              <Button type="button" className="min-h-11 gap-2" disabled={busy !== null || recipients.length === 0 || (!!state && state.credits < ESIGN_AUTOFILL_COST)} onClick={() => void autoPlace()}>
+                {busy === "auto" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {busy === "auto" ? "Placing fields…" : `Auto-place all fields — ${ESIGN_AUTOFILL_COST} credits`}
+              </Button>
+              {state && state.credits < ESIGN_AUTOFILL_COST && <p className="basis-full text-sm text-muted-foreground">You have {state.credits} credits. <BuyCreditsLink /></p>}
+            </div>
             <FieldEditor doc={doc} pages={pages} recipients={recipients} fields={fields} onChange={setFields} />
           </div>
         )}
@@ -290,7 +326,7 @@ export default function ESignatureRequest() {
                 <Label>Link expires after</Label>
                 <Select value={String(expiry)} onValueChange={(v) => setExpiry(Number(v))}>
                   <SelectTrigger aria-label="Link expires after" className="h-11"><SelectValue /></SelectTrigger>
-                  <SelectContent>{[7, 14, 30, 60, 90].map((d) => <SelectItem key={d} value={String(d)}>{d} days</SelectItem>)}</SelectContent>
+                  <SelectContent>{[...new Set([7, 14, 30, 60, 90, expiry])].sort((x, y) => x - y).map((d) => <SelectItem key={d} value={String(d)}>{d} days</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="rounded-md bg-muted p-3 text-sm">

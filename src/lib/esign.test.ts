@@ -86,3 +86,24 @@ describe("ready to send", () => {
     expect(pruneFields([sig("a"), sig("b"), sig("a", { id: "p3", page: 3 })], [ann], 2).map((f) => f.id)).toEqual(["f-a"]);
   });
 });
+
+describe("starting from a saved template", () => {
+  it("gives each signer position a blank recipient and hands them the template's fields", async () => {
+    const { seedFromTemplate } = await import("./esign");
+    let n = 0;
+    const seeded = seedFromTemplate({
+      id: "t", name: "Kayak agreement", signers: 2, signing_order: "parallel", message: null, expires_in_days: 14,
+      fields: [
+        { signer: 1, page: 1, type: "signature", x: 0.1, y: 0.8, w: 0.3, h: 0.05, required: true, label: null },
+        { signer: 2, page: 2, type: "date_signed", x: 0.6, y: 0.8, w: 0.2, h: 0.03, required: true, label: "Date" },
+        { signer: 3, page: 1, type: "text", x: 0, y: 0, w: 0.1, h: 0.1, required: false, label: null },   // no such signer: dropped
+      ],
+    }, () => `id-${++n}`);
+    expect(seeded.recipients).toEqual([{ id: "id-1", name: "", email: "" }, { id: "id-2", name: "", email: "" }]);
+    expect(seeded.fields.map((f) => [f.recipient_id, f.type, f.page, f.label])).toEqual([["id-1", "signature", 1, ""], ["id-2", "date_signed", 2, "Date"]]);
+  });
+  it("automatic field placement costs 10 credits", async () => {
+    const { ESIGN_AUTOFILL_COST } = await import("./esign");
+    expect(ESIGN_AUTOFILL_COST).toBe(10);
+  });
+});

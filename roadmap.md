@@ -1,5 +1,12 @@
 # Roadmap
 
+## E-signature API, templates, auto-place and resend (Dec 9, 2026)
+- [x] Public API for the whole signing flow on regular wf_ keys (upload, recipients, fields, send, status + signer links, signed PDF, audit record, cancel, remind, templates); keys also accepted as Authorization: Bearer. Developer docs article with cURL, JavaScript and Python.
+- [x] Tested live on the owner's account with a temporary key (since removed): upload, 6 fields, send, sign through the signer link, signed PDF + certificate checked page by page, audit record, repeat-send and repeat-cancel protection, cancel returning the hold, templates. Docs' JavaScript and Python examples run as written. Emails accepted by the mail service to the owner's own address; inbox placement not checked.
+- [x] Dashboard: copy signing link, resend email, "Save this as a template?" after sending, Templates list, "Auto-place all fields — 10 credits". Walk-through passed desktop and 375px.
+- [ ] Per-key permission scopes: needs a database change; write SQL, rollback and isolated test evidence for owner approval first.
+- [ ] Still owner-account only (per-account switch). esignature.* webhook events and Agent Access (MCP) tools not built.
+
 ## Additional pricing offers (Dec 7, 2026)
 - [ ] Add $5 and $10 packages; blocked on owner-selected credit quantities.
 - [ ] Add $1,000 unlimited-waiver offer for 365 days; blocked on owner-selected coverage, then review any required live billing changes before applying. Existing packages and balances remain unchanged.

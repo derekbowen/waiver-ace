@@ -85,7 +85,10 @@ serve(async (req: Request) => {
 
   // Handle kiosk actions (no API key required - public facing). Calls carrying an API key are never kiosk calls,
   // and skipping them here keeps a large PDF upload from being read twice.
-  if (req.method === "POST" && !req.headers.get("x-api-key")) {
+  // A key is accepted in x-api-key or as "Authorization: Bearer wf_...", which is what most agents and HTTP tools send.
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const apiKey = req.headers.get("x-api-key")?.trim() || (bearer.startsWith("wf_") ? bearer : null);
+  if (req.method === "POST" && !apiKey) {
     try {
       const bodyClone = req.clone();
       const body = await bodyClone.json();
@@ -257,11 +260,10 @@ serve(async (req: Request) => {
 
   const url = new URL(req.url);
   const path = url.pathname.replace("/waiverflow-api", "");
-  const apiKey = req.headers.get("x-api-key");
 
   // Validate API key
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
+    return new Response(JSON.stringify({ error: "Missing API key. Send your wf_ key in the x-api-key header." }), {
       status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
@@ -277,7 +279,7 @@ serve(async (req: Request) => {
     .single();
 
   if (!keyData) {
-    return new Response(JSON.stringify({ error: "Invalid API key" }), {
+    return new Response(JSON.stringify({ error: apiKey.startsWith("rwa_") ? "This is an Agent Access key. The API needs a regular key that starts with wf_ (Settings → API Keys)." : "Invalid API key" }), {
       status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

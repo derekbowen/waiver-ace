@@ -1,14 +1,14 @@
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSignature, Plus, Search, Trash2 } from "lucide-react";
+import { FileSignature, LayoutTemplate, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ESIGN_COST, ESIGN_STATUSES, ESIGN_STATUS_LABEL, EsignError, deleteEsignDraft, listEsignRequests, type EsignRequestSummary, type EsignStatus } from "@/lib/esign";
+import { ESIGN_COST, ESIGN_STATUSES, ESIGN_STATUS_LABEL, EsignError, deleteEsignDraft, deleteEsignTemplate, listEsignRequests, listEsignTemplates, startFromEsignTemplate, type EsignRequestSummary, type EsignStatus } from "@/lib/esign";
 
 const BADGE: Record<EsignStatus, string> = {
   draft: "bg-muted text-muted-foreground", sent: "bg-warning/15 text-warning", partially_signed: "bg-primary/10 text-primary",
@@ -34,6 +34,19 @@ export default function ESignatures() {
     mutationFn: deleteEsignDraft,
     onSuccess: () => { toast.success("Draft deleted"); void queryClient.invalidateQueries({ queryKey: ["esign"] }); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't delete that draft."),
+  });
+
+  const navigate = useNavigate();
+  const templates = useQuery({ queryKey: ["esign", "templates"], queryFn: listEsignTemplates, enabled: !!data, retry: false });
+  const startTemplate = useMutation({
+    mutationFn: async (templateId: string) => startFromEsignTemplate(templateId, crypto.randomUUID()),
+    onSuccess: (made) => { void queryClient.invalidateQueries({ queryKey: ["esign", "list"] }); navigate(`/esignatures/${made.request_id}?step=2`, { state: { template: made.template } }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't start from that template."),
+  });
+  const removeTemplate = useMutation({
+    mutationFn: deleteEsignTemplate,
+    onSuccess: () => { toast.success("Template deleted"); void queryClient.invalidateQueries({ queryKey: ["esign", "templates"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't delete that template."),
   });
 
   const requests = data?.requests ?? [];
@@ -86,6 +99,27 @@ export default function ESignatures() {
                 </CardContent></Card>
               ))}
             </div>
+
+            {(templates.data?.templates.length ?? 0) > 0 && (
+              <section className="space-y-2" aria-label="Templates">
+                <h2 className="flex items-center gap-2 font-heading text-lg font-semibold"><LayoutTemplate className="h-4 w-4" /> Templates</h2>
+                <ul className="divide-y rounded-lg border bg-card">
+                  {templates.data!.templates.map((t) => (
+                    <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+                      <div className="min-w-0 flex-1 basis-56">
+                        <p className="truncate font-medium">{t.name}</p>
+                        <p className="text-xs text-muted-foreground">{t.page_count} page{t.page_count === 1 ? "" : "s"} · {t.signers} signer{t.signers === 1 ? "" : "s"} · {t.field_count} fields ready</p>
+                      </div>
+                      <Button className="min-h-10" disabled={startTemplate.isLoading} onClick={() => startTemplate.mutate(t.id)}>Use template</Button>
+                      <Button variant="ghost" size="icon" className="h-10 w-10" aria-label={`Delete template ${t.name}`} disabled={removeTemplate.isLoading}
+                        onClick={() => { if (window.confirm(`Delete the template "${t.name}"? Requests already sent are not affected.`)) removeTemplate.mutate(t.id); }}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             <div className="space-y-3">
               <div className="relative">
