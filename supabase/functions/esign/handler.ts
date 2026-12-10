@@ -22,7 +22,10 @@ export interface Deps {
   list(orgId: string): Promise<unknown[]>;
   /** One request with its recipients, fields and activity, plus a short-lived link to its document. */
   get(orgId: string, requestId: string): Promise<unknown | null>;
+  /** Signing links, resends, templates and automatic field placement. Always scoped to the caller's organization. */
+  more?(userId: string, orgId: string, body: MoreBody, credits: number): Promise<{ status: number; body: unknown }>;
 }
+export type MoreBody = Extract<z.infer<typeof Body>, { action: "links" | "remind" | "template_save" | "template_list" | "template_use" | "template_delete" | "auto_fields" }>;
 
 const uuid = z.string().uuid();
 const fraction = z.number().finite().min(0).max(1);
@@ -33,6 +36,19 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete_draft"), request_id: uuid }),
   z.object({ action: z.literal("send"), request_id: uuid }),
   z.object({ action: z.literal("void"), request_id: uuid, reason: z.string().trim().max(500).default("") }),
+  z.object({ action: z.literal("links"), request_id: uuid }),
+  z.object({ action: z.literal("remind"), request_id: uuid, recipient_id: uuid.optional() }),
+  z.object({ action: z.literal("template_save"), request_id: uuid, name: z.string().trim().max(200).optional().default("") }),
+  z.object({ action: z.literal("template_list") }),
+  z.object({ action: z.literal("template_use"), template_id: uuid, request_id: uuid }),
+  z.object({ action: z.literal("template_delete"), template_id: uuid }),
+  z.object({
+    action: z.literal("auto_fields"), request_id: uuid,
+    pages: z.array(z.object({
+      page: z.number().int().min(1).max(ESIGN_MAX_PAGES),
+      segments: z.array(z.object({ id: z.number().int().min(0), kind: z.enum(["text", "blank", "box"]), text: z.string().max(160), x: fraction, y: fraction, w: fraction, h: fraction })).max(1500),
+    })).min(1).max(ESIGN_MAX_PAGES),
+  }),
   z.object({ action: z.literal("recipient_open"), token: uuid }),
   z.object({ action: z.literal("recipient_sign"), token: uuid, values: z.record(z.unknown()), consent: z.boolean() }),
   z.object({ action: z.literal("recipient_decline"), token: uuid, reason: z.string().trim().max(500).default("") }),
@@ -174,6 +190,11 @@ export function createHandler(deps: Deps) {
         if (result.outcome !== "deleted") return fail(result.outcome, SAVE_MESSAGES);
         if (result.storage_key) await deps.remove(result.storage_key).catch((e) => console.error("esign draft file removal failed", e));
         return json({ deleted: true });
+      }
+      case "links": case "remind": case "template_save": case "template_list": case "template_use": case "template_delete": case "auto_fields": {
+        if (!deps.more) return fail("disabled", SAVE_MESSAGES);
+        const result = await deps.more(userId, orgId, body, state.credits);
+        return json(result.body, result.status);
       }
       case "save": {
         const { action: _action, request_id, ...data } = body;

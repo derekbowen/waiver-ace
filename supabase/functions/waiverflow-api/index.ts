@@ -2,11 +2,12 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { calculateCreditCost, orgIsBranded } from "../_shared/credit-cost.ts";
 import { isSafeWebhookUrl } from "../_shared/webhook-url.ts";
+import { handleSignatureApi } from "./esign-api.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-api-key",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-api-key, idempotency-key",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 };
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -82,8 +83,9 @@ serve(async (req: Request) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Handle kiosk actions (no API key required - public facing)
-  if (req.method === "POST") {
+  // Handle kiosk actions (no API key required - public facing). Calls carrying an API key are never kiosk calls,
+  // and skipping them here keeps a large PDF upload from being read twice.
+  if (req.method === "POST" && !req.headers.get("x-api-key")) {
     try {
       const bodyClone = req.clone();
       const body = await bodyClone.json();
@@ -269,7 +271,7 @@ serve(async (req: Request) => {
   const keyHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
   const { data: keyData } = await supabase
     .from("api_keys")
-    .select("org_id, is_active")
+    .select("id, org_id, created_by, is_active")
     .eq("key_hash", keyHash)
     .eq("is_active", true)
     .single();
@@ -286,6 +288,11 @@ serve(async (req: Request) => {
   await supabase.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("key_hash", keyHash);
 
   try {
+    // Signature requests on uploaded PDFs (upload, recipients, fields, send, status, download, cancel)
+    if (/^\/signature-(requests|templates)(\/|$)/.test(path)) {
+      return await handleSignatureApi(req, path, url, { id: keyData.id, org_id: orgId, created_by: keyData.created_by }, corsHeaders);
+    }
+
     // POST /envelopes - Create envelope
     if (req.method === "POST" && (path === "/envelopes" || path === "/envelopes/")) {
       const body = await req.json();

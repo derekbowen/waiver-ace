@@ -9,6 +9,7 @@ verify_jwt = true
 
 [functions.esign]
 verify_jwt = false
+import_map = "./functions/esign/deno.json"
 [functions.esign-maintenance]
 verify_jwt = false
 

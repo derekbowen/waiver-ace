@@ -36,17 +36,18 @@ export function createSignatureService(db: SupabaseClient) {
     await rpc('esign_finalize', { p_request_id: row.id, p_storage_key: key, p_sha256: hash, p_size: bytes.byteLength });
     return await load(row.id); // First finalizer wins. All later downloads use that exact recorded object.
   }
-  async function email(row: any, address: string, name: string, kind: string, recipientId: string | null, actionUrl: string): Promise<void> {
+  /** seq > 0 is a staff-requested resend of the invitation: its own identity, so it is delivered once and never replayed. */
+  async function email(row: any, address: string, name: string, kind: string, recipientId: string | null, actionUrl: string, seq = 0): Promise<string> {
     const normalized = address.trim().toLowerCase();
     const addrHash = await hashPdf(new TextEncoder().encode(normalized));
-    const id = `esign-${kind}-${row.id}-${addrHash}`;
-    const { error: insertError } = await db.from('esign_email_dispatches').insert({ message_id: id, request_id: row.id, recipient_id: recipientId, kind });
+    const id = `esign-${kind}-${row.id}-${addrHash}${seq ? `-r${seq}` : ''}`;
+    const { error: insertError } = await db.from('esign_email_dispatches').insert({ message_id: id, request_id: row.id, recipient_id: recipientId, kind: seq ? 'reminder' : kind });
     if (insertError && insertError.code !== '23505') throw insertError;
     // Claim atomically; a crashed claim can be resumed. Provider idempotency protects even an ambiguous enqueue.
     const { data: claims, error: claimError } = await db.from('esign_email_dispatches')
       .update({ status: 'processing', updated_at: new Date().toISOString() })
       .eq('message_id', id).or(`status.eq.queued,status.eq.failed,and(status.eq.processing,updated_at.lt.${new Date(Date.now() - 120000).toISOString()})`).select('message_id');
-    if (claimError) throw claimError; if (!claims?.length) return;
+    if (claimError) throw claimError; if (!claims?.length) return 'unchanged';
     const { data: org, error: orgError } = await db.from('organizations').select('name').eq('id', row.org_id).single();
     if (orgError) throw orgError;
     try {
@@ -61,8 +62,10 @@ export function createSignatureService(db: SupabaseClient) {
         console.error('esign email refused', kind, ctx?.status ?? 'no-status', String(detail).slice(0, 300));
         throw new Error('Email is waiting for retry.');
       }
-      const { error: updateError } = await db.from('esign_email_dispatches').update({ status: data?.reason === 'email_suppressed' ? 'suppressed' : 'enqueued', updated_at: new Date().toISOString() }).eq('message_id', id);
+      const outcome = data?.reason === 'email_suppressed' ? 'suppressed' : 'enqueued';
+      const { error: updateError } = await db.from('esign_email_dispatches').update({ status: outcome, updated_at: new Date().toISOString() }).eq('message_id', id);
       if (updateError) throw updateError;
+      return outcome;
     } catch (error) {
       await db.from('esign_email_dispatches').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('message_id', id);
       throw error;
@@ -162,5 +165,48 @@ export function createSignatureService(db: SupabaseClient) {
     for (const row of rows ?? []) { try { await reconcile(row.id); } catch (e) { errors++; console.error('esign recovery pending', e instanceof Error ? e.message : 'error'); } }
     return { checked: rows?.length ?? 0, errors };
   }
-  return { send, guest, voidRequest, recover, reconcile, link };
+  const OPEN = ['sent', 'partially_signed'];
+  /** Each recipient with their private signing link while it is their turn. Only for the owning organization. */
+  async function recipients(orgId: string, id: string): Promise<{ outcome: string; status?: string; recipients?: any[] }> {
+    const row = await load(id).catch(() => null);
+    if (!row || row.org_id !== orgId) return { outcome: 'not_found' };
+    const { data: tokens, error } = await db.from('esign_recipient_tokens').select('recipient_id, token').eq('request_id', id).is('revoked_at', null);
+    if (error) throw error;
+    const open = OPEN.includes(row.status);
+    return { outcome: 'ok', status: row.status, recipients: [...row.esign_recipients].sort((a: any, b: any) => a.sign_order - b.sign_order).map((r: any) => {
+      const token = tokens?.find(t => t.recipient_id === r.id)?.token;
+      const turn = open && ['sent', 'viewed'].includes(r.status) && !!token;
+      return { id: r.id, name: r.name, email: r.email, sign_order: r.sign_order, status: r.status, viewed_at: r.viewed_at, signed_at: r.signed_at,
+        declined_at: r.declined_at, signing_url: turn ? `${site()}/esign/sign/${token}` : null };
+    }) };
+  }
+  /** Sends the invitation again to people who have not signed yet. At most 5 emails per person, at least 10 minutes apart. */
+  async function remind(orgId: string, id: string, recipientId: string | null, by: string) {
+    const row = await load(id).catch(() => null);
+    if (!row || row.org_id !== orgId) return { outcome: 'not_found' };
+    if (!OPEN.includes(row.status)) return { outcome: 'not_open', status: row.status };
+    const waiting = row.esign_recipients.filter((r: any) => ['sent', 'viewed'].includes(r.status) && (!recipientId || r.id === recipientId));
+    if (!waiting.length) return { outcome: 'nothing_to_send', status: row.status };
+    const { data: sentBefore, error } = await db.from('esign_email_dispatches').select('recipient_id, updated_at').eq('request_id', id).in('kind', ['invitation', 'reminder']);
+    if (error) throw error;
+    const results: { recipient_id: string; email: string; outcome: string }[] = [];
+    for (const r of waiting) {
+      const mine = (sentBefore ?? []).filter(d => d.recipient_id === r.id);
+      let outcome: string;
+      if (mine.length >= 5) outcome = 'limit_reached';
+      else if (mine.some(d => Date.parse(d.updated_at) > Date.now() - 10 * 60_000)) outcome = 'too_soon';
+      else {
+        const { data: token } = await db.from('esign_recipient_tokens').select('token').eq('recipient_id', r.id).is('revoked_at', null).maybeSingle();
+        if (!token) outcome = 'link_unavailable';
+        else {
+          try { outcome = await email(row, r.email, r.name, 'invitation', r.id, `${site()}/esign/sign/${token.token}`, mine.length) === 'suppressed' ? 'email_blocked' : 'sent'; }
+          catch { outcome = 'failed'; }
+          if (outcome === 'sent') await db.from('esign_events').insert({ request_id: id, org_id: orgId, recipient_id: r.id, event_type: 'reminder_sent', metadata: { by } });
+        }
+      }
+      results.push({ recipient_id: r.id, email: r.email, outcome });
+    }
+    return { outcome: 'done', results };
+  }
+  return { send, guest, voidRequest, recover, reconcile, link, load, document, recipients, remind };
 }

@@ -18,3 +18,4 @@ export function looksLikePdf(bytes: Uint8Array): boolean {
   const head = new TextDecoder("latin1").decode(bytes.subarray(0, 1024));
   return head.includes("%PDF-");
 }
+export const ESIGN_AUTOFILL_COST = 10;               // credits for one automatic field placement, charged only when fields were placed
