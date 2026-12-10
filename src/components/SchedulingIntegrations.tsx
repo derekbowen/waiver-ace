@@ -148,7 +148,7 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
       <CardContent className="space-y-5">
         {state.isError && <p className="text-sm text-destructive" role="alert">{(state.error as Error).message}</p>}
 
-        {def.key === "tidycal" && !connected && <p className="text-sm text-muted-foreground">Live booking tests and cancellation/reminder safeguards are required before this connection can be activated.</p>}
+        {def.key === "tidycal" && !connected && <p className="text-sm text-muted-foreground">Open for the live booking test on the owner account only. Paste the token below; it is stored encrypted and never shown again.</p>}
         {def.key === "calendly" && !connected && <p className="text-sm text-muted-foreground">Customer sign-in setup is required before Calendly can be connected. Not available yet.</p>}
         {!connected && !state.isError && def.key !== "calendly" && (
           <div className="space-y-3">
@@ -160,8 +160,8 @@ function SchedulingCard({ def, orgId, row, templates, onRows }: {
                 <a href={def.tokenUrl} target="_blank" rel="noreferrer" className="text-primary underline">Open {def.name}</a>
               </p>
             </div>
-            <Button className="w-full" disabled={true} onClick={() => connect.mutate()}>
-              {`${def.name} activation pending`}
+            <Button className="w-full" disabled={connect.isLoading || token.trim().length < 20} onClick={() => connect.mutate()}>
+              {connect.isLoading ? "Connecting…" : `Connect ${def.name}`}
             </Button>
           </div>
         )}

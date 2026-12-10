@@ -194,8 +194,7 @@ export async function schedulingAdmin(host: Host, integration: any, body: any, u
   const now = new Date().toISOString();
 
   if (body.action === "connect") {
-    // Preparation only until concurrent cancellation/reminder safeguards and real-account tests are complete.
-    if (platform === "tidycal") return json({ error: "TidyCal is still in preparation. Live booking tests and lifecycle safeguards are required before connections can be activated." }, 409);
+    // TidyCal is open to the platform owner only (previewAllowed above) so the live booking test can run.
     if (platform === "calendly") return json({ error: "Calendly customer sign-in is not configured. This integration is not available yet." }, 409);
     const token = String(body.credentials?.token || "").trim();
     if (token.length < 20 || token.length > 4000 || /\s/.test(token)) return json({ error: `Paste your ${name} personal access token` }, 400);
