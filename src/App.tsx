@@ -104,6 +104,7 @@ import { useEffect } from "react";
 import { trackPageView } from "@/lib/page-tracking";
 import { captureAttribution } from "@/lib/signup-attribution";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
+import { EmailitBoundary } from "@/components/EmailitBoundary";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -243,10 +244,12 @@ const App = () => (
         <I18nProvider>
         <AuthProvider>
           <ErrorBoundary fallbackRoute="/dashboard">
+          <EmailitBoundary>
           <Suspense fallback={<LazyFallback />}>
           <AppRoutes />
           </Suspense>
           <Suspense fallback={null}><SupportChatWidget /></Suspense>
+          </EmailitBoundary>
           </ErrorBoundary>
         </AuthProvider>
         </I18nProvider>

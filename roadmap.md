@@ -1,5 +1,8 @@
 # Roadmap
 
+## Emailit website script (Dec 11, 2026)
+- [x] Added the supplied script on public marketing pages only after separate visitor opt-in. Private-page navigation and consent withdrawal reset the document before excluded content appears; native apps and browser privacy signals stay excluded. 22 rule tests and desktop/375px consent, loading, sign-in navigation and withdrawal checks passed. No transactional mail or CRM campaign activation changes. Website changes await publishing; Emailit's public configuration currently has no forms.
+
 ## Public pricing wording (Dec 11, 2026)
 - [x] Reword remaining public promotional price mentions to “as low as 6.25¢”, including page headings, descriptions, FAQs and calls to action; preserve packages and billing.
 - [x] Verified updated first-load rendering across template/industry pages and checked eight key pages at desktop/375px with no runtime errors or horizontal overflow. Existing pricing/signup checks: 10 passed. Build OK. Live-site wording still requires publishing.
