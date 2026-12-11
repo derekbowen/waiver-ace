@@ -18,7 +18,7 @@ export const LANDING_FAQS = [
   {
     question: "Do I need to pay a monthly fee?",
     answer:
-      "No. Rental Waivers is pay-per-waiver only. Credits start at 6.25¢ per signed waiver and never expire. There are no subscriptions, no per-seat fees, and no premium tiers. Branding, photo capture, and safety videos each add 1 credit per completed waiver. Printed QR signs and optional tools have separate credit costs.",
+      "No. Rental Waivers is pay-per-waiver only. Credits cost as low as 6.25¢ per signed waiver and never expire. There are no subscriptions, no per-seat fees, and no premium tiers. Branding, photo capture, and safety videos each add 1 credit per completed waiver. Printed QR signs and optional tools have separate credit costs.",
   },
   {
     question: "What kinds of rentals is this for?",

@@ -318,7 +318,7 @@ export const competitorAltPages: CompetitorAltPage[] = [
     faqItems: [
       { question: "Why can't I just use Jotform for waivers?", answer: "You can — but Jotform wasn't designed for liability waivers. It lacks legally compliant signatures, audit trails, IP logging, and tamper-proof storage. If a waiver is ever challenged in court, Jotform submissions may not hold up." },
       { question: "Is RentalWaivers harder to set up than Jotform?", answer: "No. For waivers specifically, it's faster. Choose a template, customize it, generate a QR code — live in 10 minutes. No drag-and-drop form building needed." },
-      { question: "What about Jotform's free plan?", answer: "Jotform's free plan limits you to 100 submissions/month with branding. RentalWaivers' pay-per-use model gives you 100 free credits to start, then from 6.25¢ per waiver with no branding." },
+      { question: "What about Jotform's free plan?", answer: "Jotform's free plan limits you to 100 submissions/month with branding. RentalWaivers' pay-per-use model gives you 100 free credits to start, then as low as 6.25¢ per waiver with no branding." },
       { question: "When should I keep using Jotform?", answer: "Jotform is great for surveys, contact forms, registration forms, and complex form logic. For liability waivers that need legal compliance, use a purpose-built tool." },
       { question: "Are RentalWaivers waivers more legally defensible?", answer: "Yes. Every waiver captures IP address, device info, timestamps, and stores signed documents as tamper-proof PDFs — meeting the E-SIGN Act requirements for electronic signatures." },
     ],

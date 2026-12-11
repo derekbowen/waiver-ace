@@ -281,7 +281,7 @@ export const seoLandingPages: SeoLandingPage[] = [
     faqItems: [
       { question: "How many team members can I add?", answer: "Unlimited team members. Assign admin or host roles based on responsibilities." },
       { question: "Can property owners access waivers?", answer: "Yes — export signed waivers as PDFs or give owners limited dashboard access." },
-      { question: "What about volume pricing?", answer: "Credit packages offer bulk discounts. 8,000 credits for $500 works out to about 6.25¢ per waiver." },
+      { question: "What about volume pricing?", answer: "Credit packages offer bulk discounts. Pricing is as low as 6.25¢ per waiver with the $500 pack of 8,000 credits." },
       { question: "Is there an API?", answer: "Yes! Full REST API with documentation. Send waivers, check status, and receive webhook notifications." },
     ],
     ctaHeadline: "Enterprise-grade waiver management",

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Public pricing wording (Dec 11, 2026)
+- [x] Reword remaining public promotional price mentions to “as low as 6.25¢”, including page headings, descriptions, FAQs and calls to action; preserve packages and billing.
+- [x] Verified updated first-load rendering across template/industry pages and checked eight key pages at desktop/375px with no runtime errors or horizontal overflow. Existing pricing/signup checks: 10 passed. Build OK. Live-site wording still requires publishing.
+
 ## TidyCal and Calendly connections (Dec 10, 2026)
 - [x] Prepared owner-only Settings cards, setup guides, booking-type/template/signing/reminder choices, booking status, signed event adapters and sealed credential storage. Marketplace handler deployed with new connections explicitly blocked; public catalog unchanged.
 - [x] 41 server tests and 20 frontend tests passed. Actual signed-in owner settings verified at desktop and 375px; no account writes or messages. No database changes or new schedules.

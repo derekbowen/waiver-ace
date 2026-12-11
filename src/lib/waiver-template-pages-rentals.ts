@@ -102,7 +102,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       { question: "Doesn't AirCover protect me?", answer: "AirCover is a platform program with exclusions and a claims process the platform controls. A signed waiver is your own contract and can stop a claim before it starts. They work best together." },
       { question: "Will asking for a waiver hurt my bookings?", answer: "Hosts who present it professionally — automated, mobile-friendly, 60 seconds to sign — rarely see pushback. It signals a well-run property." },
       { question: "How do I collect signatures without awkwardness?", answer: "RentalWaivers emails or texts the signing link automatically when a booking is confirmed. Guests sign on their phone in under a minute." },
-      { question: "Is this template free?", answer: "Yes, download and customize it free. Digital signing starts at 6.25¢ per waiver with no monthly fee." },
+      { question: "Is this template free?", answer: "Yes, download and customize it free. Digital signing costs as low as 6.25¢ per waiver with no monthly fee." },
     ],
     relatedIndustry: "vacation-rental-waiver-software",
     relatedTemplates: ["vacation-rental-waiver-template", "house-rental-waiver-template", "hot-tub-waiver-template"],
@@ -133,7 +133,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Photograph the cabin's condition before each stay to support damage claims",
     ],
     faqItems: [
-      { question: "Is this cabin waiver template free?", answer: "Yes. Download it free, customize for your cabin, and go digital for 6.25¢ per signature with RentalWaivers." },
+      { question: "Is this cabin waiver template free?", answer: "Yes. Download it free, customize for your cabin, and go digital for as low as 6.25¢ per signature with RentalWaivers." },
       { question: "Do I need a separate waiver for the boat or ATV?", answer: "Recommended. A general cabin waiver plus an activity-specific waiver for motorized equipment gives you the strongest protection." },
       { question: "What about guests using the fireplace incorrectly?", answer: "The fireplace clause assigns responsibility for improper use. Pair it with posted instructions at the cabin for the best defense." },
       { question: "Does this work for cabins listed on Airbnb or VRBO?", answer: "Yes — send the signing link automatically after booking. Disclose the waiver requirement in your listing." },
@@ -167,7 +167,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Add a hurricane/evacuation clause stating refund and rebooking policy",
     ],
     faqItems: [
-      { question: "Is this beach house waiver template free?", answer: "Yes. Download it free and customize it. Digital signing starts at 6.25¢ per waiver with no monthly fee." },
+      { question: "Is this beach house waiver template free?", answer: "Yes. Download it free and customize it. Digital signing costs as low as 6.25¢ per waiver with no monthly fee." },
       { question: "Am I liable if a guest drowns at a public beach?", answer: "Liability depends on your state and whether you represented the water as supervised. A clear waiver stating no lifeguard is provided and guests swim at their own risk is an important defense." },
       { question: "Should the waiver cover beach equipment I lend out?", answer: "Yes — the equipment clause covers owner-provided items. For higher-risk craft like kayaks or jet skis, use a dedicated equipment waiver too." },
       { question: "Do guests push back on signing?", answer: "When it's automated and mobile-friendly, almost never. Guests sign on their phone in about a minute before check-in." },
@@ -201,7 +201,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Photograph dock condition each season and repair promptly — premises liability starts with maintenance",
     ],
     faqItems: [
-      { question: "Is this lake house waiver template free?", answer: "Yes. Download it free, customize for your lake, and collect digital signatures for 6.25¢ per waiver." },
+      { question: "Is this lake house waiver template free?", answer: "Yes. Download it free, customize for your lake, and collect digital signatures for as low as 6.25¢ per waiver." },
       { question: "Can guests use my boat if they sign this?", answer: "This template covers general watercraft acknowledgment. For motorized boats and jet skis, add a dedicated watercraft waiver with operator licensing details." },
       { question: "Does the waiver cover guests' friends who visit for the day?", answer: "The booking guest accepts responsibility for their party. For day visitors using the dock or boats, have them sign individually — RentalWaivers makes this a 60-second process on their phone." },
       { question: "What if someone ignores the no-diving rule?", answer: "The waiver doesn't excuse gross negligence on your part, but a signed acknowledgment of a specific rule is strong evidence the guest assumed that risk." },
@@ -235,7 +235,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Automate waiver delivery on booking confirmation so no guest arrives unsigned",
     ],
     faqItems: [
-      { question: "Is this condo waiver template free?", answer: "Yes. Download it free and customize it. Digital signing starts at 6.25¢ per waiver." },
+      { question: "Is this condo waiver template free?", answer: "Yes. Download it free and customize it. Digital signing costs as low as 6.25¢ per waiver." },
       { question: "Does the HOA's insurance cover my guests?", answer: "HOA master policies cover the building and common areas, not your liability as a host for guest injuries in your unit. You need your own protection — insurance plus a signed waiver." },
       { question: "Can I pass HOA fines to my guest?", answer: "Yes, if the waiver says so explicitly. The building rules clause in this template assigns fine responsibility to the guest." },
       { question: "What about guests using the gym or pool?", answer: "The shared amenity clause covers use at their own risk. Confirm the HOA allows guests to use amenities and note any wristband or key-fob rules." },
@@ -269,7 +269,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Keep rescue equipment visible and note its location in your pool rules",
     ],
     faqItems: [
-      { question: "Is this pool rental waiver template free?", answer: "Yes. Download it free and customize it. Collect digital signatures before every rental for 6.25¢ per waiver." },
+      { question: "Is this pool rental waiver template free?", answer: "Yes. Download it free and customize it. Collect digital signatures before every rental for as low as 6.25¢ per waiver." },
       { question: "Does homeowner's insurance cover pool rentals?", answer: "Many homeowner policies exclude commercial activity like paid pool rentals. Check your policy, get proper coverage, and use a signed waiver as your first line of defense." },
       { question: "Should every swimmer sign?", answer: "Ideally each adult signs. At minimum, the renter signs and lists all guests, accepting responsibility for minors in the party." },
       { question: "Can I rent my pool for parties with alcohol?", answer: "You can, but alcohol around water raises risk sharply. Address it explicitly in the waiver and require the designated water watcher to remain sober." },
@@ -303,7 +303,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Maintain water chemistry logs — they support your defense if a guest claims irritation or illness",
     ],
     faqItems: [
-      { question: "Is this hot tub waiver template free?", answer: "Yes. Download it free and customize it for your property. Digital signing starts at 6.25¢ per waiver." },
+      { question: "Is this hot tub waiver template free?", answer: "Yes. Download it free and customize it for your property. Digital signing costs as low as 6.25¢ per waiver." },
       { question: "Can I prohibit alcohol in the hot tub?", answer: "You can prohibit it outright or include an acknowledgment of increased risk. An explicit written rule is far better than silence either way." },
       { question: "Should kids be allowed in the hot tub?", answer: "Most guidance recommends against hot tub use for young children. Set a minimum age in the waiver and require adult supervision for older children." },
       { question: "Does this cover guests at my Airbnb?", answer: "Yes — bundle it with your main guest waiver or send it as a standalone acknowledgment before check-in." },
@@ -337,7 +337,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Collect the waiver at booking, not at delivery when the customer is rushing",
     ],
     faqItems: [
-      { question: "Is this party rental waiver template free?", answer: "Yes. Download it free and customize it for your inventory. Digital signing starts at 6.25¢ per waiver." },
+      { question: "Is this party rental waiver template free?", answer: "Yes. Download it free and customize it for your inventory. Digital signing costs as low as 6.25¢ per waiver." },
       { question: "Who is liable if a tent blows over at an event?", answer: "Liability depends on installation, warnings, and weather decisions. A waiver with explicit wind thresholds and evacuation duties is a key defense." },
       { question: "Should I offer a damage waiver fee?", answer: "Many rental companies offer an optional damage waiver (often 8–10% of the rental) covering accidental damage. Document the customer's choice in writing." },
       { question: "Does this cover bounce houses?", answer: "Bounce houses and inflatables carry higher risk — use the dedicated bounce house waiver template which includes supervision and anchoring specifics." },
@@ -371,7 +371,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "Keep signed agreements for at least your state's injury statute of limitations",
     ],
     faqItems: [
-      { question: "Is this car rental waiver template free?", answer: "Yes. Download it free and customize it. Digital signing starts at 6.25¢ per waiver." },
+      { question: "Is this car rental waiver template free?", answer: "Yes. Download it free and customize it. Digital signing costs as low as 6.25¢ per waiver." },
       { question: "Does a waiver replace rental car insurance?", answer: "No. You still need commercial fleet insurance or peer-to-peer platform coverage. The waiver defines renter responsibility and deters claims; insurance pays when they happen." },
       { question: "What if someone else drives and crashes?", answer: "The authorized-drivers clause makes the renter fully liable for unauthorized use. Always list every driver on the agreement." },
       { question: "Can I use this for Turo or peer-to-peer rentals?", answer: "Platform terms govern what additional agreements you can require — check your platform's policy. Many hosts use supplemental agreements for terms the platform allows." },
@@ -405,7 +405,7 @@ export const rentalTemplatePages: WaiverTemplatePage[] = [
       "For street-legal carts, confirm local LSV registration and insurance requirements",
     ],
     faqItems: [
-      { question: "Is this golf cart waiver template free?", answer: "Yes. Download it free and customize it. Digital signing starts at 6.25¢ per waiver." },
+      { question: "Is this golf cart waiver template free?", answer: "Yes. Download it free and customize it. Digital signing costs as low as 6.25¢ per waiver." },
       { question: "Do golf cart renters need a driver's license?", answer: "For street use, most jurisdictions require a valid license. Even on private property, requiring one is a smart safety screen — put it in the waiver." },
       { question: "Are golf cart waivers enforceable?", answer: "Generally yes for ordinary negligence in most states. Enforceability varies, so have an attorney in your state review the final version." },
       { question: "What about passengers who didn't sign?", answer: "The renter accepts responsibility for their party. For resort or group rentals, you can have each adult sign — it takes about a minute per phone." },

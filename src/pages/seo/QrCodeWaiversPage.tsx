@@ -41,7 +41,7 @@ const faqItems = [
   {
     question: "What does a QR code cost?",
     answer:
-      "Generating a printable QR sign is a one-time charge of 5 credits. There is no monthly fee and no subscription. Each waiver actually signed through it costs the normal per-signature credit — roughly 6.25 cents.",
+      "Generating a printable QR sign is a one-time charge of 5 credits. There is no monthly fee and no subscription. Each waiver actually signed through it costs the normal per-signature credit — as low as 6.25¢.",
   },
   {
     question: "Does the guest get a copy of their signed waiver?",
@@ -66,7 +66,7 @@ export default function QrCodeWaiversPage() {
   return (
     <SeoPageLayout
       metaTitle="QR Code Waivers — Guests Scan and Sign On the Spot | RentalWaivers"
-      metaDescription="Print a QR code, stick it on your kayaks, bounce house, or front desk, and guests sign your liability waiver on their phone in under a minute. No app, legally binding, 6.25¢ per signature, no monthly fee."
+      metaDescription="Print a QR code, stick it on your kayaks, bounce house, or front desk, and guests sign your liability waiver on their phone in under a minute. No app, legally binding, as low as 6.25¢ per signature, no monthly fee."
       canonicalPath="/qr-code-waivers"
     >
       <JsonLd
@@ -235,7 +235,7 @@ export default function QrCodeWaiversPage() {
         <p className="text-muted-foreground">
           There is no subscription. New accounts start with 100 free credits. Generating a printable
           QR sign is a one-time 5 credits, and each waiver actually signed through it costs the normal
-          per-signature credit — about 6.25 cents. Storing, viewing, downloading and printing your signed
+          per-signature credit — as low as 6.25¢. Storing, viewing, downloading and printing your signed
           waivers is always free and the records never expire.
         </p>
         <div className="mt-6">

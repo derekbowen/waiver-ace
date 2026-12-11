@@ -90,6 +90,7 @@ describe("public registration buttons", () => {
       "src/components/Footer.tsx", "src/components/CrmRoute.tsx", "src/App.tsx", "src/components/DashboardLayout.tsx",
       "src/components/ProtectedRoute.tsx", "src/components/marketing/SiteNav.tsx", "src/pages/ForgotPassword.tsx",
       "src/pages/Login.tsx", "src/pages/OAuthConsent.tsx", "src/pages/Pricing.tsx", "src/pages/MobileAppEntry.tsx",
+      "src/lib/utility-page-heads.ts", // Metadata for the real sign-in page is not a registration link.
     ]);
     const offenders: string[] = [];
     const walk = (dir: string) => {

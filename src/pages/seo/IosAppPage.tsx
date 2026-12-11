@@ -31,7 +31,7 @@ const faqItems = [
   {
     question: "How much does the app cost?",
     answer:
-      "The app itself is free. RentalWaivers has no monthly fee — you pay only when a guest actually signs, about 6.25 cents per waiver, and new accounts start with free credits. Waiver storage, search, and PDF downloads are always included.",
+      "The app itself is free. RentalWaivers has no monthly fee — you pay only when a guest actually signs, as low as 6.25¢ per waiver, and new accounts start with free credits. Waiver storage, search, and PDF downloads are always included.",
   },
   {
     question: "Do guests need to download the app to sign?",
@@ -66,7 +66,7 @@ export default function IosAppPage() {
   return (
     <SeoPageLayout
       metaTitle="Rental Waivers App for iOS & iPad — Download the Waiver App | RentalWaivers"
-      metaDescription="Download our rental waivers app for iOS and iPad. Guests sign on the spot, you scan check-in passes with the camera, and your whole waiver archive fits in your pocket. No monthly fee — about 6.25¢ per signed waiver."
+      metaDescription="Download our rental waivers app for iOS and iPad. Guests sign on the spot, you scan check-in passes with the camera, and your whole waiver archive fits in your pocket. No monthly fee — as low as 6.25¢ per signed waiver."
       canonicalPath="/ios-app"
     >
       <JsonLd
@@ -90,7 +90,7 @@ export default function IosAppPage() {
               price: "0",
               priceCurrency: "USD",
               description:
-                "Free app. Pay per signed waiver (about 6.25¢). No monthly fee.",
+                "Free app. Pay per signed waiver (as low as 6.25¢). No monthly fee.",
             },
           },
         ]}
@@ -129,7 +129,7 @@ export default function IosAppPage() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> Free app, no monthly fee</span>
-            <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> About 6.25¢ per signed waiver</span>
+            <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> As low as 6.25¢ per signed waiver</span>
             <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4" /> Legally binding e-signatures</span>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function IosAppPage() {
           <Card>
             <CardContent className="pt-6">
               <CheckCircle className="h-6 w-6 mx-auto text-primary mb-3" />
-              <div className="text-2xl font-bold font-heading">~6.25¢ / waiver</div>
+              <div className="text-2xl font-bold font-heading">As low as 6.25¢ / waiver</div>
               <p className="text-sm text-muted-foreground mt-1">You're charged a credit only when a guest actually signs. Drafts and unsigned links are free.</p>
             </CardContent>
           </Card>

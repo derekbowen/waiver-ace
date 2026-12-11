@@ -80,7 +80,7 @@ export default function WaiverSoftwarePage() {
             headers={["Model", "How It Works", "Best For", "Typical Cost"]}
             rows={[
               ["Monthly Subscription", "Fixed fee regardless of usage", "High-volume, year-round operations", "$18–$260+/month"],
-              ["Pay-Per-Waiver", "Pay only when a waiver is signed", "Seasonal, variable-volume, or cost-conscious ops", "6.25¢–10¢ per waiver"],
+              ["Pay-Per-Waiver", "Pay only when a waiver is signed", "Seasonal, variable-volume, or cost-conscious ops", "as low as 6.25¢ per waiver"],
             ]}
           />
           <p>For rental businesses — especially seasonal operations like kayak, boat, and ski rentals — the pay-per-waiver model often saves 40–70% annually compared to subscriptions. You're not paying $49/month through the winter when your shop is closed.</p>
@@ -126,7 +126,7 @@ export default function WaiverSoftwarePage() {
         <ComparisonTable
           headers={["Software", "Pricing", "Rental Focus", "Best For"]}
           rows={[
-            ["RentalWaivers", "Pay-per-waiver (6.25¢–10¢)", "✅ Built for rentals", "Seasonal & rental businesses"],
+            ["RentalWaivers", "Pay-per-waiver (as low as 6.25¢)", "✅ Built for rentals", "Seasonal & rental businesses"],
             ["Smartwaiver", "$18–$260+/month", "❌ Generic", "High-volume year-round ops"],
             ["WaiverForever", "$18–$260/month", "❌ Generic", "Activity-focused businesses"],
             ["WaiverFile", "$19+/month", "❌ Generic", "Small businesses"],

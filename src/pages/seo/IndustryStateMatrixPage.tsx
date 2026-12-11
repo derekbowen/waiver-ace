@@ -132,7 +132,7 @@ export default function IndustryStateMatrixPage() {
                 <Shield className="h-5 w-5 shrink-0 mt-0.5 text-primary" />
                 <div>
                   <h3 className="font-semibold text-sm mb-1">Pricing</h3>
-                  <p className="text-xs text-muted-foreground">From 6.25¢ / waiver, no monthly fee</p>
+                  <p className="text-xs text-muted-foreground">As low as 6.25¢ / waiver, no monthly fee</p>
                 </div>
               </div>
             </CardContent>
@@ -330,7 +330,7 @@ export default function IndustryStateMatrixPage() {
 
       <SeoCta
         headline={`Ship a compliant ${state.state} ${industry.name.toLowerCase()} waiver this week`}
-        subtext="Pay-per-waiver pricing from 6.25¢. No monthly fee, no contract."
+        subtext="Pay-per-waiver pricing as low as 6.25¢. No monthly fee, no contract."
       />
 
       <InternalLinks currentSlug={industrySlug} pageType="landing" />
