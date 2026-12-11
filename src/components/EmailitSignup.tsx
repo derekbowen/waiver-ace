@@ -1,10 +1,10 @@
 import { useEffect, useReducer } from "react";
 import { useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { canLoadEmailit, EMAILIT_CONSENT_EVENT, EMAILIT_SIGNUP_FORM_TOKEN, saveEmailitChoice, showsEmailitSignup } from "@/lib/emailit";
+import { SignupForm } from "@/components/SignupForm";
+import { canLoadEmailit, EMAILIT_CONSENT_EVENT, EMAILIT_SIGNUP_FORM_TOKEN, showsEmailitSignup } from "@/lib/emailit";
 import { isNativeApp } from "@/lib/platform";
 
-/** Email signup on public marketing pages. Emailit fills the placeholder; it loads only after the visitor agrees. */
+/** Email signup on public marketing pages. Our own field by default; Emailit's form replaces it only for visitors who allowed Emailit. */
 export function EmailitSignup() {
   const { pathname } = useLocation();
   const [, refresh] = useReducer(n => n + 1, 0);
@@ -25,10 +25,8 @@ export function EmailitSignup() {
           ) : (
             <div className="text-center">
               <h2 className="font-heading text-lg font-bold tracking-tight">Get waiver tips and RentalWaivers updates</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Occasional emails for rental and activity businesses. Our signup form is provided by Emailit, which receives what you submit and remembers form activity in this browser.
-              </p>
-              <Button className="mt-4" onClick={() => saveEmailitChoice("granted")}>Show email signup</Button>
+              <p className="mb-4 mt-2 text-sm text-muted-foreground">Practical ideas for rental and activity businesses, sent occasionally.</p>
+              <SignupForm idPrefix="signup-footer" />
             </div>
           )}
         </div>

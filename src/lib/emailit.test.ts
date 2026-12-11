@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { showsEmailitSignup, canLoadEmailit, EMAILIT_CHOICE_KEY, isEmailitPage, saveEmailitChoice } from "./emailit";
+import { signupPopupDue, isSignupEmail, showsEmailitSignup, canLoadEmailit, EMAILIT_CHOICE_KEY, isEmailitPage, saveEmailitChoice } from "./emailit";
 
 beforeEach(() => localStorage.clear());
 describe("Emailit public-page privacy boundary", () => {
@@ -36,5 +36,34 @@ describe("Emailit public-page privacy boundary", () => {
   it("offering the block does not load Emailit before the visitor agrees", () => {
     expect(showsEmailitSignup("/", false, false)).toBe(true);
     expect(canLoadEmailit("/", false, false)).toBe(false);
+  });
+});
+
+describe("email signup popup", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const base = { path: "/", native: false, privacySignal: false, signedIn: false, cookieAnswered: true, stored: null as string | null, now: 100 * DAY };
+  it("appears on public marketing pages for a signed-out web visitor", () => {
+    expect(signupPopupDue(base)).toBe(true);
+    expect(signupPopupDue({ ...base, path: "/blog/some-post" })).toBe(true);
+  });
+  it.each(["/login", "/signup", "/dashboard", "/sign/private", "/waiver/qr/code", "/pass/code", "/check-in"])("never appears on %s", (path) => {
+    expect(signupPopupDue({ ...base, path })).toBe(false);
+  });
+  it("stays away from signed-in users, the phone app and browsers sending a privacy signal", () => {
+    expect(signupPopupDue({ ...base, signedIn: true })).toBe(false);
+    expect(signupPopupDue({ ...base, native: true })).toBe(false);
+    expect(signupPopupDue({ ...base, privacySignal: true })).toBe(false);
+  });
+  it("waits until the cookie notice has been answered", () => {
+    expect(signupPopupDue({ ...base, cookieAnswered: false })).toBe(false);
+  });
+  it("rests for 30 days after being seen and never returns after a signup", () => {
+    expect(signupPopupDue({ ...base, stored: String(base.now - 29 * DAY) })).toBe(false);
+    expect(signupPopupDue({ ...base, stored: String(base.now - 31 * DAY) })).toBe(true);
+    expect(signupPopupDue({ ...base, stored: "subscribed" })).toBe(false);
+  });
+  it("accepts only real-looking addresses", () => {
+    expect(isSignupEmail(" owner@rentals.com ")).toBe(true);
+    for (const bad of ["", "owner", "owner@", "owner@rentals", "a b@rentals.com"]) expect(isSignupEmail(bad)).toBe(false);
   });
 });

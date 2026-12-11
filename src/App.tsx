@@ -105,6 +105,7 @@ import { trackPageView } from "@/lib/page-tracking";
 import { captureAttribution } from "@/lib/signup-attribution";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { EmailitBoundary } from "@/components/EmailitBoundary";
+import { SignupPopup } from "@/components/SignupPopup";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -249,6 +250,7 @@ const App = () => (
           <AppRoutes />
           </Suspense>
           <Suspense fallback={null}><SupportChatWidget /></Suspense>
+          <SignupPopup />
           </EmailitBoundary>
           </ErrorBoundary>
         </AuthProvider>
