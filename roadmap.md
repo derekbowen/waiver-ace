@@ -11,6 +11,7 @@
 ## Emailit website script (Dec 11, 2026)
 - [x] Signup form "RentalWaivers website signup" created and live in Emailit (embed), shown above the footer on public marketing pages; an Emailit rule adds each signup to the "Rental Waivers" list and sends no email. Without the visitor's Emailit permission the block shows a "Show email signup" button instead of loading Emailit. Verified at desktop and 375px, plus one test signup from hello@rentalwaivers.com.
 - [ ] Owner decisions: confirmation email (double opt-in) is off; no welcome or newsletter email is set up.
+- [ ] Publishing the signup block: blocked by 14 unresolved critical security issues; 12 close with the database fix awaiting owner approval, 2 need the My Waivers decision. Publish once they are resolved.
 - [x] Added the supplied script on public marketing pages only after separate visitor opt-in. Private-page navigation and consent withdrawal reset the document before excluded content appears; native apps and browser privacy signals stay excluded. 22 rule tests and desktop/375px consent, loading, sign-in navigation and withdrawal checks passed. No transactional mail or CRM campaign activation changes. Website changes await publishing; Emailit's public configuration currently has no forms.
 
 ## Public pricing wording (Dec 11, 2026)
