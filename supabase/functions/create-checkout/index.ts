@@ -44,16 +44,6 @@ serve(async (req) => {
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
 
-    // Find or create Stripe customer
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId: string;
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
-    } else {
-      const newCustomer = await stripe.customers.create({ email: user.email });
-      customerId = newCustomer.id;
-    }
-
     // Get org_id for metadata
     const adminClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -67,12 +57,27 @@ serve(async (req) => {
 
     if (!profile?.org_id) throw new Error("No organization found for user");
 
-    // Store stripe_customer_id on wallet if not already set
-    await adminClient
-      .from("wallets")
-      .update({ stripe_customer_id: customerId })
-      .eq("org_id", profile.org_id)
-      .is("stripe_customer_id", null);
+    // The Stripe customer belongs to the organization's wallet. It is never looked up by the
+    // caller's email: an address is not proof of who owns a Stripe customer record.
+    const readCustomer = async () => {
+      const { data: wallet } = await adminClient
+        .from("wallets")
+        .select("stripe_customer_id")
+        .eq("org_id", profile.org_id)
+        .maybeSingle();
+      return wallet?.stripe_customer_id as string | null | undefined;
+    };
+    let customerId = await readCustomer();
+    if (!customerId) {
+      const created = await stripe.customers.create({ email: user.email, metadata: { org_id: profile.org_id } });
+      await adminClient
+        .from("wallets")
+        .update({ stripe_customer_id: created.id })
+        .eq("org_id", profile.org_id)
+        .is("stripe_customer_id", null);
+      // A parallel request may have saved one first; the saved one wins.
+      customerId = (await readCustomer()) || created.id;
+    }
 
     // Hardcoded production origin — never trust the caller-supplied Origin header
     // for post-payment redirect URLs (open-redirect / phishing prevention).

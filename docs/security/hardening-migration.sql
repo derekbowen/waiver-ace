@@ -160,3 +160,153 @@ ALTER POLICY "Org members can update their agent keys" ON public.agent_keys
   USING (org_id = get_user_org_id(auth.uid()))
   WITH CHECK ((org_id = get_user_org_id(auth.uid()))
               AND (access = 'read' OR has_role(auth.uid(), 'admin'::app_role)));
+
+-- 8. Wallet. An account administrator could write any column of their own wallet from the browser,
+--    including the credit balance. The browser only ever changes the three auto-recharge settings,
+--    so those are the only columns it may write now. Balances change only through the credit routines.
+REVOKE UPDATE ON public.wallets FROM anon, authenticated;
+GRANT UPDATE (auto_recharge_enabled, auto_recharge_threshold, auto_recharge_package) ON public.wallets TO authenticated;
+
+-- 9. Signed-waiver evidence. An account administrator could mark a waiver signed or completed, or edit its
+--    signature, signing time, stored PDF reference or charge, straight from the browser without anyone signing
+--    (and without the completion charge). Browser sessions may still create a waiver to send, cancel one and
+--    edit its other details. Signing itself runs through the signing routines and the server, which are not
+--    restricted here.
+CREATE OR REPLACE FUNCTION public.guard_envelope_evidence()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF current_user NOT IN ('anon', 'authenticated') THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status::text NOT IN ('draft', 'sent')
+       OR NEW.signed_at IS NOT NULL OR NEW.signature_data IS NOT NULL
+       OR NEW.pdf_storage_key IS NOT NULL OR NEW.pdf_hash IS NOT NULL THEN
+      RAISE EXCEPTION 'A waiver can only be created unsigned' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NOT (NEW.status::text = 'canceled' OR (OLD.status::text = 'draft' AND NEW.status::text = 'sent')) THEN
+    RAISE EXCEPTION 'A waiver''s status changes only by signing or cancelling' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.signed_at IS DISTINCT FROM OLD.signed_at
+     OR NEW.signature_data IS DISTINCT FROM OLD.signature_data
+     OR NEW.pdf_storage_key IS DISTINCT FROM OLD.pdf_storage_key
+     OR NEW.pdf_hash IS DISTINCT FROM OLD.pdf_hash
+     OR NEW.ip_address IS DISTINCT FROM OLD.ip_address
+     OR NEW.user_agent IS DISTINCT FROM OLD.user_agent
+     OR NEW.credits_charged IS DISTINCT FROM OLD.credits_charged
+     OR NEW.completion_credit_cost IS DISTINCT FROM OLD.completion_credit_cost THEN
+    RAISE EXCEPTION 'Signing evidence and charges cannot be edited' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+CREATE TRIGGER guard_envelope_evidence BEFORE INSERT OR UPDATE ON public.envelopes
+  FOR EACH ROW EXECUTE FUNCTION public.guard_envelope_evidence();
+
+-- 10. Structure report. Anyone could read the database's structure and account counts.
+--     Only the server's own comparison tool uses it.
+REVOKE ALL ON FUNCTION public.schema_fingerprint() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.schema_fingerprint() TO service_role;
+
+-- 11. Cancelled waivers. The signing link kept returning the full waiver text, booking details and the
+--     guest's name and email after cancellation. It now returns only that the waiver is cancelled,
+--     which is all the signing page shows.
+CREATE OR REPLACE FUNCTION public.get_envelope_by_token(p_token text, p_ip_address text DEFAULT NULL::text, p_user_agent text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  result jsonb;
+  v_caller_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_signer_email text;
+  v_envelope_id  uuid;
+  v_status text;
+  v_source text;
+  v_count integer;
+  v_token uuid;
+BEGIN
+  BEGIN
+    v_token := p_token::uuid;
+  EXCEPTION WHEN others THEN
+    RETURN NULL;
+  END;
+
+  IF p_ip_address IS NOT NULL AND p_ip_address <> '' THEN
+    v_count := public.bump_rate_limit('ip_token_loads', p_ip_address);
+    IF v_count > 30 THEN
+      INSERT INTO public.envelope_access_log
+        (signing_token, ip_address, user_agent, caller_email, outcome)
+      VALUES (v_token, p_ip_address, p_user_agent, NULLIF(v_caller_email, ''), 'rate_limited');
+      RETURN jsonb_build_object('error', 'rate_limited',
+        'message', 'Too many requests. Please wait a minute and try again.');
+    END IF;
+  END IF;
+
+  SELECT e.id, e.signer_email, e.status::text, COALESCE(e.payload->>'source', '')
+    INTO v_envelope_id, v_signer_email, v_status, v_source
+  FROM public.envelopes e
+  WHERE e.signing_token = v_token;
+
+  IF v_envelope_id IS NULL THEN
+    INSERT INTO public.envelope_access_log
+      (signing_token, ip_address, user_agent, caller_email, outcome)
+    VALUES (v_token, p_ip_address, p_user_agent, NULLIF(v_caller_email, ''), 'not_found');
+    RETURN NULL;
+  END IF;
+
+  IF v_status = 'canceled' THEN
+    INSERT INTO public.envelope_access_log
+      (envelope_id, signing_token, ip_address, user_agent, caller_email, outcome)
+    VALUES (v_envelope_id, v_token, p_ip_address, p_user_agent, NULLIF(v_caller_email, ''), 'allowed');
+    RETURN jsonb_build_object('id', v_envelope_id, 'status', 'canceled');
+  END IF;
+
+  -- Skip email-match for kiosk-originated envelopes (placeholder signer email,
+  -- meant to be filled in by the in-person guest after they tap "Start Signing").
+  IF v_caller_email <> ''
+     AND lower(v_signer_email) <> v_caller_email
+     AND v_status NOT IN ('completed', 'signed', 'canceled', 'expired')
+     AND v_source <> 'kiosk'
+     AND v_signer_email <> 'kiosk@placeholder.local'
+  THEN
+    INSERT INTO public.envelope_access_log
+      (envelope_id, signing_token, ip_address, user_agent, caller_email, outcome)
+    VALUES (v_envelope_id, v_token, p_ip_address, p_user_agent, v_caller_email, 'email_mismatch');
+    RETURN jsonb_build_object('error', 'email_mismatch',
+      'message', 'This waiver was sent to a different email address. Sign in with the address it was sent to.');
+  END IF;
+
+  SELECT jsonb_build_object(
+    'id', e.id,
+    'status', e.status,
+    'signer_name', e.signer_name,
+    'signer_email', e.signer_email,
+    'signing_token', e.signing_token,
+    'payload', e.payload,
+    'is_group_waiver', e.is_group_waiver,
+    'group_token', e.group_token,
+    'template_version_id', e.template_version_id,
+    'template_content', tv.content,
+    'template_variables', tv.variables,
+    'require_photo', COALESCE(t.require_photo, false), 'allow_minors', COALESCE(t.allow_minors, true)
+  ) INTO result
+  FROM public.envelopes e
+  JOIN public.template_versions tv ON tv.id = e.template_version_id
+  JOIN public.templates t          ON t.id = tv.template_id
+  WHERE e.signing_token = v_token;
+
+  INSERT INTO public.envelope_access_log
+    (envelope_id, signing_token, ip_address, user_agent, caller_email, outcome)
+  VALUES (v_envelope_id, v_token, p_ip_address, p_user_agent, NULLIF(v_caller_email, ''), 'allowed');
+
+  RETURN result;
+END;
+$function$;

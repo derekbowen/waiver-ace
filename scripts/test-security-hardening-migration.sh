@@ -75,6 +75,8 @@ as() { # as <anon|user-id|service> : session prefix that looks like a live API r
 run() { $Q -c "$(as "$1") $2" 2>&1 | tail -1; }
 bal() { $Q -c "SELECT credits FROM wallets WHERE org_id='$1'"; }
 ledger() { $Q -c "SELECT count(*) FROM credit_transactions"; }
+tokenof() { $Q -c "SELECT signing_token FROM envelopes WHERE id='$1'"; }
+reset_waivers() { $P -c "DELETE FROM envelope_events WHERE true; DELETE FROM envelope_access_log WHERE true; DELETE FROM envelopes WHERE id<>'$EB'; UPDATE envelopes SET status='sent', signed_at=NULL, signature_data=NULL, credits_charged=0 WHERE id='$EB'; UPDATE wallets SET credits=100, auto_recharge_enabled=false WHERE org_id IN ('$OA','$OB'); DELETE FROM credit_transactions WHERE true;" >/dev/null; }
 checkins() { $Q -c "SELECT check_in_count FROM check_in_passes WHERE pass_code='WVR-1234-AB'"; }
 
 echo; echo "== BEFORE the change: the reported gaps reproduce on the live structure =="
@@ -86,6 +88,12 @@ check "account with no organization checks in Org B guest" "$(run $UN "SELECT ve
 check "visitor self-approves a reimbursement for user A"  "$(run anon "SELECT process_credit_dispute_atomic('$UA','x',NULL,50)->>'success'")" true
 check "ordinary member creates a full-access key"         "$(run $UM "INSERT INTO agent_keys(org_id,name,key_hash,key_prefix,access,created_by) VALUES('$OA','k0','h0','p0','full','$UM') RETURNING access")" full
 check "account admin grants own organization 999 credits" "$(run $UA "SELECT add_credits('$OA',999,'r','admin_grant'::text,NULL)")" 1149
+check "account admin sets own balance to 99999 from the browser" "$(run $UB "UPDATE wallets SET credits=99999 WHERE org_id='$OB' RETURNING credits")" 99999
+check "account admin marks an unsigned waiver completed"  "$(run $UB "UPDATE envelopes SET status='completed', signed_at=now() WHERE id='$EB' RETURNING status")" completed
+check "visitor reads the database structure report"       "$(run anon "SELECT schema_fingerprint() ? 'columns'")" t
+$P -c "UPDATE envelopes SET status='canceled', signed_at=NULL WHERE id='$EB'"
+check "cancelled signing link still returns the guest's email" "$(run anon "SELECT get_envelope_by_token('$(tokenof $EB)')->>'signer_email'")" guest@example.com
+reset_waivers
 $P -c "UPDATE wallets SET credits=100 WHERE org_id IN ('$OA','$OB'); DELETE FROM credit_transactions WHERE true; DELETE FROM credit_disputes WHERE true; DELETE FROM agent_keys WHERE true; UPDATE check_in_passes SET check_in_count=0, checked_in_at=NULL WHERE true;"
 
 apply_and_verify() {
@@ -154,6 +162,47 @@ denied "ordinary member cannot raise a key to full access" "$(as $UM) UPDATE age
 check  "ordinary member can still switch a key off"    "$(run $UM "UPDATE agent_keys SET is_active=false WHERE name='k2' RETURNING is_active")" f
 check  "administrator can raise a key to full access"  "$(run $UA "UPDATE agent_keys SET access='full' WHERE name='k2' RETURNING access")" full
 check  "admin of Org B cannot touch Org A keys"        "$(run $UB "WITH u AS (UPDATE agent_keys SET access='read' WHERE name='k3' RETURNING 1) SELECT count(*) FROM u")" 0
+# 8. wallet columns
+$P -c "UPDATE wallets SET credits=100 WHERE org_id IN ('$OA','$OB')"
+denied "account admin cannot set own balance"           "$(as $UB) UPDATE wallets SET credits=99999 WHERE org_id='$OB'"
+denied "account admin cannot change the billing customer" "$(as $UB) UPDATE wallets SET stripe_customer_id='cus_x' WHERE org_id='$OB'"
+denied "account admin cannot lower recorded storage"    "$(as $UB) UPDATE wallets SET storage_used_bytes=0 WHERE org_id='$OB'"
+check  "balance unchanged"                              "$(bal $OB)" 100
+check  "account admin can still switch auto-recharge on" "$(run $UB "UPDATE wallets SET auto_recharge_enabled=true WHERE org_id='$OB' RETURNING auto_recharge_enabled")" t
+check  "account admin can still set threshold and package" "$(run $UB "UPDATE wallets SET auto_recharge_threshold=25, auto_recharge_package='starter' WHERE org_id='$OB' RETURNING auto_recharge_threshold||'|'||auto_recharge_package")" "25|starter"
+check  "admin of Org A changes nothing on Org B's wallet" "$(run $UA "WITH u AS (UPDATE wallets SET auto_recharge_enabled=false WHERE org_id='$OB' RETURNING 1) SELECT count(*) FROM u")" 0
+check  "ordinary member changes nothing"                "$(run $UM "WITH u AS (UPDATE wallets SET auto_recharge_enabled=true WHERE org_id='$OA' RETURNING 1) SELECT count(*) FROM u")" 0
+check  "server credential still writes balances"        "$(run service "UPDATE wallets SET credits=101 WHERE org_id='$OB' RETURNING credits")" 101
+$P -c "UPDATE wallets SET credits=100 WHERE org_id='$OB'"
+# 9. signed-waiver evidence
+denied "account admin cannot mark a waiver completed"   "$(as $UB) UPDATE envelopes SET status='completed' WHERE id='$EB'"
+denied "account admin cannot mark a waiver signed"      "$(as $UB) UPDATE envelopes SET status='signed' WHERE id='$EB'"
+denied "account admin cannot write a signing time"      "$(as $UB) UPDATE envelopes SET signed_at=now() WHERE id='$EB'"
+denied "account admin cannot write a signature"         "$(as $UB) UPDATE envelopes SET signature_data='{\"x\":1}' WHERE id='$EB'"
+denied "account admin cannot zero the completion charge" "$(as $UB) UPDATE envelopes SET completion_credit_cost=0 WHERE id='$EB'"
+denied "account admin cannot create an already-completed waiver" "$(as $UB) INSERT INTO envelopes(org_id,template_version_id,signer_email,signer_name,status) VALUES('$OB','$TVB','x@example.com','X','completed')"
+denied "account admin cannot create one with a signature" "$(as $UB) INSERT INTO envelopes(org_id,template_version_id,signer_email,signer_name,status,signed_at) VALUES('$OB','$TVB','x@example.com','X','sent',now())"
+check  "waiver still unsigned and nothing charged"      "$($Q -c "SELECT status||'|'||coalesce(signed_at::text,'-')||'|'||credits_charged FROM envelopes WHERE id='$EB'")/$(bal $OB)" "sent|-|0/100"
+check  "account admin can still create a waiver to send" "$(run $UB "INSERT INTO envelopes(id,org_id,template_version_id,signer_email,signer_name,status) VALUES('ec000000-0000-0000-0000-000000000001','$OB','$TVB','new@example.com','New Guest','sent') RETURNING status")" sent
+check  "account admin can still edit the guest's details" "$(run $UB "UPDATE envelopes SET signer_name='Renamed', booking_id='BK-1' WHERE id='ec000000-0000-0000-0000-000000000001' RETURNING signer_name")" Renamed
+check  "account admin can still cancel a waiver"        "$(run $UB "UPDATE envelopes SET status='canceled' WHERE id='ec000000-0000-0000-0000-000000000001' RETURNING status")" canceled
+denied "a cancelled waiver cannot be reopened from the browser" "$(as $UB) UPDATE envelopes SET status='sent' WHERE id='ec000000-0000-0000-0000-000000000001'"
+check  "guest opening the link still marks it viewed"   "$(run anon "SELECT view_envelope('$(tokenof $EB)')" >/dev/null; $Q -c "SELECT status FROM envelopes WHERE id='$EB'")" viewed
+check  "guest can still sign through the signing routine" "$(run anon "SELECT sign_envelope('$(tokenof $EB)','Guest B','{\"initials\":\"GB\"}'::jsonb,'ua')->>'success'")" true
+check  "signed waiver is completed, timed and charged once" "$($Q -c "SELECT status||'|'||(signed_at IS NOT NULL)||'|'||credits_charged FROM envelopes WHERE id='$EB'")/$(bal $OB)" "completed|true|1/99"
+denied "account admin cannot alter the signature afterwards" "$(as $UB) UPDATE envelopes SET signature_data='{}' WHERE id='$EB'"
+check  "server credential can still correct a waiver"   "$(run service "UPDATE envelopes SET pdf_hash='abc' WHERE id='$EB' RETURNING pdf_hash")" abc
+# 10. structure report
+denied "visitor cannot read the structure report"       "$(as anon) SELECT schema_fingerprint()"
+denied "signed-in user cannot read the structure report" "$(as $UA) SELECT schema_fingerprint()"
+check  "server comparison tool still reads it"          "$(run service "SELECT schema_fingerprint() ? 'columns'")" t
+# 11. cancelled waiver link
+check  "cancelled link returns only its status"         "$(run anon "SELECT (SELECT string_agg(k,',' ORDER BY k) FROM jsonb_object_keys(get_envelope_by_token('$(tokenof ec000000-0000-0000-0000-000000000001)')) k)")" "id,status"
+check  "cancelled link says cancelled"                  "$(run anon "SELECT get_envelope_by_token('$(tokenof ec000000-0000-0000-0000-000000000001)')->>'status'")" canceled
+$P -c "INSERT INTO envelopes(id,org_id,template_version_id,signer_email,signer_name,status) VALUES('ec000000-0000-0000-0000-000000000002','$OB','$TVB','open@example.com','Open Guest','sent')"
+check  "a waiver waiting for signature still opens in full" "$(run anon "SELECT (get_envelope_by_token('$(tokenof ec000000-0000-0000-0000-000000000002)') ? 'template_content')::text||'|'||(get_envelope_by_token('$(tokenof ec000000-0000-0000-0000-000000000002)')->>'signer_email')")" "true|open@example.com"
+check  "an unknown link still returns nothing"          "[$(run anon "SELECT get_envelope_by_token('00000000-0000-0000-0000-000000000009')")]" "[]"
+reset_waivers
 $P -c "UPDATE wallets SET credits=100 WHERE org_id IN ('$OA','$OB'); DELETE FROM credit_transactions WHERE true; DELETE FROM credit_disputes WHERE true; DELETE FROM agent_keys WHERE true; UPDATE check_in_passes SET check_in_count=0, checked_in_at=NULL WHERE true;"
 }
 
@@ -164,6 +213,9 @@ ROWS_BEFORE=$($Q -c "SELECT (SELECT count(*) FROM wallets)||'/'||(SELECT count(*
 $P -f "$RB"
 check "rows kept through rollback"                      "$($Q -c "SELECT (SELECT count(*) FROM wallets)||'/'||(SELECT count(*) FROM profiles)||'/'||(SELECT count(*) FROM envelopes)")" "$ROWS_BEFORE"
 check "previous behaviour is back (visitor can add credits again)" "$(run anon "SELECT success FROM add_credits('$OB',1)")" t
+check "previous behaviour is back (admin can set own balance again)" "$(run $UB "UPDATE wallets SET credits=777 WHERE org_id='$OB' RETURNING credits")" 777
+check "evidence guard removed"                          "$($Q -c "SELECT count(*) FROM pg_trigger WHERE tgname='guard_envelope_evidence'")" 0
+check "structure report open again"                     "$(run anon "SELECT schema_fingerprint() ? 'columns'")" t
 check "size rule removed"                               "$($Q -c "SELECT count(*) FROM pg_constraint WHERE conname='documents_file_size_nonnegative'")" 0
 $P -c "UPDATE wallets SET credits=100 WHERE org_id IN ('$OA','$OB'); DELETE FROM credit_transactions WHERE true;"
 

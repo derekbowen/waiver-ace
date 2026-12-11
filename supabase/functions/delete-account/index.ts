@@ -223,7 +223,8 @@ serve(async (req) => {
     }
 
     summary.success = true;
-    console.log("Account deleted:", summary);
+    // The summary holds the account email; it goes back to the caller, never into logs.
+    console.log("Account deleted", { org_deleted: summary.org_deleted === true });
 
     return new Response(JSON.stringify({ success: true, summary }), {
       status: 200,

@@ -13,5 +13,5 @@
 - Emails: buildEmail escapes the plain-text fields (preview, organization name, greeting, footer, button label, table cells); section `content` is HTML, so callers wrap every interpolated value in escapeHtml from _shared/email-builder.ts. Why: organization, guest and booking text is typed by outsiders.
 - send-transactional-email accepts this app's server credential only, never a signed-in user. Why: a user session must not pick recipients or probe the do-not-email list.
 - Server logs carry no email addresses, tokens or signing links; log the template or event name and an error message only.
-- Billing portal sessions use the Stripe customer saved on the organization's wallet and require an administrator, never a lookup by email. Why: sign-up does not prove ownership of an address.
+- Billing portal and checkout sessions use the Stripe customer saved on the organization's wallet and require an administrator, never a lookup by email. Why: sign-up does not prove ownership of an address.
 - A function that acts for a signed-in user on waivers, credits, keys or account deletion checks the administrator role in user_roles for that organization, not just membership.
