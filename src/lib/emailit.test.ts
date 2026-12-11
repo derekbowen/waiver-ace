@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { canLoadEmailit, EMAILIT_CHOICE_KEY, isEmailitPage, saveEmailitChoice } from "./emailit";
+import { showsEmailitSignup, canLoadEmailit, EMAILIT_CHOICE_KEY, isEmailitPage, saveEmailitChoice } from "./emailit";
 
 beforeEach(() => localStorage.clear());
 describe("Emailit public-page privacy boundary", () => {
@@ -24,5 +24,17 @@ describe("Emailit public-page privacy boundary", () => {
     localStorage.setItem(EMAILIT_CHOICE_KEY, "granted");
     expect(canLoadEmailit("/", true, false)).toBe(false);
     expect(canLoadEmailit("/", false, true)).toBe(false);
+  });
+  it("offers the signup block only on marketing pages, never in the app or under a privacy signal", () => {
+    expect(showsEmailitSignup("/", false, false)).toBe(true);
+    expect(showsEmailitSignup("/blog/some-post", false, false)).toBe(true);
+    expect(showsEmailitSignup("/dashboard", false, false)).toBe(false);
+    expect(showsEmailitSignup("/sign/private", false, false)).toBe(false);
+    expect(showsEmailitSignup("/", true, false)).toBe(false);
+    expect(showsEmailitSignup("/", false, true)).toBe(false);
+  });
+  it("offering the block does not load Emailit before the visitor agrees", () => {
+    expect(showsEmailitSignup("/", false, false)).toBe(true);
+    expect(canLoadEmailit("/", false, false)).toBe(false);
   });
 });

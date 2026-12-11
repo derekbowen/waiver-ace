@@ -1,4 +1,6 @@
 export const EMAILIT_SCRIPT_URL = "https://js.emailit.com/js/76b1b2aa-8dd0-40c5-97e3-b1a62912eb6d/emailit.js";
+// Public token of the live "RentalWaivers website signup" embed form in Emailit.
+export const EMAILIT_SIGNUP_FORM_TOKEN = "b7f39765ce05fda56db9f6fd99a956714fc8e87eb2c3b313";
 export const EMAILIT_CHOICE_KEY = "rw_emailit_marketing_consent";
 export const EMAILIT_CONSENT_EVENT = "rw-emailit-consent-changed";
 
@@ -13,6 +15,10 @@ export function emailitChoice(): "granted" | "denied" | null {
     const choice = localStorage.getItem(EMAILIT_CHOICE_KEY);
     return choice === "granted" || choice === "denied" ? choice : null;
   } catch { return null; }
+}
+/** The signup block is offered wherever Emailit may run; a browser privacy signal or the native app hides it. */
+export function showsEmailitSignup(path: string, native: boolean, privacySignal: boolean): boolean {
+  return isEmailitPage(path) && !native && !privacySignal;
 }
 export function canLoadEmailit(path: string, native: boolean, privacySignal: boolean): boolean {
   return isEmailitPage(path) && !native && !privacySignal && emailitChoice() === "granted";

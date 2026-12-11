@@ -1,1 +1,2 @@
 - Spreadsheet exports build every cell with csv.ts, which shows guest-typed formulas as text instead of running them.
+- The Emailit signup block renders only where src/lib/emailit.ts allows Emailit, and shows a consent button instead of the placeholder until the visitor agrees; form signups reach the list through an Emailit automation, because form settings cannot name a list through the API.

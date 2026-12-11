@@ -5,6 +5,7 @@ import { FileText, Mail, MapPin, ExternalLink, MessageSquare } from "lucide-reac
 import { LOWEST_UNIT_PRICE } from "@/lib/credit-packages";
 import { FOUNDER_NAME, SUPPORT_SMS_DISPLAY, SUPPORT_SMS_HREF } from "@/lib/support-contact";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { EmailitSignup } from "@/components/EmailitSignup";
 
 const waiverPages = [
   { label: "Pool Rental Waivers", slug: "pool-rental-waivers" },
@@ -36,6 +37,7 @@ const moreWaiverPages = [
 export const Footer = React.forwardRef<HTMLElement>(function Footer(_, ref) {
   return (
     <footer ref={ref} className="border-t bg-card">
+      <EmailitSignup />
       {/* Main footer grid */}
       <div className="container py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
