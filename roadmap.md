@@ -1,5 +1,9 @@
 # Roadmap
 
+## Template picker categories (Dec 11, 2026)
+- [x] Added the owner's 10 categories with 5 editable starter agreements each (50) to the template picker, beside the existing rental waivers, with category filters. Each asks for business name, state, address and the deal's specifics, then opens as editable text. 4 rule tests pass; walked through signed in at desktop and 375px without saving a template.
+- [ ] Wording is drafted starting-point text, not attorney-reviewed. Only one person signs each document through the waiver flow; two-sided signing stays in E-Signatures.
+
 ## Security findings (Dec 11, 2026)
 - [x] Fixed in server code and deployed: email text escaping, addresses and tokens removed from logs, direct email sending limited to the app's own server, billing portal tied to the organization's saved billing account, administrator checks (refund requests, sending waivers, deleting an organization, full-access agent keys), photo files limited to the caller's organization folder, notices only for waivers really cancelled or expired, assistant prompt hardening. 47 server tests and the spreadsheet tests pass. Signed-in paths were not exercised live (no signed-in preview session).
 - [x] Fixed in the app, live after publishing: spreadsheet exports show guest-typed formulas as text; full-access key option for administrators only.

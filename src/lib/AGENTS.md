@@ -1,2 +1,3 @@
 - Spreadsheet exports build every cell with csv.ts, which shows guest-typed formulas as text instead of running them.
 - The Emailit signup block renders only where src/lib/emailit.ts allows Emailit, and shows a consent button instead of the placeholder until the visitor agrees; form signups reach the list through an Emailit automation, because form settings cannot name a list through the API.
+- Starter agreements in the template picker come from agreement-templates.ts (categories, wording, one "terms" question each); the picker turns a chosen one into ordinary editable template text, so no signing or storage code depends on it.

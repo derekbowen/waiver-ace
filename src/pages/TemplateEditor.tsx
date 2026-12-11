@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Save, FileText, Droplets, Home, Wrench, PartyPopper, Ship, CarFront, Bike, Truck, Eye, ChevronRight, Shield, History as HistoryIcon, Sparkles, QrCode, Send, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, FileText, Droplets, Home, Wrench, PartyPopper, Ship, CarFront, Bike, Truck, Eye, Briefcase, Users, Key, CreditCard, ClipboardList, Tag, Scale, Building2, Calendar, ChevronRight, Shield, History as HistoryIcon, Sparkles, QrCode, Send, CheckCircle2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AiWaiverBuilder } from "@/components/AiWaiverBuilder";
 import { fetchAiWaiverStatus, type AiWaiverResult } from "@/lib/ai-waiver";
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { getEmbedUrl } from "@/components/VideoEmbed";
 import { TemplatePreviewDialog, fillSampleValues } from "@/components/TemplatePreviewDialog";
 import { GOLF_CART_TEMPLATE_NAME, golfCartContent, golfCartQuestions } from "@/lib/golf-cart-template";
+import { AGREEMENT_CATEGORIES, AGREEMENT_TEMPLATES, AGREEMENT_TERMS_VARIABLE, agreementContent, type AgreementTemplate } from "@/lib/agreement-templates";
 import { ACKNOWLEDGMENT_TEMPLATE_NAME, acknowledgmentContent, acknowledgmentQuestions } from "@/lib/waiver-acknowledgment-template";
 
 const defaultVariables = [
@@ -92,7 +93,23 @@ interface TemplatePreset {
   description: string;
   icon: any;
   content: string;
+  /** Set for starter agreements from the category library. */
+  agreement?: AgreementTemplate;
 }
+
+const AGREEMENT_ICONS: Record<string, any> = {
+  business: Briefcase, employment: Users, rentals: Key, liability: Shield, financial: CreditCard,
+  operations: ClipboardList, sales: Tag, legal: Scale, real_estate: Building2, events: Calendar,
+};
+
+const AGREEMENT_PRESETS: TemplatePreset[] = AGREEMENT_TEMPLATES.map((t) => ({
+  id: t.id,
+  name: t.name,
+  description: t.description,
+  icon: AGREEMENT_ICONS[t.category] || FileText,
+  content: agreementContent(t),
+  agreement: t,
+}));
 
 const TEMPLATE_PRESETS: TemplatePreset[] = [
   { id: "waiver_acknowledgment", name: ACKNOWLEDGMENT_TEMPLATE_NAME, description: "Separate confirmation of reading, understanding and voluntarily signing an identified waiver", icon: Shield, content: acknowledgmentContent },
@@ -769,7 +786,7 @@ export default function TemplateEditor() {
   const [originalContent, setOriginalContent] = useState<string | null>(null);
 
   // AI-written draft: must be reviewed by the operator before it can be saved.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [aiDraft, setAiDraft] = useState<AiWaiverResult | null>(null);
   const [aiReviewed, setAiReviewed] = useState(false);
@@ -852,6 +869,8 @@ export default function TemplateEditor() {
 
   const pickCategory = (preset: TemplatePreset) => {
     setSelectedPreset(preset);
+    // Children are signed for only where the starter text covers them.
+    setAllowMinors(preset.agreement ? Boolean(preset.agreement.minors) : true);
     if (preset.id === "blank") {
       setStep("extras");
     } else {
@@ -865,11 +884,11 @@ export default function TemplateEditor() {
 
     let content = selectedPreset.content;
     // Only substitute business-level variables, leave per-guest ones as {{variables}}
-    const businessVars = ["host_name", "address_redacted", "rules", "state", ...golfCartQuestions.map(q => q.variable), ...acknowledgmentQuestions.map(q => q.variable)];
+    const businessVars = ["host_name", "address_redacted", "rules", "state", AGREEMENT_TERMS_VARIABLE, ...golfCartQuestions.map(q => q.variable), ...acknowledgmentQuestions.map(q => q.variable)];
     businessVars.forEach((v) => {
       const value = answers[v] || "";
       if (value) {
-        content = content.replace(new RegExp(`\\{\\{${v}\\}\\}`, "g"), value);
+        content = content.replace(new RegExp(`\\{\\{${v}\\}\\}`, "g"), () => value);
       }
     });
     return content;
@@ -1026,9 +1045,40 @@ export default function TemplateEditor() {
     }
   };
 
-  const questions = selectedPreset && selectedPreset.id !== "blank"
-    ? CATEGORY_QUESTIONS[selectedPreset.id] || COMMON_QUESTIONS
-    : [];
+  const questions: WizardQuestion[] = selectedPreset?.agreement
+    ? [
+        ...COMMON_QUESTIONS,
+        { variable: AGREEMENT_TERMS_VARIABLE, label: selectedPreset.agreement.termsLabel, placeholder: selectedPreset.agreement.termsPlaceholder, type: "textarea" },
+      ]
+    : selectedPreset && selectedPreset.id !== "blank"
+      ? CATEGORY_QUESTIONS[selectedPreset.id] || COMMON_QUESTIONS
+      : [];
+
+  // Starter agreements open as editable text, so the wording can be changed before saving.
+  const continueFromDetails = () => {
+    if (selectedPreset?.agreement) {
+      setCustomName(selectedPreset.name);
+      setCustomContent(buildContent());
+      setSelectedPreset(TEMPLATE_PRESETS.find((p) => p.id === "blank") || null);
+    }
+    setStep("extras");
+  };
+
+  const activeCategory = searchParams.get("category") || "all";
+  const chooseCategory = (categoryId: string) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (categoryId === "all") next.delete("category");
+      else next.set("category", categoryId);
+      return next;
+    }, { replace: true });
+  const presetGroups = [
+    { id: "waivers", label: "Rental waivers", presets: TEMPLATE_PRESETS },
+    ...AGREEMENT_CATEGORIES.map((c) => ({ id: c.id, label: c.label, presets: AGREEMENT_PRESETS.filter((p) => p.agreement?.category === c.id) })),
+  ];
+  const visibleGroups = presetGroups.some((g) => g.id === activeCategory)
+    ? presetGroups.filter((g) => g.id === activeCategory)
+    : presetGroups;
 
   const allQuestionsAnswered = questions.every(
     (q) => q.variable === "rules" || (answers[q.variable] && answers[q.variable].trim())
@@ -1103,8 +1153,8 @@ export default function TemplateEditor() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-              <h1 className="font-heading text-2xl font-bold">What type of waiver do you need?</h1>
-              <p className="text-sm text-muted-foreground mt-1">Pick a category and we'll build it for you</p>
+              <h1 className="font-heading text-2xl font-bold">What do you need signed?</h1>
+              <p className="text-sm text-muted-foreground mt-1">Pick a waiver or agreement and we'll build it for you</p>
             </div>
           </div>
 
@@ -1131,25 +1181,50 @@ export default function TemplateEditor() {
           )}
           {aiStatus?.ready && <p className="text-sm font-medium text-muted-foreground mb-3">Or start from a ready-made template (free)</p>}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {TEMPLATE_PRESETS.map((preset) => (
-              <Card
-                key={preset.id}
-                className="cursor-pointer hover:border-primary/50 hover:bg-accent/50 transition-colors"
-                onClick={() => pickCategory(preset)}
+          <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Template categories">
+            {[{ id: "all", label: "All" }, ...presetGroups].map((g) => (
+              <Button
+                key={g.id}
+                type="button"
+                size="sm"
+                variant={(visibleGroups.length > 1 ? "all" : activeCategory) === g.id ? "default" : "outline"}
+                aria-pressed={(visibleGroups.length > 1 ? "all" : activeCategory) === g.id}
+                onClick={() => chooseCategory(g.id)}
               >
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <preset.icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{preset.name}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{preset.description}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                {g.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="space-y-8">
+            {visibleGroups.map((g) => (
+              <section key={g.id} aria-labelledby={`template-group-${g.id}`}>
+                <h2 id={`template-group-${g.id}`} className="font-heading text-lg font-semibold mb-3">{g.label}</h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {g.presets.map((preset) => (
+                    <Card
+                      key={preset.id}
+                      role="button"
+                      tabIndex={0}
+                      className="cursor-pointer hover:border-primary/50 hover:bg-accent/50 transition-colors"
+                      onClick={() => pickCategory(preset)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickCategory(preset); } }}
+                    >
+                      <CardContent className="pt-6">
+                        <div className="flex items-start gap-4">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <preset.icon className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium break-words">{preset.name}</p>
+                            <p className="text-sm text-muted-foreground mt-1">{preset.description}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
 
@@ -1226,7 +1301,7 @@ export default function TemplateEditor() {
               <ArrowLeft className="h-4 w-4 mr-2" /> Back
             </Button>
             <Button
-              onClick={() => setStep("extras")}
+              onClick={continueFromDetails}
               disabled={!allQuestionsAnswered}
               className="gap-2"
             >
