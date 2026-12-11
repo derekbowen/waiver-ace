@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => ({
           "vendor-query": ["@tanstack/react-query"],
           "vendor-ui": ["@radix-ui/react-dialog", "@radix-ui/react-dropdown-menu", "@radix-ui/react-select", "@radix-ui/react-tabs", "@radix-ui/react-tooltip", "@radix-ui/react-popover"],
           "vendor-charts": ["recharts"],
+          // Kept apart from the charts so pages without charts do not download them for this one helper.
+          "vendor-utils": ["clsx"],
           "vendor-supabase": ["@supabase/supabase-js"],
         },
       },

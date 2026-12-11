@@ -3,7 +3,8 @@ import { ArrowRightIcon, CheckCircle2Icon, PlayCircleIcon, ShieldCheckIcon } fro
 import { LinkButton } from '@/components/marketing/ui/Button';
 import { DashboardPreview } from '@/components/marketing/DashboardPreview';
 import heroVideo from '@/assets/hero-rental-cinematic.mp4.asset.json';
-import heroPoster from '@/assets/hero-lifestyle.jpg';
+// Sized for the hero panel (the main thing visitors wait to see); other pages keep the full-size JPEG.
+import heroPoster from '@/assets/hero-poster.webp';
 
 export function Hero() {
   return (

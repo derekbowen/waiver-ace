@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 export function ScrollToTop() {
@@ -11,7 +11,14 @@ export function ScrollToTop() {
     }
   }, []);
 
+  const firstRun = useRef(true);
+
   useEffect(() => {
+    // The homepage is readable before the app starts; a visitor already reading further
+    // down must not be pulled back to the top when the app takes over.
+    const first = firstRun.current;
+    firstRun.current = false;
+    if (first && document.documentElement.classList.contains("first-paint")) return;
     // Run after the new route's DOM has painted, so it overrides any
     // focus-induced scroll (e.g. Radix focus management on links/buttons).
     const scroll = () => {

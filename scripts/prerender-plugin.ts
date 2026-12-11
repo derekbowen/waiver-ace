@@ -4,7 +4,7 @@ import { pathToFileURL } from "url";
 import { build, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
-import { SITE, applyHead, applyHomeNoscript, applyPage } from "./prerender-html";
+import { SITE, applyHead, applyHomeFirstPaint, applyHomeNoscript, applyPage } from "./prerender-html";
 
 /** Every path listed in the public sitemaps. */
 async function sitemapPaths(root: string): Promise<string[]> {
@@ -82,7 +82,7 @@ export function prerenderPlugin(): Plugin {
         }
         try {
           const home = render("/").html;
-          if (/<h1[\s>]/.test(home)) await fs.writeFile(path.join(outDir, "index.html"), applyHomeNoscript(shell, home));
+          if (/<h1[\s>]/.test(home)) await fs.writeFile(path.join(outDir, "index.html"), applyHomeNoscript(applyHomeFirstPaint(shell, home), home));
         } catch (err) {
           console.warn("[prerender] homepage text skipped:", (err as Error).message);
         }

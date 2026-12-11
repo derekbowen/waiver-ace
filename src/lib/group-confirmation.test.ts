@@ -29,8 +29,8 @@ async function receipt(email: string, token = 'group-token') {
   const source = readFileSync('supabase/functions/send-completion-email/index.ts', 'utf8').replace(/^import .*;\s*$/gm, '');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   let handler: ((request: Request) => Promise<Response>) | undefined;
-  new Function('serve', 'createClient', 'buildEmail', 'sendEmail', 'checkRateLimit', 'rateLimitResponse', 'corsHeaders', 'ensureWaiverDocument', 'z', 'isTrustedServiceBearer', 'Deno', code)(
-    (fn: typeof handler) => { handler = fn; }, () => db, () => '<p>Receipt</p>', send, () => true, () => new Response(null, { status: 429 }), {}, pdf, z, async () => false, { env: { get: () => 'test-only' } },
+  new Function('serve', 'createClient', 'buildEmail', 'escapeHtml', 'sendEmail', 'checkRateLimit', 'rateLimitResponse', 'corsHeaders', 'ensureWaiverDocument', 'z', 'isTrustedServiceBearer', 'Deno', code)(
+    (fn: typeof handler) => { handler = fn; }, () => db, () => '<p>Receipt</p>', (v: unknown) => String(v ?? ''), send, () => true, () => new Response(null, { status: 429 }), {}, pdf, z, async () => false, { env: { get: () => 'test-only' } },
   );
   if (!handler) throw new Error('Function did not register its handler');
   const response = await handler(new Request('https://example.com/receipt', { method: 'POST', body: JSON.stringify({ envelope_id: envelopeId, group_token: token, group_signer_name: 'John Doe', group_signer_email: email }) }));

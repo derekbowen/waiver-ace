@@ -33,4 +33,13 @@ if (isNativeApp() && (window.location.pathname === "/" || window.location.pathna
   window.history.replaceState(null, "", "/app");
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const rootEl = document.getElementById("root")!;
+
+// The homepage can already be on screen from its first-load HTML. Hold the page's height while
+// the app replaces that copy, so a visitor reading further down is not thrown back to the top.
+if (document.documentElement.classList.contains("first-paint")) {
+  rootEl.style.minHeight = `${rootEl.offsetHeight}px`;
+  window.setTimeout(() => { rootEl.style.minHeight = ""; }, 1500);
+}
+
+createRoot(rootEl).render(<App />);

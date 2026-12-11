@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "./prerender";
-import { applyHead, applyHomeNoscript, applyPage } from "../scripts/prerender-html";
+import { applyHead, applyHomeFirstPaint, applyHomeNoscript, applyPage, HOME_FIRST_PAINT_SCRIPT } from "../scripts/prerender-html";
 import { UTILITY_PAGE_HEADS } from "@/lib/utility-page-heads";
 
 const SHELL = `<html><head><title>Home</title><meta name="description" content="home"><link rel="canonical" href="https://www.rentalwaivers.com/" /><meta property="og:url" content="https://www.rentalwaivers.com/" /></head><body><div id="root"></div></body></html>`;
@@ -28,6 +28,44 @@ describe("first-load HTML for public pages", () => {
     expect(text.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(text).toContain('href="/signup"');
     expect(text).not.toContain("<script");
+  });
+
+  describe("homepage shown before the app starts", () => {
+    const out = applyHomeNoscript(applyHomeFirstPaint(SHELL, render("/").html), render("/").html);
+    const run = (path: string, storage: Record<string, string> = {}, native = false) => {
+      document.documentElement.classList.remove("first-paint");
+      document.body.innerHTML = out.slice(out.indexOf('<div id="root">'), out.indexOf("</body>"));
+      localStorage.clear();
+      for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
+      window.history.replaceState(null, "", path);
+      (window as { Capacitor?: unknown }).Capacitor = native ? {} : undefined;
+      new Function(HOME_FIRST_PAINT_SCRIPT)();
+      return document.getElementById("root")!;
+    };
+
+    it("keeps the app root empty in the file, with the page waiting beside it", () => {
+      expect(out).toContain('<div id="root"></div><noscript>');
+      expect(out).toContain('<template id="home-first-paint">');
+      const waiting = out.slice(out.indexOf("<template"), out.indexOf("</template>"));
+      expect(waiting).not.toContain("<script");
+      expect(waiting).not.toMatch(/<video[^>]* src=/);
+      expect(waiting).toMatch(/<video[^>]* poster=/);
+    });
+
+    it("shows the homepage to a signed-out visitor at /", () => {
+      const root = run("/");
+      expect(root.querySelectorAll("h1")).toHaveLength(1);
+      expect(root.querySelector('a[href="/signup"]')).not.toBeNull();
+    });
+
+    it.each(["/dashboard", "/sign/abc123", "/check-in"])("leaves %s empty for the app", (path) => {
+      expect(run(path).childNodes).toHaveLength(0);
+    });
+
+    it("leaves the root empty for a signed-in visitor and inside the phone app", () => {
+      expect(run("/", { "sb-abc-auth-token": "{}" }).childNodes).toHaveLength(0);
+      expect(run("/", {}, true).childNodes).toHaveLength(0);
+    });
   });
 
   it("help articles declare their own head", () => {

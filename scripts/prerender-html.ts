@@ -18,6 +18,30 @@ export function applyHomeNoscript(shell: string, body: string): string {
   return shell.replace('<div id="root"></div>', () => `<div id="root"></div><noscript>${plain}</noscript>`);
 }
 
+/**
+ * Lets the homepage show before the app's code arrives. The styled page waits in an inert <template>;
+ * a tiny script copies it into the app root only at "/" in a browser with no saved sign-in and outside
+ * the phone app, so signed-in and signing routes served by this same file still start empty.
+ * The app replaces it when it starts. Videos keep their poster but not their source, so footage
+ * does not compete with the app's code for the connection.
+ */
+export const HOME_FIRST_PAINT_SCRIPT =
+  `(function(){try{var p=location.pathname;if(p!=="/"&&p!=="/index.html")return;if(window.Capacitor)return;` +
+  `for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))return}` +
+  `var t=document.getElementById("home-first-paint"),r=document.getElementById("root");if(!t||!r||r.firstChild)return;` +
+  `r.appendChild(t.content.cloneNode(true));document.documentElement.classList.add("first-paint")}catch(e){}})();`;
+
+export function applyHomeFirstPaint(shell: string, body: string): string {
+  const styled = body
+    .replace(/<(script|noscript|template)\b[\s\S]*?<\/\1>/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<video\b[^>]*>/g, (tag) => tag.replace(/ (src|autoplay|preload)="[^"]*"/g, ""));
+  return shell.replace(
+    '<div id="root"></div>',
+    () => `<div id="root"></div><template id="home-first-paint">${styled}</template><script>${HOME_FIRST_PAINT_SCRIPT}</script>`,
+  );
+}
+
 /** Puts a page's own head tags into the app shell, leaving the app root empty. */
 export function applyHead(shell: string, head: Head): string {
   const url = `${SITE}${head.canonicalPath}`;
