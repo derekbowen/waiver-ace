@@ -18,8 +18,8 @@ export function applyHomeNoscript(shell: string, body: string): string {
   return shell.replace('<div id="root"></div>', () => `<div id="root"></div><noscript>${plain}</noscript>`);
 }
 
-/** Puts a page's own head tags and rendered body into the app shell. */
-export function applyPage(shell: string, head: Head, body: string): string {
+/** Puts a page's own head tags into the app shell, leaving the app root empty. */
+export function applyHead(shell: string, head: Head): string {
   const url = `${SITE}${head.canonicalPath}`;
   const title = esc(head.title);
   const description = esc(head.description);
@@ -33,6 +33,10 @@ export function applyPage(shell: string, head: Head, body: string): string {
     .replace(/(<meta name="twitter:title" content=")[^"]*/, (_, a) => a + title)
     .replace(/(<meta property="og:description" content=")[^"]*/, (_, a) => a + description)
     .replace(/(<meta name="twitter:description" content=")[^"]*/, (_, a) => a + description)
-    .replace("</head>", () => `${head.noindex ? '<meta name="robots" content="noindex,follow">' : ""}</head>`)
-    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+    .replace("</head>", () => `${head.noindex ? '<meta name="robots" content="noindex,follow">' : ""}</head>`);
+}
+
+/** Puts a page's own head tags and rendered body into the app shell. */
+export function applyPage(shell: string, head: Head, body: string): string {
+  return applyHead(shell, head).replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }

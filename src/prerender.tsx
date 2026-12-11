@@ -10,6 +10,8 @@ import { SeoHeadCollector, type SeoHead } from "@/lib/seo-head";
 import { AppRoutes } from "./App";
 import { KB_ARTICLES } from "@/lib/kb-data";
 
+export { UTILITY_PAGE_HEADS as shellHeads } from "@/lib/utility-page-heads";
+
 /** Public pages that are not listed in a sitemap but should still get their own first-load HTML. */
 export const extraRoutes = ["/free-liability-waiver", "/free-waiver-template", ...KB_ARTICLES.map((a) => `/docs/${a.id}`)];
 

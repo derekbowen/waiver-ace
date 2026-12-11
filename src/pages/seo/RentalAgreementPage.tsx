@@ -7,8 +7,24 @@ import { InternalLinks } from "@/components/InternalLinks";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbSchema, faqSchema, howToSchema } from "@/lib/structured-data";
 import heroImage from "@/assets/hero-rental-agreement.jpg";
+import { LOWEST_UNIT_PRICE, SIGNUP_CREDITS } from "@/lib/credit-packages";
+import { getWaiverTemplatePage } from "@/lib/waiver-template-pages";
+
+const TEMPLATE_PATH = "/waiver-templates/rental-agreement-template";
+/** Section titles of the free template, so this page can never list a clause the template lacks. */
+const templateClauses = (getWaiverTemplatePage("rental-agreement-template")?.clauses ?? []).map((c) => c.title);
 
 const faqItems = [
+  {
+    question: "Can I create a rental agreement online for free?",
+    answer:
+      `Yes. The rental agreement template is free to read, copy, and customize, and every new account starts with ${SIGNUP_CREDITS} free credits — one credit per signed agreement. After that, credits cost as low as ${LOWEST_UNIT_PRICE} each, with no monthly fee.`,
+  },
+  {
+    question: "Can I use this as a residential lease agreement?",
+    answer:
+      "The template works for short-term and vacation rentals, month-to-month residential leases, and equipment or venue rentals. Longer residential leases carry state-specific landlord-tenant requirements, so have an attorney licensed in your property's state review your final version.",
+  },
   {
     question: "What is the difference between a rental agreement and a waiver?",
     answer:
@@ -46,8 +62,8 @@ export default function RentalAgreementPage() {
 
   return (
     <SeoPageLayout
-      metaTitle="Rental Agreement & Lease Agreement Templates — Sign Digitally | RentalWaivers"
-      metaDescription="Create and e-sign rental agreements and lease agreements online. Pair your rental agreement with a liability waiver, send automatically at booking, and get tamper-proof signed PDFs — 6.25¢ per signature, no monthly fee."
+      metaTitle="Create a Rental Agreement Online & E-Sign It | RentalWaivers"
+      metaDescription={`Create a rental or lease agreement online from a free template, send it for e-signature, and keep the signed PDF. ${SIGNUP_CREDITS} free credits to start, no monthly fee.`}
       canonicalPath="/p/rental-agreement"
     >
       <JsonLd
@@ -58,11 +74,11 @@ export default function RentalAgreementPage() {
           ]),
           faqSchema(faqItems),
           howToSchema({
-            name: "How to get a rental agreement signed online",
-            description: "Send and sign a rental agreement digitally in minutes.",
+            name: "How to create a rental agreement online and get it signed",
+            description: "Create, send and sign a rental agreement digitally in minutes.",
             totalTimeISO: "PT10M",
             steps: [
-              { name: "Upload your agreement", text: "Start from your existing rental or lease agreement and upload it as a template." },
+              { name: "Start from the free template or your own agreement", text: "Copy the free rental agreement template, or paste in your existing rental or lease agreement, and save it as a reusable template." },
               { name: "Send at booking", text: "The signing link goes out automatically by email when a reservation is confirmed." },
               { name: "Guest signs on their phone", text: "No app, no printing — the guest reads and signs in about 60 seconds." },
               { name: "Store the signed PDF", text: "Every signed agreement becomes a tamper-proof PDF with a timestamp, IP, and device audit trail." },
@@ -88,17 +104,17 @@ export default function RentalAgreementPage() {
             Rental & Lease Agreements
           </span>
           <h1 className="font-heading text-4xl md:text-6xl font-bold text-white tracking-tight mb-6">
-            Get Every Rental Agreement Signed<br className="hidden md:block" /> Before the Keys Change Hands
+            Create a Rental Agreement Online<br className="hidden md:block" /> and Get It Signed Digitally
           </h1>
           <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto mb-8">
-            Your rental agreement sets the rules. Your waiver sets the protection. Send both automatically the moment a booking is confirmed, and hold a signed, tamper-proof PDF for every guest.
+            Start from the free rental agreement template or bring your own lease agreement. Send it for electronic signature the moment a booking is confirmed, and hold a signed, tamper-proof PDF for every guest or tenant.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="text-base">
               <Link to="/signup">Start Free — No Monthly Fee <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="text-base bg-white/10 border-white/30 text-white hover:bg-white/20">
-              <Link to="/p/vacation-rental-waiver">See the Companion Waiver</Link>
+              <Link to={TEMPLATE_PATH}>Use the Free Template</Link>
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/70">
@@ -109,7 +125,43 @@ export default function RentalAgreementPage() {
         </div>
       </section>
 
-      <SeoSection title="Rental Agreement + Waiver: The Two Documents Every Rental Needs" muted>
+      <SeoSection title="How to Create a Rental Agreement Online">
+        <div className="space-y-6">
+          {[
+            { step: 1, title: "Start From the Free Template or Your Own Agreement", desc: "Copy the free rental agreement template, or paste in your existing rental or lease agreement, and save it as a reusable template with placeholders for guest name, dates, and property details." },
+            { step: 2, title: "Send Automatically at Booking", desc: "Connect your booking system and the signing link goes out by email when a reservation is confirmed. Check your dashboard before sending check-in instructions." },
+            { step: 3, title: "Guests Sign on Their Phone", desc: "No app download, no printing, no scanning. The guest reads, fills in their details, and draws a signature in under 60 seconds." },
+            { step: 4, title: "Tamper-Proof Storage", desc: "Every signed agreement becomes a SHA-256 verified PDF with timestamps, IP address, and device information — ready if a dispute ever lands." },
+          ].map((s) => (
+            <div key={s.step} className="flex gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">{s.step}</div>
+              <div>
+                <h3 className="font-semibold mb-1">{s.title}</h3>
+                <p className="text-sm text-muted-foreground">{s.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SeoSection>
+
+      <SeoSection title="What the Free Rental Agreement Template Includes" muted>
+        <p className="text-sm text-muted-foreground mb-6">
+          The template is a plain-English contract between an owner and a renter. It works for short-term and vacation rentals, month-to-month residential leases, and equipment or venue rentals, and it has {templateClauses.length} sections you fill in:
+        </p>
+        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          {templateClauses.map((title) => (
+            <li key={title} className="flex items-start gap-2">
+              <CheckCircle className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+              <span>{title}</span>
+            </li>
+          ))}
+        </ul>
+        <Button asChild className="mt-6">
+          <Link to={TEMPLATE_PATH}>Read the Full Template <ArrowRight className="ml-2 h-4 w-4" /></Link>
+        </Button>
+      </SeoSection>
+
+      <SeoSection title="Rental Agreement + Waiver: The Two Documents Every Rental Needs">
         <div className="grid md:grid-cols-2 gap-4">
           <Card>
             <CardContent className="pt-6">
@@ -137,7 +189,7 @@ export default function RentalAgreementPage() {
         </p>
       </SeoSection>
 
-      <SeoSection title="What Every Rental Agreement Should Cover">
+      <SeoSection title="What Every Rental Agreement Should Cover" muted>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { icon: CalendarDays, title: "Dates & Money", desc: "Exact rental dates, check-in/check-out times, total price, payment schedule, and security deposit terms." },
@@ -156,35 +208,16 @@ export default function RentalAgreementPage() {
         </div>
       </SeoSection>
 
-      <SeoSection title="How It Works" muted>
-        <div className="space-y-6">
-          {[
-            { step: 1, title: "Upload Your Agreement", desc: "Bring your existing rental agreement or lease agreement and upload it as a reusable template with placeholders for guest name, dates, and property details." },
-            { step: 2, title: "Send Automatically at Booking", desc: "Connect your booking system and the signing link goes out by email when a reservation is confirmed. Check your dashboard before sending check-in instructions." },
-            { step: 3, title: "Guests Sign on Their Phone", desc: "No app download, no printing, no scanning. The guest reads, fills in their details, and draws a signature in under 60 seconds." },
-            { step: 4, title: "Tamper-Proof Storage", desc: "Every signed agreement becomes a SHA-256 verified PDF with timestamps, IP address, and device information — ready if a dispute ever lands." },
-          ].map((s) => (
-            <div key={s.step} className="flex gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">{s.step}</div>
-              <div>
-                <h3 className="font-semibold mb-1">{s.title}</h3>
-                <p className="text-sm text-muted-foreground">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </SeoSection>
-
-      <SeoSection title="6.25¢ Per Signature. No Monthly Fee.">
+      <SeoSection title={`As Low as ${LOWEST_UNIT_PRICE} Per Signed Agreement. No Monthly Fee.`}>
         <div className="bg-muted/50 rounded-lg p-6 space-y-4 text-sm text-muted-foreground">
           <p>
             Most e-signature tools charge $15–$40 per user per month whether you sign anything or not. Rentals are seasonal — why pay through your slow months? <strong className="text-foreground">RentalWaivers charges only when a document is actually signed.</strong>
           </p>
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { value: "6.25¢", label: "Per signed document" },
+              { value: LOWEST_UNIT_PRICE, label: "Lowest price per signed document" },
               { value: "$0", label: "Monthly fee, ever" },
-              { value: "100", label: "Free credits to start" },
+              { value: String(SIGNUP_CREDITS), label: "Free credits to start" },
             ].map((s) => (
               <div key={s.label}>
                 <p className="font-heading text-2xl md:text-3xl font-bold text-foreground">{s.value}</p>
@@ -203,7 +236,7 @@ export default function RentalAgreementPage() {
 
       <SeoCta
         headline="Get your rental agreement signed before the next check-in"
-        subtext="Upload your agreement, pair it with a waiver, and automate signing at booking. 6.25¢ per signature, no monthly fee, 100 free credits to start."
+        subtext={`Start from the free template, pair it with a waiver, and automate signing at booking. As low as ${LOWEST_UNIT_PRICE} per signed agreement, no monthly fee, ${SIGNUP_CREDITS} free credits to start.`}
       />
 
       <InternalLinks currentSlug="rental-agreement" />

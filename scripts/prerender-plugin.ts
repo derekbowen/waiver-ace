@@ -4,7 +4,7 @@ import { pathToFileURL } from "url";
 import { build, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
-import { SITE, applyHomeNoscript, applyPage } from "./prerender-html";
+import { SITE, applyHead, applyHomeNoscript, applyPage } from "./prerender-html";
 
 /** Every path listed in the public sitemaps. */
 async function sitemapPaths(root: string): Promise<string[]> {
@@ -48,7 +48,7 @@ export function prerenderPlugin(): Plugin {
             rollupOptions: { output: { format: "es", entryFileNames: "prerender.mjs", chunkFileNames: "[name]-[hash].mjs" } },
           },
         });
-        const { render, extraRoutes } = await import(`${pathToFileURL(path.join(tmp, "prerender.mjs")).href}?t=${Date.now()}`);
+        const { render, extraRoutes, shellHeads } = await import(`${pathToFileURL(path.join(tmp, "prerender.mjs")).href}?t=${Date.now()}`);
         const shell = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         const skipped: string[] = [];
         let written = 0, kept = 0;
@@ -69,13 +69,24 @@ export function prerenderPlugin(): Plugin {
           await fs.writeFile(`${base}.html`, out);
           written++;
         }
+        // Sign-in and other utility screens: own head tags only, the app draws the screen itself.
+        let heads = 0;
+        for (const head of (shellHeads ?? []) as Parameters<typeof applyHead>[1][]) {
+          const base = path.join(outDir, head.canonicalPath.slice(1));
+          if (await fs.stat(path.join(base, "index.html")).then(() => true, () => false)) continue;
+          const out = applyHead(shell, head);
+          await fs.mkdir(base, { recursive: true });
+          await fs.writeFile(path.join(base, "index.html"), out);
+          await fs.writeFile(`${base}.html`, out);
+          heads++;
+        }
         try {
           const home = render("/").html;
           if (/<h1[\s>]/.test(home)) await fs.writeFile(path.join(outDir, "index.html"), applyHomeNoscript(shell, home));
         } catch (err) {
           console.warn("[prerender] homepage text skipped:", (err as Error).message);
         }
-        console.log(`[prerender] wrote ${written} pages, kept ${kept} from other plugins, skipped ${skipped.length}${skipped.length ? `: ${skipped.slice(0, 20).join(", ")}` : ""}`);
+        console.log(`[prerender] wrote ${written} pages, ${heads} utility heads, kept ${kept} from other plugins, skipped ${skipped.length}${skipped.length ? `: ${skipped.slice(0, 20).join(", ")}` : ""}`);
       } catch (err) {
         console.error("[prerender] skipped, pages keep the plain app shell:", err);
       } finally {
