@@ -1,7 +1,7 @@
 import { isTrustedServiceBearer } from '../_shared/service-auth.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml, sendEmail } from "../_shared/email-builder.ts";
 import { checkRateLimit, rateLimitResponse } from "../_shared/rate-limiter.ts";
 
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -119,8 +119,6 @@ serve(async (req) => {
 
     // --- Host-authored custom completion message ---
     const orgAny = (org || {}) as Record<string, any>;
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const fillTokens = (s: string) =>
       s
         .replace(/\{\{signer_name\}\}/g, signerName)
@@ -186,7 +184,7 @@ serve(async (req) => {
               { label: 'Document', value: templateName },
               { label: 'Signed by', value: signerName },
               { label: 'Date', value: signedDate },
-              { label: 'Waiver ID', value: `<code style="font-family:monospace;font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${envelope_id.slice(0, 8)}…</code>` },
+              { label: 'Waiver ID', value: `<code style="font-family:monospace;font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;">${envelope_id.slice(0, 8)}…</code>`, html: true },
               ...(envelope.booking_id ? [{ label: 'Booking', value: envelope.booking_id }] : []),
             ],
           },
@@ -228,7 +226,7 @@ serve(async (req) => {
           },
           {
             type: 'text',
-            content: `<strong>${escapeHtml(signerName)}</strong>${isGroup ? " (group waiver)" : ""} just signed <strong>${templateName}</strong>${envelope.booking_id ? ` for booking <strong>${envelope.booking_id}</strong>` : ""}.`,
+            content: `<strong>${escapeHtml(signerName)}</strong>${isGroup ? " (group waiver)" : ""} just signed <strong>${escapeHtml(templateName)}</strong>${envelope.booking_id ? ` for booking <strong>${escapeHtml(envelope.booking_id)}</strong>` : ""}.`,
           },
           {
             type: 'table',

@@ -48,6 +48,18 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey);
 
+    // A reimbursement changes the organization's balance, so only one of its administrators may claim it.
+    const { data: member } = await admin.from("profiles").select("org_id").eq("user_id", user.id).maybeSingle();
+    const { data: adminRole } = member?.org_id
+      ? await admin.from("user_roles").select("id").eq("user_id", user.id).eq("org_id", member.org_id).eq("role", "admin").limit(1)
+      : { data: null };
+    if (!adminRole?.length) {
+      return new Response(JSON.stringify({ error: "Only an account administrator can request a reimbursement." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Atomic: locks wallet row, checks 2-dispute cap, inserts dispute + grants credits
     // in a single SECURITY DEFINER function so concurrent requests cannot bypass the cap.
     const { data: result, error: rpcError } = await admin.rpc("process_credit_dispute_atomic", {

@@ -1,7 +1,7 @@
 // One reminder before a scheduled session, for waivers created by a scheduling connection
 // (TidyCal, Calendly). The due time is stored on the waiver when the booking arrives and moves
 // with the booking. Runs inside the existing hourly lifecycle job; no timer of its own.
-import { buildEmail, sendEmail } from './email-builder.ts';
+import { buildEmail, escapeHtml, sendEmail } from './email-builder.ts';
 
 const SITE = () => Deno.env.get('SITE_URL') || 'https://rentalwaivers.com';
 
@@ -35,13 +35,14 @@ export async function sendBookingReminders(client: any, nowMs: number, dryRun: b
       }
       const { data: org } = await client.from('organizations').select('name').eq('id', w.org_id).single();
       const title = String(w.payload.listing_title || 'your booking'), when = String(w.payload.date || '');
+      const safeTitle = escapeHtml(title), safeWhen = escapeHtml(when);
       const url = w.is_group_waiver ? `${SITE()}/waiver/${w.group_token}` : `${SITE()}/sign/${w.signing_token}`;
       const html = buildEmail({
         previewText: `Waiver reminder for ${title}`, orgName: org?.name || 'Rental Waivers', greeting: `Hi ${w.signer_name || 'there'},`,
         sections: [
           { type: 'text', content: w.is_group_waiver
-            ? `<strong>${title}</strong>${when ? ` is on <strong>${when}</strong>` : ' is coming up'}. Each person attending needs to sign the waiver before the session. ${signed} ${signed === 1 ? 'person has' : 'people have'} signed so far. Please share the link with anyone who has not.`
-            : `<strong>${title}</strong>${when ? ` is on <strong>${when}</strong>` : ' is coming up'}, and your waiver is not signed yet. It takes about a minute.` },
+            ? `<strong>${safeTitle}</strong>${when ? ` is on <strong>${safeWhen}</strong>` : ' is coming up'}. Each person attending needs to sign the waiver before the session. ${signed} ${signed === 1 ? 'person has' : 'people have'} signed so far. Please share the link with anyone who has not.`
+            : `<strong>${safeTitle}</strong>${when ? ` is on <strong>${safeWhen}</strong>` : ' is coming up'}, and your waiver is not signed yet. It takes about a minute.` },
           { type: 'button', content: w.is_group_waiver ? 'Open the Group Waiver' : 'Review & Sign Now', href: url },
         ],
         footerText: 'This is an automated waiver notice.',

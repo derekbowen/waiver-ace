@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml, sendEmail } from "../_shared/email-builder.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -101,7 +101,7 @@ serve(async (req) => {
       orgName,
       greeting: `Hi there,`,
       sections: [
-        { type: "text", content: `You've been invited to join <strong>${orgName}</strong> on Rental Waivers as a <strong>${invite.role || "team member"}</strong>.` },
+        { type: "text", content: `You've been invited to join <strong>${escapeHtml(orgName)}</strong> on Rental Waivers as a <strong>${escapeHtml(invite.role || "team member")}</strong>.` },
         { type: "text", content: "Rental Waivers helps rental hosts collect liability waivers from guests — automatically and legally. Accept the invite below to get started." },
         { type: "button", content: "Accept Invite & Sign Up", href: signupUrl },
         { type: "small", content: "If you already have an account, just sign in with this email address and you'll be added to the team automatically." },

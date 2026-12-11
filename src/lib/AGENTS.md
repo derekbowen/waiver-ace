@@ -1,0 +1,1 @@
+- Spreadsheet exports build every cell with csv.ts, which shows guest-typed formulas as text instead of running them.

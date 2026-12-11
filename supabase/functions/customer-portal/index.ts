@@ -29,15 +29,31 @@ serve(async (req) => {
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
+    if (!user) throw new Error("User not authenticated");
+
+    // The billing account is the one recorded on this organization's own wallet when it paid.
+    // An email address is never used to find it: an address alone does not prove who owns a billing account.
+    const { data: profile } = await supabaseClient.from("profiles").select("org_id").eq("user_id", user.id).maybeSingle();
+    const { data: adminRole } = profile?.org_id
+      ? await supabaseClient.from("user_roles").select("id").eq("user_id", user.id).eq("org_id", profile.org_id).eq("role", "admin").limit(1)
+      : { data: null };
+    if (!profile?.org_id || !adminRole?.length) {
+      return new Response(JSON.stringify({ error: "Only an account administrator can open billing." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403,
+      });
+    }
+    const { data: wallet } = await supabaseClient.from("wallets").select("stripe_customer_id").eq("org_id", profile.org_id).maybeSingle();
+    if (!wallet?.stripe_customer_id) {
+      return new Response(JSON.stringify({ error: "No billing account yet. It is created with your first purchase." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 404,
+      });
+    }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    if (customers.data.length === 0) throw new Error("No Stripe customer found for this user");
 
     const origin = Deno.env.get("SITE_URL") || "https://rentalwaivers.com";
     const portalSession = await stripe.billingPortal.sessions.create({
-      customer: customers.data[0].id,
+      customer: wallet.stripe_customer_id,
       return_url: `${origin}/settings`,
     });
 

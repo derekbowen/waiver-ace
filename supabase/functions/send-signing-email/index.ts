@@ -71,6 +71,16 @@ serve(async (req) => {
         .eq('user_id', claimsData.claims.sub)
         .single();
       orgId = profile?.org_id ?? null;
+      // Sending a waiver is an administrator action, the same rule the database applies to waivers themselves.
+      const { data: adminRole } = orgId
+        ? await adminClient.from('user_roles').select('id').eq('user_id', claimsData.claims.sub).eq('org_id', orgId).eq('role', 'admin').limit(1)
+        : { data: null };
+      if (orgId && !adminRole?.length) {
+        return new Response(JSON.stringify({ error: 'Only an account administrator can send waivers' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     if (!orgId) {

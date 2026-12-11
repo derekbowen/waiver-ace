@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -252,7 +253,7 @@ export default function SignedWaivers() {
     const rows = filtered
       .map((w) =>
         [
-          (w.signer_name || "").replace(/"/g, '""'),
+          w.signer_name || "",
           w.signer_email,
           w.status,
           w.signed_at ? format(new Date(w.signed_at), "yyyy-MM-dd HH:mm") : "",
@@ -260,7 +261,7 @@ export default function SignedWaivers() {
           w.listing_id || "",
           w.id,
         ]
-          .map((v) => `"${v}"`)
+          .map(csvCell)
           .join(",")
       )
       .join("\n");

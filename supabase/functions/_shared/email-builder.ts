@@ -5,6 +5,8 @@
  */
 
 import { deliveryIdentity } from './email-retry.ts';
+import { escapeHtml } from './html-escape.ts';
+export { escapeHtml };
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -22,7 +24,8 @@ const LOGO_URL = 'https://sibwbzhpyiwmhigskgtr.supabase.co/storage/v1/object/pub
 interface EmailSection {
   type: 'text' | 'heading' | 'button' | 'table' | 'callout' | 'divider' | 'small';
   content?: string;
-  rows?: Array<{ label: string; value: string }>;
+  /** Row values are plain text and escaped, unless `html` marks a value this code built itself. */
+  rows?: Array<{ label: string; value: string; html?: boolean }>;
   href?: string;
   variant?: 'success' | 'warning' | 'error' | 'info';
 }
@@ -36,13 +39,13 @@ interface EmailOptions {
 }
 
 export function buildEmail(options: EmailOptions): string {
-  const {
-    previewText,
-    orgName = 'Rental Waivers',
-    greeting,
-    sections,
-    footerText,
-  } = options;
+  // Names, greetings and footers are plain text that customers or guests typed: never let them carry markup.
+  // Section `content` is HTML by contract, so each caller escapes what it interpolates there.
+  const previewText = escapeHtml(options.previewText);
+  const orgName = escapeHtml(options.orgName || 'Rental Waivers');
+  const greeting = options.greeting ? escapeHtml(options.greeting) : undefined;
+  const footerText = options.footerText ? escapeHtml(options.footerText) : undefined;
+  const { sections } = options;
 
   const body = sections.map(renderSection).join('');
 
@@ -121,7 +124,7 @@ function renderSection(section: EmailSection): string {
       return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
         <tr>
           <td style="background-color:${PRIMARY};border-radius:8px;">
-            <a href="${section.href}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:${PRIMARY_FG};text-decoration:none;font-family:'DM Sans',-apple-system,sans-serif;">${section.content}</a>
+            <a href="${escapeHtml(section.href)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:${PRIMARY_FG};text-decoration:none;font-family:'DM Sans',-apple-system,sans-serif;">${escapeHtml(section.content)}</a>
           </td>
         </tr>
       </table>`;
@@ -130,8 +133,8 @@ function renderSection(section: EmailSection): string {
       if (!section.rows?.length) return '';
       const rows = section.rows.map(r =>
         `<tr>
-          <td style="padding:10px 16px;font-size:14px;color:${MUTED_FG};border-bottom:1px solid ${BORDER};">${r.label}</td>
-          <td style="padding:10px 16px;font-size:14px;color:${FOREGROUND};font-weight:500;text-align:right;border-bottom:1px solid ${BORDER};">${r.value}</td>
+          <td style="padding:10px 16px;font-size:14px;color:${MUTED_FG};border-bottom:1px solid ${BORDER};">${escapeHtml(r.label)}</td>
+          <td style="padding:10px 16px;font-size:14px;color:${FOREGROUND};font-weight:500;text-align:right;border-bottom:1px solid ${BORDER};">${r.html ? r.value : escapeHtml(r.value)}</td>
         </tr>`
       ).join('');
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${SURFACE};border-radius:8px;overflow:hidden;margin:0 0 24px;">

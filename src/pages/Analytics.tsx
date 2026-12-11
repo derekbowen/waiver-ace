@@ -1,3 +1,4 @@
+import { csvRow } from "@/lib/csv";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,7 +80,7 @@ export default function Analytics() {
   const exportCsv = () => {
     if (envelopes.length === 0) return;
     const headers = ["id", "status", "signer_email", "signer_name", "booking_id", "created_at", "signed_at"];
-    const rows = envelopes.map((e: any) => headers.map(h => `"${(e[h] ?? "").toString().replace(/"/g, '""')}"`).join(","));
+    const rows = envelopes.map((e: any) => csvRow(headers.map(h => e[h])));
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);

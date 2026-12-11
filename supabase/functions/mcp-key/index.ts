@@ -38,14 +38,23 @@ async function authenticate(req: Request): Promise<Agent | null> {
   if (!token.startsWith("rwa_")) return null;
   const { data } = await admin
     .from("agent_keys")
-    .select("id,org_id,access,is_active")
+    .select("id,org_id,access,is_active,created_by")
     .eq("key_hash", await sha256Hex(token))
     .maybeSingle();
   if (!data || !data.is_active) return null;
   // Must be awaited: the query only runs once it is awaited, so `void` never recorded any use.
   const { error: usedErr } = await admin.from("agent_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
   if (usedErr) console.error("agent key last_used_at update failed:", usedErr.message);
-  return { id: data.id, org_id: data.org_id, access: data.access as Access };
+  // Full access can change templates, send waivers and spend credits, which only administrators may do.
+  // A key made by anyone else works as read-only, whatever access level was saved with it.
+  let access: Access = data.access === "full" ? "full" : "read";
+  if (access === "full") {
+    const { data: adminRole } = data.created_by
+      ? await admin.from("user_roles").select("id").eq("user_id", data.created_by).eq("org_id", data.org_id).eq("role", "admin").limit(1)
+      : { data: null };
+    if (!adminRole?.length) access = "read";
+  }
+  return { id: data.id, org_id: data.org_id, access };
 }
 
 type Tool = {

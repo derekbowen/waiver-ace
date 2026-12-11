@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml, sendEmail } from "../_shared/email-builder.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -82,13 +82,30 @@ serve(async (req) => {
     const orgName = org?.name || "Rental Waivers";
     const displayName = envelope.signer_name || "there";
 
+    // A notice may only state what is true: the waiver must really be in the state the message announces.
+    if (event_type !== "canceled" && event_type !== "expired") {
+      return new Response(JSON.stringify({ error: "Unknown notice type" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (envelope.status !== event_type) {
+      return new Response(JSON.stringify({ error: `This waiver is not ${event_type}` }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!envelope.signer_email) {
+      return new Response(JSON.stringify({ success: true, skipped: "no_email" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (event_type === "canceled") {
       const html = buildEmail({
         previewText: `Your waiver from ${orgName} has been canceled`,
         orgName,
         greeting: `Hi ${displayName},`,
         sections: [
-          { type: "text", content: `The waiver that was sent to you by <strong>${orgName}</strong> has been canceled and is no longer valid.` },
+          { type: "text", content: `The waiver that was sent to you by <strong>${escapeHtml(orgName)}</strong> has been canceled and is no longer valid.` },
           { type: "callout", content: "No action is needed on your part. If you have questions, please contact the sender directly.", variant: "info" },
         ],
         footerText: "This is an automated notification.",
@@ -105,7 +122,7 @@ serve(async (req) => {
         orgName,
         greeting: `Hi ${displayName},`,
         sections: [
-          { type: "text", content: `The waiver that was sent to you by <strong>${orgName}</strong> has expired because it wasn't signed in time.` },
+          { type: "text", content: `The waiver that was sent to you by <strong>${escapeHtml(orgName)}</strong> has expired because it wasn't signed in time.` },
           { type: "callout", content: "If you still need to sign this waiver, please contact the sender to request a new one.", variant: "warning" },
         ],
         footerText: "This is an automated notification.",

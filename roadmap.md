@@ -1,5 +1,12 @@
 # Roadmap
 
+## Security findings (Dec 11, 2026)
+- [x] Fixed in server code and deployed: email text escaping, addresses and tokens removed from logs, direct email sending limited to the app's own server, billing portal tied to the organization's saved billing account, administrator checks (refund requests, sending waivers, deleting an organization, full-access agent keys), photo files limited to the caller's organization folder, notices only for waivers really cancelled or expired, assistant prompt hardening. 47 server tests and the spreadsheet tests pass. Signed-in paths were not exercised live (no signed-in preview session).
+- [x] Fixed in the app, live after publishing: spreadsheet exports show guest-typed formulas as text; full-access key option for administrators only.
+- [ ] process-reminders not redeployed by hand (it also carries the unreleased booking-reminder worker); its emails get the escaping fix with its next deployment.
+- [ ] Database part awaits owner approval: docs/security/hardening-migration.sql, hardening-rollback.sql, hardening-test-results.txt (114 checks on an isolated copy with live rules, including rollback and re-apply). Closes: anyone adding or draining credits, direct reimbursement calls, check-in by accounts with no organization, organization lookup, negative file sizes, full-access keys by non-administrators.
+- [ ] Owner decisions: automatic reimbursements without review; public Find My Waiver lookup by email; My Waivers trusting an unconfirmed sign-up email (email confirmation is currently off); the unused public support-chat function.
+
 ## Emailit website script (Dec 11, 2026)
 - [x] Added the supplied script on public marketing pages only after separate visitor opt-in. Private-page navigation and consent withdrawal reset the document before excluded content appears; native apps and browser privacy signals stay excluded. 22 rule tests and desktop/375px consent, loading, sign-in navigation and withdrawal checks passed. No transactional mail or CRM campaign activation changes. Website changes await publishing; Emailit's public configuration currently has no forms.
 

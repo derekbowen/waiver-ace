@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml, sendEmail } from "../_shared/email-builder.ts";
 import { SIGNUP_CREDITS } from "../_shared/billing-config.ts";
 
 const corsHeaders = {
@@ -34,7 +34,7 @@ serve(async (req) => {
       greeting: `Hi ${displayName},`,
       sections: [
         { type: "heading", content: "Welcome to Rental Waivers! 🎉" },
-        { type: "text", content: `Your organization <strong>${org_name || "your team"}</strong> is set up and ready to go. You've been granted <strong>${SIGNUP_CREDITS} free credits</strong> to get started. No credit card required.` },
+        { type: "text", content: `Your organization <strong>${escapeHtml(org_name || "your team")}</strong> is set up and ready to go. You've been granted <strong>${SIGNUP_CREDITS} free credits</strong> to get started. No credit card required.` },
         { type: "divider" },
         { type: "text", content: "Here's how to get started:" },
         { type: "table", rows: [

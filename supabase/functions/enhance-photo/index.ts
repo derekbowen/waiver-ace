@@ -55,6 +55,13 @@ serve(async (req) => {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    // The stored file must sit in the caller's own organization folder; a job row alone never proves that.
+    const photoKey = String(job.original_storage_key || "");
+    if (!photoKey.startsWith(`${profile.org_id}/`) || photoKey.includes("..")) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
 
     const { data: deductResult } = await supabase.rpc("deduct_credit", {
@@ -75,7 +82,7 @@ serve(async (req) => {
     // Get signed URL
     const { data: signedUrl } = await supabase.storage
       .from("photo-uploads")
-      .createSignedUrl(job.original_storage_key, 600);
+      .createSignedUrl(photoKey, 600);
     if (!signedUrl?.signedUrl) throw new Error("Could not access photo");
 
     // Download image

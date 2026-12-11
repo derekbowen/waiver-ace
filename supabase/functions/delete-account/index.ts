@@ -70,7 +70,19 @@ serve(async (req) => {
         .from("profiles")
         .select("user_id", { count: "exact", head: true })
         .eq("org_id", orgId);
-      if ((memberCount ?? 0) <= 1) wipeOrg = true;
+      if ((memberCount ?? 0) <= 1) {
+        // Erasing a whole organization is an administrator decision. A sole member without that role
+        // gets a clear refusal instead of a partial deletion.
+        const { data: adminRole } = await admin.from("user_roles").select("id")
+          .eq("user_id", userId).eq("org_id", orgId).eq("role", "admin").limit(1);
+        if (!adminRole?.length) {
+          return new Response(
+            JSON.stringify({ error: "Only an account administrator can delete this organization and its records." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        wipeOrg = true;
+      }
     }
 
     const summary: Record<string, number | string | boolean> = {

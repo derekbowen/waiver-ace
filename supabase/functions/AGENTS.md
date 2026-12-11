@@ -10,3 +10,8 @@
 - Zapier subscriptions are ordinary webhook_endpoints rows created and removed through waiverflow-api /hooks; src/lib/webhook-events.ts, HOOK_EVENTS and the trigger's status list must stay identical (src/test/webhook-events.test.ts enforces it).
 - API lists, single lookups and webhook payloads share one waiver shape (shapeWaiver / webhook_enqueue); the Zapier project in zapier/ relies on it.
 - Every UPDATE and DELETE inside a database routine names its rows with WHERE, even on one-row tables: the live API connection loads safeupdate and rejects the statement otherwise. Isolated migration tests run with LIVE_RULES=1 (real safeupdate from nix postgresql_17.withPackages pg_safeupdate) so this fails before approval, not after.
+- Emails: buildEmail escapes the plain-text fields (preview, organization name, greeting, footer, button label, table cells); section `content` is HTML, so callers wrap every interpolated value in escapeHtml from _shared/email-builder.ts. Why: organization, guest and booking text is typed by outsiders.
+- send-transactional-email accepts this app's server credential only, never a signed-in user. Why: a user session must not pick recipients or probe the do-not-email list.
+- Server logs carry no email addresses, tokens or signing links; log the template or event name and an error message only.
+- Billing portal sessions use the Stripe customer saved on the organization's wallet and require an administrator, never a lookup by email. Why: sign-up does not prove ownership of an address.
+- A function that acts for a signed-in user on waivers, credits, keys or account deletion checks the administrator role in user_roles for that organization, not just membership.

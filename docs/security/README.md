@@ -1,0 +1,10 @@
+# Security hardening, December 11 2026
+
+Database part: proposed, not applied. Needs owner approval of the exact SQL below.
+
+- `hardening-migration.sql`: the change.
+- `hardening-rollback.sql`: restores the routines, permissions and rules captured from the live database before the change.
+- `hardening-test-results.txt`: 114 checks on a throwaway copy of the live structure with the live "no UPDATE without WHERE" rule loaded: gaps reproduced before, closed after, rollback, re-apply.
+- Re-run: `scripts/copy-live-schema.sh /tmp/live-schema.sql && LIVE_RULES=1 scripts/test-security-hardening-migration.sh` (Postgres 17 with pg_safeupdate on PATH).
+
+Not in the test: live customer data, real messages, real balances. Nothing was written to the live database.

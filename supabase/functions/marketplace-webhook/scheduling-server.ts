@@ -1,6 +1,6 @@
 // TidyCal and Calendly, wired to storage: the signed booking notices and the administrator actions.
 // index.ts authenticates the request and hands over; the rules live in scheduling.ts.
-import { buildEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml } from "../_shared/email-builder.ts";
 import { processBooking, type FlowDeps } from "./flow.ts";
 import type { Booking } from "./providers.ts";
 import {
@@ -123,7 +123,8 @@ export async function schedulingNotice(host: Host, integration: any, body: any):
 /** The request a guest receives. Group bookings get one link to share with everyone attending. */
 export function requestEmail(o: { name: string; url: string; title: string; when: string; orgName: string; group: boolean }) {
   const title = o.title || "your upcoming booking";
-  const date = o.when ? ` on <strong>${o.when}</strong>` : "";
+  const safeTitle = escapeHtml(title), safeUrl = escapeHtml(o.url);
+  const date = o.when ? ` on <strong>${escapeHtml(o.when)}</strong>` : "";
   return {
     subject: o.group ? `Waiver for everyone attending ${title}` : `Sign your waiver for ${title}`,
     html: buildEmail({
@@ -131,11 +132,11 @@ export function requestEmail(o: { name: string; url: string; title: string; when
       orgName: o.orgName, greeting: `Hi ${o.name || "there"},`,
       sections: [
         { type: "text", content: o.group
-          ? `Your booking for <strong>${title}</strong>${date} needs a signed waiver from each person attending. Share the link below with your group. Each person signs on their own phone in about a minute.`
-          : `Before your booking for <strong>${title}</strong>${date}, we need you to sign a quick liability waiver. It only takes a minute.` },
+          ? `Your booking for <strong>${safeTitle}</strong>${date} needs a signed waiver from each person attending. Share the link below with your group. Each person signs on their own phone in about a minute.`
+          : `Before your booking for <strong>${safeTitle}</strong>${date}, we need you to sign a quick liability waiver. It only takes a minute.` },
         { type: "button", content: o.group ? "Open the Group Waiver" : "Sign My Waiver", href: o.url },
         { type: "divider" },
-        { type: "small", content: `If the button doesn't work, copy this link: <a href="${o.url}" style="color:#3b82f6;word-break:break-all;">${o.url}</a>` },
+        { type: "small", content: `If the button doesn't work, copy this link: <a href="${safeUrl}" style="color:#3b82f6;word-break:break-all;">${safeUrl}</a>` },
       ],
     }),
   };

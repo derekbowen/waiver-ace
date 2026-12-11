@@ -38,7 +38,8 @@ async function sha256Hex(value: string) {
 }
 
 export default function AgentKeys() {
-  const { profile } = useAuth();
+  const { profile, roles } = useAuth();
+  const isAdmin = roles.includes("admin");
   const [keys, setKeys] = useState<AgentKey[]>([]);
   const [name, setName] = useState("");
   const [access, setAccess] = useState<"read" | "full">("read");
@@ -80,7 +81,7 @@ export default function AgentKeys() {
         name: name.trim(),
         key_hash: await sha256Hex(raw),
         key_prefix: raw.slice(0, 12),
-        access,
+        access: isAdmin ? access : "read",
         created_by: userData.user?.id,
       })
       .select("id,name,key_prefix,access,is_active,last_used_at,created_at")
@@ -181,7 +182,7 @@ export default function AgentKeys() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="read">Read-only</SelectItem>
-                  <SelectItem value="full">Full access</SelectItem>
+                  <SelectItem value="full" disabled={!isAdmin}>Full access{isAdmin ? "" : " (administrators only)"}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -230,7 +231,7 @@ export default function AgentKeys() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="read">Read-only</SelectItem>
-                          <SelectItem value="full">Full access</SelectItem>
+                          <SelectItem value="full" disabled={!isAdmin}>Full access{isAdmin ? "" : " (administrators only)"}</SelectItem>
                         </SelectContent>
                       </Select>
                       <Switch checked={k.is_active} onCheckedChange={() => toggleActive(k)} />

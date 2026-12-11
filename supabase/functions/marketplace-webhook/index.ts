@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { buildEmail, sendEmail } from "../_shared/email-builder.ts";
+import { buildEmail, escapeHtml, sendEmail } from "../_shared/email-builder.ts";
 import { calculateCreditCost, orgIsBranded } from "../_shared/credit-cost.ts";
 import { readBasicAuthPassword } from "./hostaway.ts";
 import { getProvider, type Booking, type Provider } from "./providers.ts";
@@ -64,18 +64,18 @@ function generateWaiverEmailHtml({
 }): string {
   const displayName = customerName || "there";
   const listing = listingTitle || "your upcoming booking";
-  const dateText = bookingDate ? ` on <strong>${bookingDate}</strong>` : "";
+  const dateText = bookingDate ? ` on <strong>${escapeHtml(bookingDate)}</strong>` : "";
 
   return buildEmail({
     previewText: `Sign your waiver for ${listing}`,
     orgName,
     greeting: `Hi ${displayName},`,
     sections: [
-      { type: "text", content: `Before your booking for <strong>${listing}</strong>${dateText}, we need you to sign a quick liability waiver. It only takes a minute.` },
+      { type: "text", content: `Before your booking for <strong>${escapeHtml(listing)}</strong>${dateText}, we need you to sign a quick liability waiver. It only takes a minute.` },
       { type: "button", content: "Sign My Waiver", href: signingUrl },
       { type: "small", content: "Takes less than 60 seconds" },
       { type: "divider" },
-      { type: "small", content: `If the button doesn't work, copy this link: <a href="${signingUrl}" style="color:#3b82f6;word-break:break-all;">${signingUrl}</a>` },
+      { type: "small", content: `If the button doesn't work, copy this link: <a href="${escapeHtml(signingUrl)}" style="color:#3b82f6;word-break:break-all;">${escapeHtml(signingUrl)}</a>` },
     ],
   });
 }
