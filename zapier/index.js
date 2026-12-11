@@ -65,7 +65,7 @@ const waiverCompleted = {
   noun: 'Waiver',
   display: {
     label: 'Waiver Completed',
-    description: 'Triggers instantly when a guest finishes signing a waiver. Group waivers trigger once for each person who signs.',
+    description: 'Triggers when a guest finishes signing a waiver. Runs instantly; group waivers trigger once for each person who signs.',
   },
   operation: {
     type: 'hook',
@@ -238,6 +238,7 @@ module.exports = {
         type: 'password',
         required: true,
         helpText: 'In Rental Waivers go to **Settings → API Keys**, create a key and paste it here. It starts with `wf_`.',
+        url: 'https://www.rentalwaivers.com/docs',
       },
     ],
     test: { url: `${BASE}/me` },

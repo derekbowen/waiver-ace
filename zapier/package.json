@@ -4,6 +4,12 @@
   "description": "Rental Waivers for Zapier: send waivers and react the moment they are completed.",
   "main": "index.js",
   "private": true,
-  "scripts": { "validate": "zapier validate", "smoke": "node smoke.js", "test": "node repeat.test.js" },
-  "dependencies": { "zapier-platform-core": "19.3.0" }
+  "scripts": {
+    "validate": "zapier validate",
+    "smoke": "node smoke.js",
+    "test": "node repeat.test.js"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.4.0"
+  }
 }

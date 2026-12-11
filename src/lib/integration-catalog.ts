@@ -295,7 +295,7 @@ export const INTEGRATIONS: IntegrationEntry[] = [
       "Smoobu does not document a confirmed or tentative status on the webhook, so every new guest reservation sends a waiver request.",
       "A private address is weaker than a signed delivery. Anyone who obtains it could submit a booking, which would email a waiver request to the address they supply.",
       NO_EMAIL, ONE_PER_BOOKING, NO_WRITEBACK,
-      NOT_LIVE_TESTED("Smoobu"),
+      "Confirmed with a live Smoobu account on 11 December 2026: a test reservation produced a waiver request carrying the guest's name, booking number and arrival date. The other connections are still tested against their published formats only.",
     ],
     troubleshooting: [
       { problem: "Nothing arrives", fix: "Check that the whole address, including everything after the question mark, was pasted into Smoobu." },

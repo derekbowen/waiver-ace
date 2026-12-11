@@ -13,7 +13,7 @@ export const hubFaq = [
   { question: "Which booking systems connect directly?", answer: `${names("direct")}. Each sends bookings straight to RentalWaivers.` },
   { question: "Which need Zapier, Make or custom code?", answer: `${names("middleware")} and Sharetribe. RentalWaivers has not built a direct connection for these and does not publish its own Zapier or Make app; you use their generic webhook step.` },
   { question: "Which are not available?", answer: `${names("unavailable")}. Their APIs are restricted to approved partners, or they have no way to push bookings out.` },
-  { question: "Have these connections been tested with real accounts?", answer: "They are tested against each provider's published format. None has yet been confirmed with a live provider account, so check that your first real booking produces a waiver." },
+  { question: "Have these connections been tested with real accounts?", answer: "Smoobu is confirmed: a live Smoobu account sent a real reservation and it produced a waiver request. Hostaway, Guesty and Uplisting are tested against each provider's published format but have not yet been confirmed with a live provider account, so check that your first real booking produces a waiver." },
   { question: "Does RentalWaivers change my bookings?", answer: "No. It does not change booking status, add tags or notes, or affect door codes." },
   { question: "What does it cost?", answer: INTEGRATION_PRICING_LINE },
 ];
