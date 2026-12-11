@@ -15,3 +15,5 @@
 - Server logs carry no email addresses, tokens or signing links; log the template or event name and an error message only.
 - Billing portal and checkout sessions use the Stripe customer saved on the organization's wallet and require an administrator, never a lookup by email. Why: sign-up does not prove ownership of an address.
 - A function that acts for a signed-in user on waivers, credits, keys or account deletion checks the administrator role in user_roles for that organization, not just membership.
+
+- Account onboarding uses service-owned auth metadata for explicit consent and completion, and creates an Emailit contact atomically only for prospective verified organization administrators; existing shared contacts are never rewritten or re-subscribed, because PRNM shares the workspace. Pending enrollment retries on sign-in, independently of CRM email suspension and waiver receipts.

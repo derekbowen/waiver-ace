@@ -1,0 +1,359 @@
+{
+  "name": "RW-02 | Registered User Onboarding",
+  "description": "Owner-approved ten-email onboarding for verified new RentalWaivers operators who opt in during business setup. Days 0, 4, 11, 25, 39, 53, 60, 67, 74, 81. Stops on unsubscribe; no automatic newsletter transfer or historical backfill.",
+  "settings": {
+    "allow_reentry": false,
+    "exit_on_audience_removal": true,
+    "on_step_failure": "stop"
+  },
+  "steps": [
+    {
+      "key": "joined",
+      "type": "trigger",
+      "trigger": "contact.added_to_audience",
+      "config": {
+        "audience_id": "aud_4NKoqKifHe59dWaq6rRsWXwbjpo"
+      }
+    },
+    {
+      "key": "email_1",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLUyo8hVjdeIEuWUrMv1Zhq4"
+      }
+    },
+    {
+      "key": "wait_before_2",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 345600
+      }
+    },
+    {
+      "key": "email_2",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLUyo8hVYMuMcBqcgvdN6qQm"
+      }
+    },
+    {
+      "key": "wait_before_3",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 604800
+      }
+    },
+    {
+      "key": "email_3",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLclsAuluSO2PleqFtNsDOjw"
+      }
+    },
+    {
+      "key": "wait_before_4",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 1209600
+      }
+    },
+    {
+      "key": "email_4",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLkYwD82RobdrEgLaD0fflUv"
+      }
+    },
+    {
+      "key": "wait_before_5",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 1209600
+      }
+    },
+    {
+      "key": "email_5",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLsM0FLIcdLO0SOZt9cOUxQD"
+      }
+    },
+    {
+      "key": "wait_before_6",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 1209600
+      }
+    },
+    {
+      "key": "email_6",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpLsM0FLIcdLO22XYuiYh4Qap"
+      }
+    },
+    {
+      "key": "wait_before_7",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 604800
+      }
+    },
+    {
+      "key": "email_7",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpOdlR236dqc9j2rCAZaPbI6s"
+      }
+    },
+    {
+      "key": "wait_before_8",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 604800
+      }
+    },
+    {
+      "key": "email_8",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpNG3idhCXbbngoEgXfmsZGvv"
+      }
+    },
+    {
+      "key": "wait_before_9",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 604800
+      }
+    },
+    {
+      "key": "email_9",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpNVdqi7jKD4B2rWuzo1zTovS"
+      }
+    },
+    {
+      "key": "wait_before_10",
+      "type": "action",
+      "action": "wait",
+      "config": {
+        "seconds": 604800
+      }
+    },
+    {
+      "key": "email_10",
+      "type": "action",
+      "action": "send_email",
+      "config": {
+        "from": "Derek Bowen <derek@rentalwaivers.com>",
+        "type": "template",
+        "reply_to": "derekcbowen@hotmail.com",
+        "tracking": {
+          "loads": false,
+          "clicks": false
+        },
+        "email_type": "marketing",
+        "template_id": "tem_4NKpNlDymYG9EGQt8fMEyjSzXc6"
+      }
+    },
+    {
+      "key": "done",
+      "type": "action",
+      "action": "end",
+      "config": {}
+    }
+  ],
+  "connections": [
+    {
+      "from": "joined",
+      "to": "email_1",
+      "branch": "default"
+    },
+    {
+      "from": "email_1",
+      "to": "wait_before_2",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_2",
+      "to": "email_2",
+      "branch": "default"
+    },
+    {
+      "from": "email_2",
+      "to": "wait_before_3",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_3",
+      "to": "email_3",
+      "branch": "default"
+    },
+    {
+      "from": "email_3",
+      "to": "wait_before_4",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_4",
+      "to": "email_4",
+      "branch": "default"
+    },
+    {
+      "from": "email_4",
+      "to": "wait_before_5",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_5",
+      "to": "email_5",
+      "branch": "default"
+    },
+    {
+      "from": "email_5",
+      "to": "wait_before_6",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_6",
+      "to": "email_6",
+      "branch": "default"
+    },
+    {
+      "from": "email_6",
+      "to": "wait_before_7",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_7",
+      "to": "email_7",
+      "branch": "default"
+    },
+    {
+      "from": "email_7",
+      "to": "wait_before_8",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_8",
+      "to": "email_8",
+      "branch": "default"
+    },
+    {
+      "from": "email_8",
+      "to": "wait_before_9",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_9",
+      "to": "email_9",
+      "branch": "default"
+    },
+    {
+      "from": "email_9",
+      "to": "wait_before_10",
+      "branch": "default"
+    },
+    {
+      "from": "wait_before_10",
+      "to": "email_10",
+      "branch": "default"
+    },
+    {
+      "from": "email_10",
+      "to": "done",
+      "branch": "default"
+    }
+  ]
+}

@@ -112,6 +112,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .single();
     if (!error) {
       setProfile(data);
+      // The server checks verified identity, service-owned consent and administrator
+      // membership. No recipient is accepted; pending first-setup enrollments retry.
+      supabase.auth.getUser().then(({ data: auth }) => {
+        if (auth.user?.app_metadata?.rw_onboarding?.accepted_at && !auth.user.app_metadata.rw_onboarding.completed_at) {
+          supabase.functions.invoke("account-onboarding", { body: {} }).catch(() => {});
+        }
+      });
       // Attribute the signup to the marketing page that first brought them in
       import("@/lib/page-tracking").then(({ attributeSignupSource }) =>
         attributeSignupSource(userId, (data as any)?.signup_source_path)

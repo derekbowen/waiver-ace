@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { z } from "npm:zod@3.25.76";
+import { ONBOARDING_START } from "../_shared/account-onboarding.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +25,11 @@ serve(async (req) => {
     const user = authData.user;
     if (!user) throw new Error("Not authenticated");
 
-    const { name, retention_years, referral_code, platform } = await req.json();
+    const { name, retention_years, referral_code, platform, onboarding_email_opt_in } = z.object({
+      name: z.string().trim().min(1).max(255), retention_years: z.number().int().min(1).max(99).optional(),
+      referral_code: z.string().max(100).optional(), platform: z.string().max(30).optional(),
+      onboarding_email_opt_in: z.boolean().default(false),
+    }).strict().parse(await req.json());
     if (!name?.trim()) throw new Error("Organization name is required");
 
     const normalizedPlatform = platform === "ios" ? "ios" : platform === "android" ? "android" : "web";
@@ -54,6 +60,21 @@ serve(async (req) => {
       return new Response(JSON.stringify({ org }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
       });
+    }
+
+    // Never infer marketing permission from account creation or a client-supplied email.
+    if (onboarding_email_opt_in && user.email_confirmed_at && Date.parse(user.created_at) >= Date.parse(ONBOARDING_START)) {
+      const saved = await adminClient.auth.admin.updateUserById(user.id, { app_metadata: {
+        ...user.app_metadata, rw_onboarding: { org_id: org.id, accepted_at: new Date().toISOString() },
+      } });
+      if (!saved.error) {
+        try {
+          const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/account-onboarding`, {
+            method: "POST", headers: { "Content-Type": "application/json", Authorization: authHeader }, body: "{}",
+          });
+          if (!response.ok) console.error("Account onboarding is pending", response.status);
+        } catch { console.error("Account onboarding is pending"); }
+      } else console.error("Unable to save onboarding email preference");
     }
 
     // Track referral if a referral_code was provided

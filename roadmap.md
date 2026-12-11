@@ -218,3 +218,9 @@
 - [x] Zapier CLI project in zapier/ validated and smoke-tested against the live API
 - [ ] Owner runs zapier login + link + push (needs his Zapier account)
 - [ ] End-to-end: Zapier sends waiver → owner signs → exactly one completion event (needs owner)
+
+## Account onboarding emails (Dec 11, 2026)
+- [x] Expand and activate the existing Emailit registered-user series to ten emails (Emailit running; zero historical enrollments).
+- [x] Connect verified new operator setup to the series with optional consent, duplicate protection and no old-account backfill; account-onboarding and setup-org deployed.
+- [x] Eight retained tests passed; live unauthorized/arbitrary-recipient/old-owner checks passed; desktop/375px setup field checked without saving.
+- [ ] Publish the updated signup choice (awaits owner publishing); a real new account opting in and its first inbox delivery remain unverified (requires an actual new account/inbox).
