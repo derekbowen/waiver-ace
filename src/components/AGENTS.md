@@ -1,0 +1,1 @@
+- Account navigation is grouped in DashboardLayout for desktop and mobile; E-Signatures remains discoverable while the service enforces organization rollout, so a hidden menu cannot be confused with missing functionality.
