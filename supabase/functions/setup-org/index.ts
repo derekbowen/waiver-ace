@@ -53,6 +53,11 @@ serve(async (req) => {
     });
     if (orgErr) throw orgErr;
     if (!org?.id) throw new Error("Organization initialization failed");
+    // Owner-approved: E-Signatures is on for every business. Existing rows are
+    // left alone so a business deliberately switched off stays off on retry.
+    const esign = await adminClient.from("esign_settings")
+      .upsert({ org_id: org.id, enabled: true }, { onConflict: "org_id", ignoreDuplicates: true });
+    if (esign.error) console.error("E-Signatures switch not set for new account");
     let onboardingOutcome = "ineligible";
     // Re-read service-owned enrollment so retries never reset completed state.
     // Verify the operator's role with their session before writing any preference.

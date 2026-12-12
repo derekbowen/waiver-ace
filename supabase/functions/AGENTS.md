@@ -17,3 +17,5 @@
 - A function that acts for a signed-in user on waivers, credits, keys or account deletion checks the administrator role in user_roles for that organization, not just membership.
 
 - Account onboarding uses service-owned auth metadata for automatic new-business enrollment and completion, restricted to prospective verified organization administrators. Emailit contact creation or bulk membership addition preserves shared-contact fields, other audiences and opt-outs; never use subscriber creation to retry, because it resubscribes opted-out memberships. Pending enrollment retries on sign-in, independently of CRM suspension and waiver receipts.
+
+- setup-org turns the E-Signatures switch on for each new organization with an insert that ignores existing rows, so a retry never re-enables an organization that was switched off.

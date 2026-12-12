@@ -237,3 +237,5 @@
 - [x] Group daily work, signing tools and account settings; make E-Signatures discoverable on desktop and phone without changing rollout authorization.
 - [x] Verified grouped menu and signing shortcut with the real test account on desktop and 375px, including menu close/focus and CRM isolation; 18 menu/onboarding tests passed.
 - [ ] Enable E-Signatures for the new test organization: waits on the owner-approved live-change review; existing organization switch unchanged.
+
+- [x] E-Signatures switched on for every business account (owner request, Dec 12 2026); new businesses get it at setup.
