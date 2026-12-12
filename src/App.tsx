@@ -84,7 +84,6 @@ const MarketplaceIntegration = lazy(() => import("./pages/MarketplaceIntegration
 const CompletionEmailEditor = lazy(() => import("./pages/CompletionEmailEditor"));
 const AdminCredits = lazy(() => import("./pages/AdminCredits"));
 const AdminCRM = lazy(() => import("./pages/AdminCRM"));
-const SupportChatWidget = lazy(() => import("./components/SupportChatWidget"));
 const KioskPage = lazy(() => import("./pages/KioskPage"));
 const QrCodes = lazy(() => import("./pages/QrCodes"));
 const CheckIn = lazy(() => import("./pages/CheckIn"));
@@ -249,7 +248,6 @@ const App = () => (
           <Suspense fallback={<LazyFallback />}>
           <AppRoutes />
           </Suspense>
-          <Suspense fallback={null}><SupportChatWidget /></Suspense>
           <SignupPopup />
           </EmailitBoundary>
           </ErrorBoundary>
