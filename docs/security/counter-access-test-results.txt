@@ -1,0 +1,12 @@
+PASS Before: anonymous caller can alter chosen counters
+PASS Before: signed-in caller can alter chosen counters
+PASS After: anonymous caller cannot alter chosen counters
+PASS After: signed-in caller cannot alter chosen counters
+PASS After: server counter call still works
+PASS After: actual anonymous signing routine still invokes its helper
+PASS After: signing routine recorded its own attempt
+PASS After: rejected direct calls left victim counter untouched
+PASS Rollback restores previously observed access
+PASS Reapply again denies anonymous direct writes
+PASS Reapply preserves existing counter history
+11 passed; 0 failed. Live data unchanged.

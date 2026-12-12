@@ -136,7 +136,13 @@ export async function fetchEsignState(): Promise<EsignState> {
 }
 export const listEsignRequests = () => call<EsignState & { requests: EsignRequestSummary[] }>({ action: "list" });
 export const getEsignRequest = (id: string) =>
-  call<{ request: EsignRequestSummary & { esign_fields: EsignField[]; esign_events?: { event_type: string; created_at: string }[] }; document_url: string | null; final_url: string | null; emails: {kind: string; status: string}[] }>({ action: "get", request_id: id });
+  call<{ request: EsignRequestSummary & { esign_fields: EsignField[]; esign_events?: { event_type: string; created_at: string }[] }; document_url: string | null; document_available: boolean; final_url: string | null; emails: {kind: string; status: string}[] }>({ action: "get", request_id: id });
+/** Every PDF read rechecks the signed-in user's current organization; no reusable storage link leaves the server. */
+export async function getEsignDocument(id: string): Promise<ArrayBuffer> {
+  const file = await call<Blob>({ action: "document", request_id: id });
+  if (!(file instanceof Blob)) throw new EsignError("We couldn't open this document.", "document_unavailable");
+  return file.arrayBuffer();
+}
 export const sendEsignRequest = (id: string) => call<{sent: boolean; email_pending: boolean}>({ action: "send", request_id: id });
 export const voidEsignRequest = (id: string) => call<{outcome: string}>({ action: "void", request_id: id, reason: "Voided by rental operator" });
 export interface RecipientWaiver {

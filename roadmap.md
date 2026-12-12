@@ -1,5 +1,10 @@
 # Roadmap
 
+## Selected security fixes (Dec 12, 2026)
+- [x] Fresh authenticated draft PDF reads and organization-owned subscription lookup deployed. 29 server + 16 signing tests passed; live owner PDF preview and billing check passed, signed-out requests refused. Website change needs publishing.
+- [ ] Signing counter access: exact change and rollback prepared in docs/security/counter-access-*.sql; 11 isolated checks passed, including the real signing routine, rollback and reapply; owner approval required before live application.
+- [ ] Three signing-email abuse findings: recipient restrictions need owner approval because external recipients are the intended feature; preserve normal signing invitations.
+
 ## E-Signatures on the test account and ready-made signing page (Dec 12, 2026)
 - [x] Owner approved the E-Signatures switch for the test business "lovabkle" (rentalwaivers-onboarding-test account); switched on. Two businesses now have it: the owner's and this test one. To undo: set its esign_settings row to off.
 - [x] Ready-made "Agreement signature page (1 signer)" listed under Templates for every business with E-Signatures (built in code, cannot be deleted). Wording is a drafted general page, not attorney-reviewed.

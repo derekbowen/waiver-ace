@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
-  ESIGN_AUTOFILL_COST, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_RECIPIENTS, autoPlaceFields, canAffordEsign, seedFromTemplate, type EsignTemplate, fetchEsignState, fieldLabel, fieldProblems, getEsignRequest,
+  ESIGN_AUTOFILL_COST, ESIGN_DEFAULT_EXPIRY_DAYS, ESIGN_MAX_BYTES, ESIGN_MAX_RECIPIENTS, autoPlaceFields, canAffordEsign, seedFromTemplate, type EsignTemplate, fetchEsignState, fieldLabel, fieldProblems, getEsignRequest, getEsignDocument,
   pruneFields, recipientProblems, saveEsignDraft, sendEsignRequest, uploadEsignPdf, type EsignField, type EsignPage, type EsignRecipient,
 } from "@/lib/esign";
 import { openPdf, readSegments, type PDFDocumentProxy } from "@/lib/esign-pdf";
@@ -53,7 +53,7 @@ export default function ESignatureRequest() {
   const { data: state } = useQuery({ queryKey: ["esign", "state"], queryFn: fetchEsignState });
   const saved = useQuery({ queryKey: ["esign", "request", id], queryFn: () => getEsignRequest(id), enabled: !isNew, retry: false, refetchOnWindowFocus: false, staleTime: Infinity });
 
-  // Reopening a draft: restore what was saved and fetch its document through a short-lived private link.
+  // Reopening a draft: restore what was saved and fetch its document through a fresh authenticated read.
   useEffect(() => {
     const found = saved.data;
     if (!found || hydrated.current) return;
@@ -70,9 +70,9 @@ export default function ESignatureRequest() {
       setFields((r.esign_fields ?? []).map((f) => ({ ...f, label: f.label ?? "" })));
     }
     setPages(r.pages ?? []);
-    if (!found.document_url) return;
+    if (!found.document_available && !found.document_url) return;
     let active = true;
-    void fetch(found.document_url).then((res) => res.arrayBuffer()).then(openPdf)
+    void getEsignDocument(id).then(openPdf)
       .then((opened) => { if (active) setDoc(opened); })
       .catch(() => { if (active) setError("We couldn't open this draft's document. Upload it again to continue."); });
     return () => { active = false; };

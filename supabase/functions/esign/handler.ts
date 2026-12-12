@@ -20,8 +20,9 @@ export interface Deps {
   saveDraft(userId: string, orgId: string, requestId: string, data: Record<string, unknown>): Promise<RoutineResult>;
   deleteDraft(userId: string, orgId: string, requestId: string): Promise<RoutineResult>;
   list(orgId: string): Promise<unknown[]>;
-  /** One request with its recipients, fields and activity, plus a short-lived link to its document. */
+  /** One request with its recipients, fields and activity; source files require a separate authenticated read. */
   get(orgId: string, requestId: string): Promise<unknown | null>;
+  document(orgId: string, requestId: string): Promise<Blob | null>;
   /** Signing links, resends, templates and automatic field placement. Always scoped to the caller's organization. */
   more?(userId: string, orgId: string, body: MoreBody, credits: number): Promise<{ status: number; body: unknown }>;
 }
@@ -33,6 +34,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
   z.object({ action: z.literal("list") }),
   z.object({ action: z.literal("get"), request_id: uuid }),
+  z.object({ action: z.literal("document"), request_id: uuid }),
   z.object({ action: z.literal("delete_draft"), request_id: uuid }),
   z.object({ action: z.literal("send"), request_id: uuid }),
   z.object({ action: z.literal("void"), request_id: uuid, reason: z.string().trim().max(500).default("") }),
@@ -180,6 +182,11 @@ export function createHandler(deps: Deps) {
       }
       case "list":
         return json({ requests: await deps.list(orgId), ...summary });
+      case "document": {
+        const file = await deps.document(orgId, body.request_id);
+        if (!file) return json({ error: "We couldn't find that document.", code: "not_found" }, 404);
+        return new Response(file, { headers: { ...deps.cors, "Content-Type": "application/pdf", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
+      }
       case "get": {
         const found = await deps.get(orgId, body.request_id);
         return found ? json(found) : json({ error: "We couldn't find that request.", code: "not_found" }, 404);

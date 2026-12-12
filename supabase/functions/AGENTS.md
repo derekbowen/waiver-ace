@@ -22,3 +22,6 @@
 
 - The unlimited year is sold only when the unlimited_plan_until database routine exists (unlimitedPlanState in _shared/unlimitedPlan.ts); it is granted only by grant_unlimited_year, keyed by the Stripe session, from the webhook or verify-purchase. Covered waivers and e-signature sends write a zero-credit 'unlimited_covered' ledger row instead of charging. Why: a payment must never be taken for a plan the database cannot honour, or granted twice.
 - Packs cheaper than AUTO_RECHARGE_MIN_CENTS are never auto-recharge choices. Why: a tiny pack leaves the balance under the threshold and recharges again on the next waiver.
+
+- Account draft PDF reads use the authenticated esign document action with current organization and request checks, never reusable storage URLs, so removed members cannot make new reads.
+- Subscription checks use a confirmed organization administrator and only the wallet’s saved billing customer, so an email address never grants billing access.

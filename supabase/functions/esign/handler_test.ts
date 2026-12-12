@@ -34,6 +34,7 @@ function setup(over: Partial<Deps> = {}, saved: RoutineResult = { outcome: "save
     deleteDraft: async () => ({ outcome: "deleted", storage_key: "org-1/x/source.pdf" }),
     list: async () => [],
     get: async () => null,
+    document: async () => null,
     ...over,
   };
   return { handler: createHandler(deps), calls };
@@ -172,4 +173,24 @@ Deno.test("guests need their private UUID, not an account", async () => {
 Deno.test("guest signing errors never look successful", async () => {
   const {handler} = setup({guest:async()=>({outcome:"consent_required"})});
   assertEquals((await handler(post({action:"recipient_sign",token:REQ,values:{},consent:false},""))).status,409);
+});
+
+Deno.test("each draft document read requires current membership, even after a successful read", async () => {
+  let member = true, reads = 0;
+  const { handler } = setup({ getOrgId: async () => member ? "org-1" : null,
+    document: async (org, id) => { assertEquals([org, id], ["org-1", REQ]); reads++; return new Blob(["%PDF-1.7"], { type: "application/pdf" }); } });
+  const allowed = await handler(post({ action: "document", request_id: REQ }));
+  assertEquals(allowed.status, 200);
+  assertEquals(allowed.headers.get("Cache-Control"), "private, no-store");
+  assertEquals(await allowed.text(), "%PDF-1.7");
+  member = false;
+  assertEquals((await handler(post({ action: "document", request_id: REQ }))).status, 403);
+  assertEquals(reads, 1);
+});
+Deno.test("signed-out and foreign-document reads cannot receive a PDF", async () => {
+  let reads = 0;
+  const { handler } = setup({ document: async () => { reads++; return null; } });
+  assertEquals((await handler(post({ action: "document", request_id: REQ }, "bad"))).status, 401);
+  assertEquals(reads, 0);
+  assertEquals((await handler(post({ action: "document", request_id: REQ }))).status, 404);
 });

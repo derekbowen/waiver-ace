@@ -153,6 +153,15 @@ const handler = createHandler({
     if (error) throw error;
     return data ?? [];
   },
+  async document(orgId, requestId) {
+    const { data, error } = await db.from("esign_requests").select("source_storage_key").eq("org_id", orgId).eq("id", requestId).maybeSingle();
+    if (error) throw error;
+    const key = data?.source_storage_key;
+    if (!key || !key.startsWith(`${orgId}/${requestId}/`)) return null;
+    const file = await db.storage.from(ESIGN_BUCKET).download(key);
+    if (file.error) throw file.error;
+    return file.data;
+  },
   async get(orgId, requestId) {
     const { data, error } = await db.from("esign_requests")
       .select(`${REQUEST_COLUMNS}, source_storage_key, final_storage_key, esign_recipients(id, name, email, sign_order, status, viewed_at, signed_at, declined_at, decline_reason), esign_fields(id, recipient_id, page, type, x, y, w, h, required, label), esign_events(event_type, created_at)`)
@@ -160,19 +169,14 @@ const handler = createHandler({
     if (error) throw error;
     if (!data) return null;
     const { source_storage_key, final_storage_key, ...request } = data;
-    let document_url: string | null = null;
-    if (source_storage_key) {
-      // Private bucket: the only way to the file is this 60-second link, issued to a verified member of the owning organization.
-      const signed = await db.storage.from(ESIGN_BUCKET).createSignedUrl(source_storage_key, 60);
-      document_url = signed.data?.signedUrl ?? null;
-    }
+    const document_available = !!source_storage_key;
     const final_url = final_storage_key ? await service.link(final_storage_key, 60) : null;
     const { data: dispatches, error: dispatchError } = await db.from('esign_email_dispatches').select('message_id,kind,status').eq('request_id',requestId);
     if (dispatchError) throw dispatchError;
     const ids = (dispatches ?? []).map(d=>d.message_id);
     const logs = ids.length ? await db.from('email_send_log').select('message_id,status,created_at').in('message_id',ids).order('created_at',{ascending:false}) : { data: [] };
     const emails = (dispatches ?? []).map(d=>({ kind:d.kind, status:logs.data?.find(l=>l.message_id===d.message_id)?.status ?? d.status }));
-    return { request, document_url, final_url, emails };
+    return { request, document_url: null, document_available, final_url, emails };
   },
 });
 

@@ -7,86 +7,44 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+import { subscriptionHandler } from "./handler.ts";
+
 const STORAGE_PRICE_ID = "price_1ULfUT9rOl37Kk1KVUTFPM9i";
 
-const logStep = (step: string, details?: unknown) => {
-  console.log(`[CHECK-SUBSCRIPTION] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
-};
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  const adminClient = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-    { auth: { persistSession: false } }
-  );
-
-  try {
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
-
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
-    const token = authHeader.replace("Bearer ", "");
-
-    const { data: userData, error: userError } = await adminClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
-    const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id });
-
-    const { data: profile } = await adminClient
-      .from("profiles")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .single();
-    if (!profile?.org_id) throw new Error("No organization found for user");
-
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-
-    let subscribed = false;
-    let renewsAt: string | null = null;
-    let subscriptionId: string | null = null;
-
-    if (customers.data.length > 0) {
-      const subs = await stripe.subscriptions.list({
-        customer: customers.data[0].id,
-        status: "active",
-        price: STORAGE_PRICE_ID,
-        limit: 1,
-      });
-      if (subs.data.length > 0) {
-        const sub = subs.data[0];
-        subscribed = true;
-        subscriptionId = sub.id;
-        const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end;
-        renewsAt = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
-      }
-      logStep("Subscription state resolved", { subscribed });
-    }
-
-    await adminClient
-      .from("wallets")
-      .update({
-        storage_subscription_active: subscribed,
-        stripe_subscription_id: subscriptionId,
-        storage_plan_renews_at: renewsAt,
-      })
-      .eq("org_id", profile.org_id);
-
-    return new Response(
-      JSON.stringify({ subscribed, renews_at: renewsAt }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-    );
-  } catch (error) {
-    logStep("ERROR", { message: (error as Error).message });
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
+const adminClient = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
+serve(subscriptionHandler({
+  cors: corsHeaders,
+  async user(token) {
+    const { data, error } = await adminClient.auth.getUser(token);
+    return error ? null : data.user;
+  },
+  async organization(userId, token) {
+    // Use the caller's client for membership and role checks, before privileged billing access.
+    const caller = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+      global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false },
     });
-  }
-});
+    const { data: profile, error } = await caller.from("profiles").select("org_id").eq("user_id", userId).maybeSingle();
+    if (error || !profile?.org_id) return null;
+    const { data: roles, error: roleError } = await caller.from("user_roles").select("id").eq("user_id", userId).eq("org_id", profile.org_id).eq("role", "admin").limit(1);
+    return !roleError && roles?.length ? profile.org_id : null;
+  },
+  async customer(orgId) {
+    const { data, error } = await adminClient.from("wallets").select("stripe_customer_id").eq("org_id", orgId).maybeSingle();
+    if (error) throw error;
+    return data?.stripe_customer_id ?? null;
+  },
+  async subscription(customerId) {
+    const key = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!key) throw new Error("Billing unavailable");
+    const stripe = new Stripe(key, { apiVersion: "2025-08-27.basil" });
+    const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", price: STORAGE_PRICE_ID, limit: 1 });
+    const sub = subs.data[0];
+    const periodEnd = (sub as unknown as { current_period_end?: number } | undefined)?.current_period_end;
+    return { subscribed: !!sub, subscription_id: sub?.id ?? null, renews_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null };
+  },
+  async save(orgId, state) {
+    const { error } = await adminClient.from("wallets").update({ storage_subscription_active: state.subscribed,
+      stripe_subscription_id: state.subscription_id, storage_plan_renews_at: state.renews_at }).eq("org_id", orgId);
+    if (error) throw error;
+  },
+}));
