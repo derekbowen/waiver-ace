@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { unlimitedPlanState } from "../_shared/unlimitedPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -145,9 +146,13 @@ serve(async (req) => {
       console.error("Non-fatal: bonus credits email failed:", bonusErr);
     }
 
+    const plan = await unlimitedPlanState(supabaseClient, profile.org_id);
+
     return new Response(JSON.stringify({
       credits: balance,
       status,
+      unlimited_available: plan.available,
+      unlimited_until: plan.until,
       auto_recharge_enabled: wallet.auto_recharge_enabled,
       auto_recharge_threshold: wallet.auto_recharge_threshold,
       auto_recharge_package: wallet.auto_recharge_package,

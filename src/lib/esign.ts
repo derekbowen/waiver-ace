@@ -25,7 +25,7 @@ export interface EsignRequestSummary {
   created_at: string; sent_at: string | null; completed_at: string | null; expires_at: string | null;
   esign_recipients: { id: string; name: string; email: string; sign_order: number; status: string; signed_at: string | null }[];
 }
-export interface EsignState { ready: boolean; enabled: boolean; sending: boolean; cost: number; credits: number }
+export interface EsignState { ready: boolean; enabled: boolean; sending: boolean; cost: number; credits: number; unlimited?: boolean }
 
 export const ESIGN_STATUSES: { value: EsignStatus; label: string }[] = [
   { value: "draft", label: "Drafts" },
@@ -107,8 +107,9 @@ export function fieldProblems(recipients: EsignRecipient[], fields: EsignField[]
     .map((r) => `${r.name.trim() || "A recipient"} needs a required signature field.`);
 }
 
-export function canAffordEsign(state: Pick<EsignState, "credits" | "cost">): boolean {
-  return state.credits >= state.cost;
+/** An active unlimited year covers sending; otherwise the balance must cover the hold. */
+export function canAffordEsign(state: Pick<EsignState, "credits" | "cost" | "unlimited">): boolean {
+  return state.unlimited === true || state.credits >= state.cost;
 }
 
 /** Drops fields that point at a removed recipient or a page the document no longer has. */

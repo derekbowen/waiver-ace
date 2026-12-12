@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { WEBHOOK_EVENTS, WEBHOOK_RETRY_SCHEDULE, isZapierUrl, sampleWebhookPayload } from "@/lib/webhook-events";
 
 const api = readFileSync("supabase/functions/waiverflow-api/index.ts", "utf8");
-const migration = readFileSync("docs/zapier/migration.sql", "utf8");
+// The change was applied in parts; the rules may live in any of them.
+const migration = [1, 2, 3].map((n) => readFileSync(`docs/zapier/migration-part${n}.sql`, "utf8")).join("\n");
 
 describe("webhook events offered on the Webhooks screen", () => {
   it("are exactly the events the API accepts for subscriptions", () => {

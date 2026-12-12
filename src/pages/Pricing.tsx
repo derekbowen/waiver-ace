@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { CheckCircle, Loader2, Coins, AlertTriangle, Zap, ShieldCheck, Archive } from "lucide-react";
 import { toast } from "sonner";
-import { CREDIT_PACKAGES, getCreditStatus, type PackageId } from "@/lib/credit-packages";
+import { CREDIT_PACKAGES, UNLIMITED_YEAR_OFFER, getCreditStatus, type PackageId } from "@/lib/credit-packages";
 import { CreditTransactionHistory } from "@/components/CreditTransactionHistory";
 import { isNativeIOS } from "@/lib/platform";
 
@@ -23,6 +23,10 @@ export default function Pricing() {
   const [verifying, setVerifying] = useState(false);
   const iosApp = isNativeIOS();
 
+  const unlimitedEnds = wallet.unlimitedUntil
+    ? new Date(wallet.unlimitedUntil).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+    : null;
+
   const handleCheckout = async (packageId: string) => {
     if (!user) {
       navigate("/login");
@@ -32,7 +36,7 @@ export default function Pricing() {
     setLoadingPkg(packageId);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { packageId },
+        body: packageId === UNLIMITED_YEAR_OFFER.id ? { plan: UNLIMITED_YEAR_OFFER.id } : { packageId },
       });
       if (error) throw error;
       if (!data?.url) throw new Error("Checkout could not be started. Please try again.");
@@ -112,7 +116,7 @@ export default function Pricing() {
                 <div>
                   <p className="text-2xl font-heading font-bold">{wallet.credits} credits</p>
                   <p className="text-sm text-muted-foreground">
-                    {status === "healthy" && "You're all set."}
+                    {status === "healthy" && (unlimitedEnds ? `Unlimited year active until ${unlimitedEnds}.` : "You're all set.")}
                     {status === "low" && "Running low — consider adding more credits."}
                     {status === "overdraft" && "You've gone into overdraft. Add credits soon."}
                     {status === "paused" && "Waiver collection is paused. Add credits to continue."}
@@ -192,6 +196,33 @@ export default function Pricing() {
             </Card>
           ))}
         </div>
+
+        {(wallet.unlimitedAvailable || unlimitedEnds) && (
+          <Card className="mb-8 border-primary/40" data-testid="unlimited-year">
+            <CardContent className="pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-heading text-lg font-bold">Unlimited year — ${UNLIMITED_YEAR_OFFER.price.toLocaleString("en-US")}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Unlimited signed waivers and E-Signatures for {UNLIMITED_YEAR_OFFER.days} days. One payment, no renewal.
+                  AI tools still use credits, and your credit balance stays yours.
+                </p>
+                {unlimitedEnds && (
+                  <p className="text-sm font-medium text-primary mt-2">Active until {unlimitedEnds}</p>
+                )}
+              </div>
+              {wallet.unlimitedAvailable && (
+                <Button
+                  className="min-h-11 shrink-0"
+                  onClick={() => handleCheckout(UNLIMITED_YEAR_OFFER.id)}
+                  disabled={!!loadingPkg}
+                >
+                  {loadingPkg === UNLIMITED_YEAR_OFFER.id ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {unlimitedEnds ? "Add another year" : "Get unlimited year"}
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <p className="mb-8 text-sm text-muted-foreground">Waiver storage, search, exports, and PDF downloads are always free.</p>
 

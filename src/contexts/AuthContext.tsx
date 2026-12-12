@@ -11,6 +11,10 @@ interface WalletState {
   autoRechargeEnabled: boolean;
   autoRechargeThreshold: number;
   autoRechargePackage: string | null;
+  /** Whether the unlimited year can be bought (the backend supports it). */
+  unlimitedAvailable: boolean;
+  /** When the active unlimited year ends, or null. */
+  unlimitedUntil: string | null;
   loading: boolean;
 }
 
@@ -27,7 +31,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   user: null, session: null, loading: true, profile: null, roles: [],
-  wallet: { credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, loading: true },
+  wallet: { credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, unlimitedAvailable: false, unlimitedUntil: null, loading: true },
   refreshWallet: async () => {},
   signOut: async () => {},
 });
@@ -41,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [wallet, setWallet] = useState<WalletState>({
-    credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, loading: true,
+    credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, unlimitedAvailable: false, unlimitedUntil: null, loading: true,
   });
 
   const checkWallet = useCallback(async () => {
@@ -51,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setWallet({
         credits: data.credits ?? 0,
         overdraftLimit: data.overdraft_limit ?? -10,
-        status: getCreditStatus(data.credits ?? 0),
+        // An active unlimited year covers waivers whatever the balance, so collection is never "paused".
+        status: data.unlimited_until ? "healthy" : getCreditStatus(data.credits ?? 0),
+        unlimitedAvailable: data.unlimited_available === true,
+        unlimitedUntil: data.unlimited_until ?? null,
         autoRechargeEnabled: data.auto_recharge_enabled ?? false,
         autoRechargeThreshold: data.auto_recharge_threshold ?? 10,
         autoRechargePackage: data.auto_recharge_package ?? null,
@@ -78,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
         setRoles([]);
-        setWallet({ credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, loading: false });
+        setWallet({ credits: 0, overdraftLimit: -10, status: "paused", autoRechargeEnabled: false, autoRechargeThreshold: 10, autoRechargePackage: null, unlimitedAvailable: false, unlimitedUntil: null, loading: false });
       }
 
       setLoading(false);

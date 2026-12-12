@@ -6,6 +6,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { addPurchasedCredits, paidCreditAmount } from "../_shared/purchaseCredits.ts";
+import { UNLIMITED_YEAR } from "../_shared/billing-config.ts";
+import { grantUnlimitedYear, paidUnlimitedYear } from "../_shared/unlimitedPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,12 +87,20 @@ serve(async (req) => {
 
     let recovered = 0;
     let failed = 0;
+    let planRecovered = false;
     const recoveredSessions: string[] = [];
 
     for (const session of sessions.data) {
       if (session.mode !== "payment") continue;
 
       const orgId = session.metadata?.org_id;
+      if (session.metadata?.plan === UNLIMITED_YEAR.id) {
+        if (orgId !== profile.org_id || !paidUnlimitedYear(session)) continue;
+        const granted = await grantUnlimitedYear(adminClient, orgId, session.id);
+        if (granted.outcome === "granted") { planRecovered = true; recoveredSessions.push(session.id); }
+        else if (granted.outcome !== "duplicate") { failed += 1; console.error(`Failed to recover unlimited year ${session.id}`); }
+        continue;
+      }
       const credits = paidCreditAmount(session);
       const packageId = session.metadata?.package_id;
 
@@ -131,10 +141,13 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({
       recovered,
+      plan_recovered: planRecovered,
       sessions_fixed: recoveredSessions.length,
       failed,
       message: failed > 0
         ? `Recovered ${recovered} credits; ${failed} purchase(s) could not be verified. Please try again.`
+        : planRecovered
+        ? "Your unlimited year is now active."
         : recovered > 0
         ? `Recovered ${recovered} credits from ${recoveredSessions.length} session(s).`
         : "All purchases are accounted for. No missing credits found.",

@@ -8,7 +8,7 @@ export interface Deps {
   getUserId(token: string): Promise<string | null>;
   getOrgId(userId: string): Promise<string | null>;
   /** ready=false until the database change is approved; enabled is this organization's switch. */
-  status(orgId: string): Promise<{ ready: boolean; enabled: boolean; sending?: boolean; credits: number }>;
+  status(orgId: string): Promise<{ ready: boolean; enabled: boolean; sending?: boolean; credits: number; unlimited?: boolean }>;
   send(userId: string, orgId: string, requestId: string): Promise<RoutineResult & { email_pending?: boolean }>;
   voidRequest(userId: string, orgId: string, requestId: string, reason: string): Promise<RoutineResult>;
   guest(action: string, token: string, values: Record<string, unknown>, consent: boolean, reason: string, ip: string, agent: string): Promise<{ outcome: string; [key: string]: unknown }>;
@@ -164,7 +164,7 @@ export function createHandler(deps: Deps) {
 
     if (!body) return json({ error: "Invalid request", code: "invalid" }, 400);
 
-    const summary = { ready: state.ready, enabled: state.ready && state.enabled, sending: state.ready && state.enabled && state.sending === true, cost: ESIGN_COST, credits: state.credits };
+    const summary = { ready: state.ready, enabled: state.ready && state.enabled, sending: state.ready && state.enabled && state.sending === true, cost: ESIGN_COST, credits: state.credits, unlimited: state.unlimited === true };
     if (body.action === "status") return json(summary);
     if (!summary.enabled) return fail("disabled", SAVE_MESSAGES);
 

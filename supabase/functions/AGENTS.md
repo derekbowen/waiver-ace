@@ -19,3 +19,6 @@
 - Account onboarding uses service-owned auth metadata for automatic new-business enrollment and completion, restricted to prospective verified organization administrators. Emailit contact creation or bulk membership addition preserves shared-contact fields, other audiences and opt-outs; never use subscriber creation to retry, because it resubscribes opted-out memberships. Pending enrollment retries on sign-in, independently of CRM suspension and waiver receipts.
 
 - setup-org turns the E-Signatures switch on for each new organization with an insert that ignores existing rows, so a retry never re-enables an organization that was switched off.
+
+- The unlimited year is sold only when the unlimited_plan_until database routine exists (unlimitedPlanState in _shared/unlimitedPlan.ts); it is granted only by grant_unlimited_year, keyed by the Stripe session, from the webhook or verify-purchase. Covered waivers and e-signature sends write a zero-credit 'unlimited_covered' ledger row instead of charging. Why: a payment must never be taken for a plan the database cannot honour, or granted twice.
+- Packs cheaper than AUTO_RECHARGE_MIN_CENTS are never auto-recharge choices. Why: a tiny pack leaves the balance under the threshold and recharges again on the next waiver.

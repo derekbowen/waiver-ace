@@ -1,0 +1,87 @@
+Loaded live structure: 70 tables, 25 triggers, 101 policies
+--- 0. Before the change: today's charging (baseline)
+PASS  a completed waiver costs 1 credit today (= 99/1/-1)
+PASS  sending an e-signature request holds 5 credits today (= sent/94)
+--- 1. Applying the change
+PASS  applying writes no ledger rows (= 2)
+PASS  applying leaves every balance alone (= 94,100,100)
+PASS  nobody has a plan after applying (= 0/none)
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:13: NOTICE:  relation "unlimited_plan_purchases" already exists, skipping
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:14: NOTICE:  relation "unlimited_plan_org_idx" already exists, skipping
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:20: NOTICE:  relation "credit_unlimited_covered_unique" already exists, skipping
+PASS  applying a second time changes nothing (= 2/94,100,100)
+--- 2. Without a plan, charging is exactly as before
+PASS  a completed waiver still costs 1 credit (= 93/2/-2)
+PASS  each group signer still costs 1 credit (= 91)
+PASS  an e-signature request still holds 5 credits (= sent/86/sent/5/0)
+PASS  …and is still charged when signed (= completed/86/completed/0/5)
+PASS  too few credits still blocks sending (= insufficient_credits/3)
+PASS  no covered rows were written for anyone (= 0)
+--- 3. Only the server can grant a year, once per payment
+PASS  a visitor cannot grant a plan (denied)
+PASS  a signed-in account cannot grant itself a plan (denied)
+PASS  a signed-in account cannot write the purchase history (denied)
+PASS  a signed-in account cannot read the purchase history (denied)
+PASS  a visitor cannot read the purchase history (denied)
+PASS  a paid year is granted (= granted/365)
+PASS  the same payment again grants nothing more (= duplicate/365/1)
+PASS  one payment cannot be used for a second organization (= reference_used/none)
+PASS  30 simultaneous deliveries of one payment grant one year (= 1/1/365)
+PASS  buying a second year early adds it after the first (= granted/730)
+PASS  granting changes no balance (= 100/3)
+--- 4. With a plan: waivers are free
+PASS  a completed waiver uses no credits (= 100/0/0)
+PASS  …and is recorded once as covered (= 1/0)
+ charge_completed_waiver 
+-------------------------
+ 
+(1 row)
+
+PASS  charging the same waiver again records nothing more (= 100/1/0)
+PASS  three group signers use no credits (= 100/4/0)
+PASS  a branded waiver (normally 2 credits) is free too (= 100/2)
+PASS  an account at the overdraft limit can collect waivers again (= signed/-10)
+PASS  30 waivers signed at the same moment: still no charge, one record each (= 100/35/0)
+--- 5. With a plan: e-signature requests are free
+PASS  sending works with zero credits and holds nothing (= sent/0/sent/0/0)
+PASS  …recorded once as covered, with no hold (= 2/0/0/0)
+PASS  sending it again is recognised as a repeat (= duplicate/2/0)
+PASS  signing completes it at no charge (= completed/0/completed/0/0)
+PASS  cancelling a covered request returns nothing (nothing was held) (= voided/0/0/0)
+PASS  30 simultaneous sends: sent once, balance untouched (= 1/100)
+PASS  a request sent BEFORE the plan keeps its 5-credit hold and is returned in full if cancelled (= voided/91)
+--- 6. Other accounts and other charges are untouched
+PASS  an account without a plan still pays while others have one (= 90)
+PASS  AI tools and other credit charges still cost credits on a plan (= true/90)
+PASS  bought credits are still added normally on a plan (= 290)
+--- 7. When the year ends, normal charging resumes
+PASS  the plan shows as ended (= none)
+PASS  the next waiver costs 1 credit again (= 49/1/-1)
+ charge_completed_waiver 
+-------------------------
+ 
+(1 row)
+
+PASS  a waiver covered during the plan is never charged afterwards (= 49)
+PASS  the next e-signature request holds 5 credits again (= sent/44)
+--- 8. Undo and re-apply
+PASS  undo is refused while any account still has a paid year
+PASS  …and that account is still covered after the refused undo (= 290)
+PASS  after plans are ended, undo succeeds and removes the two routines (= 0)
+PASS  …history is kept and no balance moved (= 3/40/90,290,44)
+PASS  …waivers charge as before (2 credits here: this account is branded) (= 288)
+ charge_completed_waiver 
+-------------------------
+ 
+(1 row)
+
+PASS  …a waiver covered earlier is still never charged (= 288)
+PASS  …e-signature requests hold 5 credits as before (= sent/283)
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:13: NOTICE:  relation "unlimited_plan_purchases" already exists, skipping
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:14: NOTICE:  relation "unlimited_plan_org_idx" already exists, skipping
+psql:/dev-server/docs/billing/unlimited-year-migration.sql:20: NOTICE:  relation "credit_unlimited_covered_unique" already exists, skipping
+PASS  re-applied: a payment already granted cannot be granted again (= duplicate/none)
+PASS  re-applied: a new payment grants a fresh year (= granted/365)
+PASS  re-applied: waivers are free again for that account (= 283)
+RESULT: 54 passed, 0 failed  (LIVE_RULES=1)
+exit 0

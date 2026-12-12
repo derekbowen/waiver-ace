@@ -19,6 +19,9 @@ interface Transaction {
 const TYPE_LABELS: Record<string, string> = {
   credit_purchase: "Purchase",
   waiver_deduction: "Waiver / Feature Usage",
+  unlimited_covered: "Covered by Unlimited Year",
+  esign_hold: "E-Signature Request",
+  esign_release: "E-Signature Credits Returned",
   ai_waiver_generation: "AI Waiver",
   ai_waiver_refund: "AI Waiver Credit Returned",
   purchase: "Purchase",

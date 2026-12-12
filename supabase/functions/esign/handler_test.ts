@@ -61,7 +61,7 @@ Deno.test("visitors who are not signed in are turned away before anything is rea
 
 Deno.test("status reports the price, the balance and that sending is not switched on yet", async () => {
   const { handler } = setup();
-  assertEquals(await (await handler(post({ action: "status" }))).json(), { ready: true, enabled: true, sending: false, cost: 5, credits: 40 });
+  assertEquals(await (await handler(post({ action: "status" }))).json(), { ready: true, enabled: true, sending: false, cost: 5, credits: 40, unlimited: false });
 });
 
 Deno.test("an organization that is not switched on cannot list, save or upload", async () => {

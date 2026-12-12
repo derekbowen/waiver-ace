@@ -8,6 +8,7 @@ import { ESIGN_AUTOFILL_COST, ESIGN_BUCKET } from "./policy.ts";
 import { createTemplateStore } from "../_shared/esign/templates.ts";
 import { AUTOFILL_INSTRUCTIONS, AUTOFILL_MAX_SEGMENTS, AUTOFILL_SCHEMA, autofillPrompt, planFields, type Pick } from "../_shared/esign/autofill.ts";
 import { createSignatureService } from "./service.ts";
+import { unlimitedPlanState } from "../_shared/unlimitedPlan.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
   auth: { persistSession: false },
@@ -80,12 +81,13 @@ const handler = createHandler({
     return data?.org_id ?? null;
   },
   async status(orgId) {
-    const [setting, wallet] = await Promise.all([
+    const [setting, wallet, plan] = await Promise.all([
       db.from("esign_settings").select("enabled").eq("org_id", orgId).maybeSingle(),
       db.from("wallets").select("credits").eq("org_id", orgId).maybeSingle(),
+      unlimitedPlanState(db, orgId),
     ]);
     // A missing table means the database change has not been approved yet: the feature stays hidden.
-    return { ready: !setting.error, enabled: setting.data?.enabled === true, sending: true, credits: wallet.data?.credits ?? 0 };
+    return { ready: !setting.error, enabled: setting.data?.enabled === true, sending: true, credits: wallet.data?.credits ?? 0, unlimited: plan.until !== null };
   },
   async sha256(bytes) {
     const digest = await crypto.subtle.digest("SHA-256", bytes);

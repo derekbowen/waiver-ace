@@ -18,6 +18,7 @@ describe("e-signature pricing", () => {
   it("needs the full 5 credits available to send", () => {
     expect(canAffordEsign({ credits: 5, cost: ESIGN_COST })).toBe(true);
     expect(canAffordEsign({ credits: 4, cost: ESIGN_COST })).toBe(false);
+    expect(canAffordEsign({ credits: 0, cost: ESIGN_COST, unlimited: true })).toBe(true);
   });
 });
 

@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { addPurchasedCredits, paidCreditAmount } from "../_shared/purchaseCredits.ts";
+import { UNLIMITED_YEAR } from "../_shared/billing-config.ts";
+import { grantUnlimitedYear, paidUnlimitedYear } from "../_shared/unlimitedPlan.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -71,6 +73,28 @@ serve(async (req) => {
 
     const packageId = session.metadata?.package_id;
     const orgId = session.metadata?.org_id;
+
+    // Unlimited year: grants time, never credits. The database grants each payment once.
+    if (session.metadata?.plan === UNLIMITED_YEAR.id) {
+      if (!orgId || !paidUnlimitedYear(session)) {
+        console.error("Unlimited year session failed verification:", session.id);
+        return new Response(JSON.stringify({ error: "Unlimited year payment could not be verified" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const granted = await grantUnlimitedYear(db, orgId, session.id);
+      if (granted.error || !granted.outcome || !["granted", "duplicate"].includes(granted.outcome)) {
+        console.error("Unlimited year grant failed:", session.id, granted.outcome);
+        return new Response(JSON.stringify({ error: "Unlimited year could not be granted" }), {
+          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ success: true, plan: UNLIMITED_YEAR.id, outcome: granted.outcome, session_id: session.id }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const credits = paidCreditAmount(session);
 
     if (!orgId || !credits) {

@@ -330,9 +330,14 @@ export default function ESignatureRequest() {
                 </Select>
               </div>
               <div className="rounded-md bg-muted p-3 text-sm">
-                <p className="font-semibold">{cost} credits when everyone has signed</p>
-                <p className="text-muted-foreground">Held when you send and returned if the request is declined, voided or expires. Reminders, downloads and the completion certificate are free.</p>
-                {state && <p className="mt-1 text-muted-foreground">You have {state.credits} credits.{!canAffordEsign(state) && <> <BuyCreditsLink /></>}</p>}
+                {state?.unlimited ? <>
+                  <p className="font-semibold">Included in your unlimited year</p>
+                  <p className="text-muted-foreground">Sending uses no credits. Reminders, downloads and the completion certificate are free.</p>
+                </> : <>
+                  <p className="font-semibold">{cost} credits when everyone has signed</p>
+                  <p className="text-muted-foreground">Held when you send and returned if the request is declined, voided or expires. Reminders, downloads and the completion certificate are free.</p>
+                  {state && <p className="mt-1 text-muted-foreground">You have {state.credits} credits.{!canAffordEsign(state) && <> <BuyCreditsLink /></>}</p>}
+                </>}
               </div>
               {signProblems.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm text-destructive">{signProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
               <Button type="button" className="min-h-12 w-full" disabled={!state?.sending || signProblems.length > 0 || peopleProblems.length > 0 || !canAffordEsign(state) || busy !== null} onClick={() => void send()}>

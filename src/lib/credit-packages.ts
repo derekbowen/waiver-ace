@@ -1,4 +1,4 @@
-import { AUTO_RECHARGE_MIN_CENTS, CREDIT_PACKAGES as VERIFIED_PACKAGES, SIGNUP_CREDITS, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
+import { AUTO_RECHARGE_MIN_CENTS, CREDIT_PACKAGES as VERIFIED_PACKAGES, SIGNUP_CREDITS, UNLIMITED_YEAR, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
 
 /** Free credits every new account receives. */
 export { SIGNUP_CREDITS };
@@ -19,6 +19,9 @@ export const CREDIT_PACKAGES: CreditPackage[] = VERIFIED_PACKAGES.map((p) => ({
   popular: "popular" in p ? p.popular : false,
   autoRecharge: p.priceCents >= AUTO_RECHARGE_MIN_CENTS,
 }));
+
+/** Optional one-time offer shown to signed-in accounts once the backend supports it. */
+export const UNLIMITED_YEAR_OFFER = { id: UNLIMITED_YEAR.id, price: UNLIMITED_YEAR.priceCents / 100, days: UNLIMITED_YEAR.days };
 
 /** Smallest paid package: what a customer pays first after the free credits. */
 export const ENTRY_PACKAGE = CREDIT_PACKAGES.reduce((a, b) => (b.price < a.price ? b : a));

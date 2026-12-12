@@ -1,6 +1,8 @@
 /** Authoritative, verified checkout configuration. Prices are USD cents. */
 export const SIGNUP_CREDITS = 100;
 export const STANDARD_WAIVER_CREDITS = 1;
+/** Optional one-time offer: completed waivers and e-signature requests use no credits for `days`. AI tools still do. */
+export const UNLIMITED_YEAR = { id: "unlimited_year", priceCents: 100000, days: 365, label: "Unlimited waivers and e-signatures for 365 days" } as const;
 /** Smallest pack auto-recharge may buy: tiny packs would recharge again almost at once. */
 export const AUTO_RECHARGE_MIN_CENTS = 2000;
 export const CREDIT_PACKAGES = [

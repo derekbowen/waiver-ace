@@ -1,4 +1,5 @@
-import { CHECKOUT_PACKAGES } from "../_shared/billing-config.ts";
+import { CHECKOUT_PACKAGES, UNLIMITED_YEAR } from "../_shared/billing-config.ts";
+import { unlimitedPlanState } from "../_shared/unlimitedPlan.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -36,9 +37,12 @@ serve(async (req) => {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (!packageId) throw new Error("packageId is required");
+    const isUnlimitedYear = plan === UNLIMITED_YEAR.id;
+    if (!isUnlimitedYear && !packageId) throw new Error("packageId is required");
 
-    const pkg = PACKAGES[packageId];
+    const pkg = isUnlimitedYear
+      ? { credits: 0, price: UNLIMITED_YEAR.priceCents, label: UNLIMITED_YEAR.label }
+      : PACKAGES[packageId];
     if (!pkg) throw new Error(`Invalid package: ${packageId}`);
 
 
@@ -56,6 +60,13 @@ serve(async (req) => {
       .single();
 
     if (!profile?.org_id) throw new Error("No organization found for user");
+
+    // Never take payment for the unlimited year unless the database can honour it.
+    if (isUnlimitedYear && !(await unlimitedPlanState(adminClient, profile.org_id)).available) {
+      return new Response(JSON.stringify({ error: "The unlimited year is not available yet." }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // The Stripe customer belongs to the organization's wallet. It is never looked up by the
     // caller's email: an address is not proof of who owns a Stripe customer record.
@@ -94,17 +105,15 @@ serve(async (req) => {
             quantity: 1,
           }],
           mode: "payment",
-          metadata: {
-            package_id: packageId,
-            org_id: profile.org_id,
-            credits: String(pkg.credits),
-          },
+          metadata: isUnlimitedYear
+            ? { plan: UNLIMITED_YEAR.id, org_id: profile.org_id }
+            : { package_id: packageId, org_id: profile.org_id, credits: String(pkg.credits) },
           success_url: `${origin}/dashboard?checkout=success`,
           cancel_url: `${origin}/pricing?checkout=canceled`,
         };
 
     // If setting up auto-recharge, collect payment method for future use
-    if (setupAutoRecharge) {
+    if (setupAutoRecharge && !isUnlimitedYear) {
       sessionParams.payment_intent_data = {
         setup_future_usage: "off_session",
       };
