@@ -45,8 +45,9 @@
 - [ ] Still owner-account only (per-account switch). esignature.* webhook events and Agent Access (MCP) tools not built.
 
 ## Additional pricing offers (Dec 7, 2026)
-- [ ] Add $5 and $10 packages; blocked on owner-selected credit quantities.
-- [ ] Add $1,000 unlimited-waiver offer for 365 days; blocked on owner-selected coverage, then review any required live billing changes before applying. Existing packages and balances remain unchanged.
+- [x] $5 (50 credits) and $10 (100 credits) packs added to checkout and public pricing (owner chose quantities Dec 12). Not offered for auto-recharge.
+- [x] $1,000 unlimited year (waivers + E-Signatures, 365 days): owner approved Dec 12; applied as drizzle/migrations/0042_unlimited_year.sql, byte-identical to docs/billing/unlimited-year-migration.sql (54 isolated checks, undo in unlimited-year-rollback.sql). Before/after: 60 wallets, 17,887 credits, 612 ledger rows unchanged. Shown on account Pricing, homepage and /pricing-info.
+- [ ] No real purchase of the small packs or the unlimited year has been made; first real payment should be watched.
 
 ## Public pages: own first-load HTML (Dec 6, 2026)
 - [x] Also covered: 28 help articles (first heading is now the h1), two generator alias pages (canonical to /free-waiver-generator) and the homepage's heading, text and links (in noscript, because that file is the fallback for app routes). /signup and /login left as the plain shell.

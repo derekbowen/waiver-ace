@@ -1,4 +1,4 @@
-import { CREDIT_PACKAGES } from "@/lib/credit-packages";
+import { CREDIT_PACKAGES, UNLIMITED_YEAR_OFFER } from "@/lib/credit-packages";
 import { Link } from "react-router-dom";
 import { SeoPageLayout, SeoHero, SeoSection, SeoFaq, SeoCta, ComparisonTable } from "@/components/SeoPageLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -50,6 +50,20 @@ export default function PricingPublicPage() {
             </Card>
           ))}
         </div>
+        <Card className="mt-6 border-primary/40" data-testid="unlimited-year-public">
+          <CardContent className="pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-heading text-lg font-bold">Unlimited year — ${UNLIMITED_YEAR_OFFER.price.toLocaleString("en-US")}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Unlimited signed waivers and E-Signatures for {UNLIMITED_YEAR_OFFER.days} days. One payment, no renewal.
+                AI tools still use credits.
+              </p>
+            </div>
+            <Link to="/signup" className="shrink-0">
+              <Button className="w-full min-h-11 gap-2">Get Started <ArrowRight className="h-4 w-4" /></Button>
+            </Link>
+          </CardContent>
+        </Card>
         <p className="text-center text-xs text-muted-foreground mt-6">Credits never expire · 100 free credits on signup · No credit card required</p>
       </section>
 

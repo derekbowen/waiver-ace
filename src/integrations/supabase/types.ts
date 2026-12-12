@@ -2766,6 +2766,39 @@ export type Database = {
           },
         ]
       }
+      unlimited_plan_purchases: {
+        Row: {
+          created_at: string
+          ends_at: string
+          org_id: string
+          reference_id: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          org_id: string
+          reference_id: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          org_id?: string
+          reference_id?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unlimited_plan_purchases_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -3556,6 +3589,10 @@ export type Database = {
         }[]
       }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
+      grant_unlimited_year: {
+        Args: { p_days?: number; p_org_id: string; p_reference_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3619,6 +3656,7 @@ export type Database = {
         }
         Returns: Json
       }
+      unlimited_plan_until: { Args: { p_org_id: string }; Returns: string }
       verify_check_in_pass: { Args: { p_code: string }; Returns: Json }
       view_envelope: {
         Args: { p_token: string; p_user_agent?: string }

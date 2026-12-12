@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckIcon, InfoIcon } from 'lucide-react';
 import { CREDIT_PACKAGES } from '@/data-marketing';
-import { ENTRY_PACKAGE, SIGNUP_CREDITS } from '@/lib/credit-packages';
+import { ENTRY_PACKAGE, SIGNUP_CREDITS, UNLIMITED_YEAR_OFFER } from '@/lib/credit-packages';
 import { LinkButton } from '@/components/marketing/ui/Button';
 
 const INCLUDED = [
@@ -82,6 +82,18 @@ export function PricingSection() {
                 </li>
               )}
             </ul>
+
+            <div
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand bg-brand-soft px-5 py-4"
+              data-testid="unlimited-year-public">
+              <div>
+                <p className="text-sm font-semibold text-ink">Unlimited year</p>
+                <p className="text-sm text-ink-muted">
+                  Unlimited signed waivers and E-Signatures for {UNLIMITED_YEAR_OFFER.days} days · one payment, no renewal
+                </p>
+              </div>
+              <p className="font-display text-lg font-bold text-ink">${UNLIMITED_YEAR_OFFER.price.toLocaleString('en-US')}</p>
+            </div>
 
             <div className="mt-5 flex gap-3 rounded-xl border border-hairline bg-canvas p-4">
               <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />

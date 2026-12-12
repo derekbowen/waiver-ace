@@ -295,6 +295,13 @@
       "when": 1797008677010,
       "tag": "0041_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797059246645,
+      "tag": "0042_unlimited_year",
+      "breakpoints": true
     }
   ]
 }
