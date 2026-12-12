@@ -246,7 +246,7 @@ export const competitorAltPages: CompetitorAltPage[] = [
       { title: "Overpaying on the low tier", description: "The $10/month plan gives you 50 waivers. If you use 30, you wasted 20. RentalWaivers credits never expire — use 30 this month, save the rest." },
     ],
     rentalFeatures: [
-      { title: "Buy What You Need", description: "Credit packs from 200 ($20) to 8,000 ($500). Use them over days, months, or years. Credits never expire." },
+      { title: "Buy What You Need", description: "Credit packs from 50 ($5) to 8,000 ($500). Use them over days, months, or years. Credits never expire." },
       { title: "Zero Off-Season Cost", description: "Closed for winter? Your credits wait for you. No monthly charges, no pause fees, no cancellation needed." },
       { title: "Rental Templates Library", description: "50+ pre-built templates for every rental type — kayak, bike, boat, ATV, and more. Each includes industry-specific clauses." },
       { title: "QR Code Check-In", description: "Display at your counter, dock, or trailhead. Customers scan and sign on their own phone." },

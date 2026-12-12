@@ -1,4 +1,4 @@
-import { CREDIT_PACKAGES as VERIFIED_PACKAGES, SIGNUP_CREDITS, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
+import { AUTO_RECHARGE_MIN_CENTS, CREDIT_PACKAGES as VERIFIED_PACKAGES, SIGNUP_CREDITS, creditUnitPrice } from "../../supabase/functions/_shared/billing-config";
 
 /** Free credits every new account receives. */
 export { SIGNUP_CREDITS };
@@ -9,12 +9,15 @@ export interface CreditPackage {
   perWaiver: string;
   label: string;
   popular?: boolean;
+  /** Whether auto-recharge may buy this pack. */
+  autoRecharge: boolean;
 }
 
 export const CREDIT_PACKAGES: CreditPackage[] = VERIFIED_PACKAGES.map((p) => ({
   id: p.id, credits: p.credits, price: p.priceCents / 100,
   perWaiver: creditUnitPrice(p.priceCents, p.credits), label: p.label,
   popular: "popular" in p ? p.popular : false,
+  autoRecharge: p.priceCents >= AUTO_RECHARGE_MIN_CENTS,
 }));
 
 /** Smallest paid package: what a customer pays first after the free credits. */

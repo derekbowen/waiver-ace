@@ -20,12 +20,19 @@ describe("production pricing rules", () => {
   });
   it("preserves all verified checkout quantities and USD prices", () => {
     expect(CREDIT_PACKAGES.map((p) => [p.credits, p.priceCents])).toEqual([
-      [200,2000], [550,5000], [1250,10000], [3500,25000], [8000,50000],
+      [50,500], [100,1000], [200,2000], [550,5000], [1250,10000], [3500,25000], [8000,50000],
     ]);
     for (const p of PUBLIC_PACKAGES) {
       expect(CHECKOUT_PACKAGES[p.id].credits).toBe(p.credits);
       expect(CHECKOUT_PACKAGES[p.id].price).toBe(p.price * 100);
     }
+  });
+  it("sells the $5 and $10 packs at 10¢ a credit and keeps them out of auto-recharge", () => {
+    expect(CHECKOUT_PACKAGES.pkg_50).toMatchObject({ credits: 50, price: 500 });
+    expect(CHECKOUT_PACKAGES.pkg_100).toMatchObject({ credits: 100, price: 1000 });
+    expect(creditUnitPrice(500, 50)).toBe("10¢");
+    expect(creditUnitPrice(1000, 100)).toBe("10¢");
+    expect(PUBLIC_PACKAGES.filter((p) => !p.autoRecharge).map((p) => p.id)).toEqual(["pkg_50", "pkg_100"]);
   });
   it("shows accurate rather than truncated unit prices", () => {
     expect(creditUnitPrice(5000,550)).toBe("9.09¢");

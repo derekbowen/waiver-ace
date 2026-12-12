@@ -146,7 +146,7 @@ export default function Pricing() {
         )}
 
         {/* Credit packages */}
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5 mb-8">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 mb-8">
           {CREDIT_PACKAGES.map((pkg) => (
             <Card key={pkg.id} className={`relative flex flex-col ${pkg.popular ? "border-primary shadow-lg ring-2 ring-primary/20" : ""}`}>
               {pkg.popular && (
@@ -242,7 +242,7 @@ export default function Pricing() {
                     >
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {CREDIT_PACKAGES.map((pkg) => (
+                        {CREDIT_PACKAGES.filter((pkg) => pkg.autoRecharge).map((pkg) => (
                           <SelectItem key={pkg.id} value={pkg.id}>
                             {pkg.credits.toLocaleString()} credits — ${pkg.price}
                           </SelectItem>

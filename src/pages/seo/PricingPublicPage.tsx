@@ -28,7 +28,7 @@ export default function PricingPublicPage() {
 
       <section className="container max-w-4xl pb-16">
         <FreeCreditsOffer />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {packages.map((pkg) => (
             <Card key={pkg.credits} className={`text-center relative ${pkg.best ? "border-primary shadow-lg" : ""}`}>
               {pkg.best && (

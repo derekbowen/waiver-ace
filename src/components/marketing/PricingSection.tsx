@@ -51,7 +51,7 @@ export function PricingSection() {
             </LinkButton>
             <p className="mt-3 text-center text-xs text-ink-muted">
               Need more later? Packages start at ${ENTRY_PACKAGE.price} for {ENTRY_PACKAGE.credits.toLocaleString()}{' '}
-              signatures.
+              credits.
             </p>
           </div>
 

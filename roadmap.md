@@ -239,3 +239,6 @@
 - [ ] Enable E-Signatures for the new test organization: waits on the owner-approved live-change review; existing organization switch unchanged.
 
 - [x] E-Signatures switched on for every business account (owner request, Dec 12 2026); new businesses get it at setup.
+
+- [ ] Add $5 (50 credits) and $10 (100 credits) packs to checkout and pricing pages.
+- [ ] $1,000 unlimited year (waivers + E-Signatures free for 365 days; AI tools still use credits): prepare database change, tests and rollback for owner approval, then checkout and pricing display.

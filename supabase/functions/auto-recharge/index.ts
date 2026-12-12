@@ -1,4 +1,4 @@
-import { CHECKOUT_PACKAGES } from "../_shared/billing-config.ts";
+import { AUTO_RECHARGE_MIN_CENTS, CHECKOUT_PACKAGES } from "../_shared/billing-config.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -66,7 +66,7 @@ serve(async (req) => {
     }
 
     const pkg = PACKAGES[wallet.auto_recharge_package || "pkg_200"];
-    if (!pkg) {
+    if (!pkg || pkg.price < AUTO_RECHARGE_MIN_CENTS) {
       return new Response(JSON.stringify({ error: "Invalid auto-recharge package" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

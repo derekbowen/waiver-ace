@@ -69,8 +69,8 @@ describe("homepage pricing", () => {
       expect(row).toHaveTextContent(`$${sorted[i].priceCents / 100}`);
     });
     expect(rows[0]).toHaveTextContent("Entry package");
-    expect(rows[0]).toHaveTextContent("$20");
-    expect(rows[0]).toHaveTextContent("200 credits");
+    expect(rows[0]).toHaveTextContent("$5");
+    expect(rows[0]).toHaveTextContent("50 credits");
   });
 });
 

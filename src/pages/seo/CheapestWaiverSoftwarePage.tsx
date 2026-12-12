@@ -33,7 +33,7 @@ const faqs = [
   {
     question: "How much does RentalWaivers cost per waiver?",
     answer:
-      "As low as 6.25¢ per signed waiver depending on the credit pack: 200 credits for $20 (10¢), 550 for $50 (9.09¢), 1,250 for $100 (8¢), and 8,000 for $500 (6.25¢). Credits never expire and there is no subscription.",
+      "As low as 6.25¢ per signed waiver depending on the credit pack: 50 credits for $5 or 200 for $20 (10¢), 550 for $50 (9.09¢), 1,250 for $100 (8¢), and 8,000 for $500 (6.25¢). Credits never expire and there is no subscription.",
   },
   {
     question: "Why is RentalWaivers cheaper than Smartwaiver or WaiverForever?",

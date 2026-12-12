@@ -391,6 +391,8 @@ Any platform that can make HTTP requests or fire webhooks can integrate with Ren
 
 | Package | Credits | Per Waiver | Savings |
 |---------|---------|------------|---------|
+| $5 | 50 | 10¢ | — |
+| $10 | 100 | 10¢ | — |
 | $20 | 200 | 10¢ | — |
 | $50 | 550 | 9.09¢ | 9.09% |
 | $100 | 1,250 | 8¢ | 20% |

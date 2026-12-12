@@ -1,7 +1,11 @@
 /** Authoritative, verified checkout configuration. Prices are USD cents. */
 export const SIGNUP_CREDITS = 100;
 export const STANDARD_WAIVER_CREDITS = 1;
+/** Smallest pack auto-recharge may buy: tiny packs would recharge again almost at once. */
+export const AUTO_RECHARGE_MIN_CENTS = 2000;
 export const CREDIT_PACKAGES = [
+  { id: "pkg_50", credits: 50, priceCents: 500, label: "Try it out" },
+  { id: "pkg_100", credits: 100, priceCents: 1000, label: "" },
   { id: "pkg_200", credits: 200, priceCents: 2000, label: "Great for casual hosts" },
   { id: "pkg_550", credits: 550, priceCents: 5000, label: "" },
   { id: "pkg_1250", credits: 1250, priceCents: 10000, label: "The Sweet Spot", popular: true },
