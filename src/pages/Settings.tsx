@@ -29,7 +29,6 @@ export default function Settings() {
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [socialUrl, setSocialUrl] = useState("");
   const [saving, setSaving] = useState(false);
-  const [onboardingEmailOptIn, setOnboardingEmailOptIn] = useState(false);
   const [savingBrand, setSavingBrand] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [hasOrg, setHasOrg] = useState(false);
@@ -96,7 +95,6 @@ export default function Settings() {
             retention_years: retentionYears,
             referral_code: storedRef || undefined,
             platform: getSignupPlatform(),
-            onboarding_email_opt_in: onboardingEmailOptIn,
           },
         });
 
@@ -160,11 +158,7 @@ export default function Settings() {
                 <Input type="number" min={1} max={99} value={retentionYears} onChange={(e) => setRetentionYears(Number(e.target.value))} />
               </div>
               {!hasOrg && (
-                <label className="flex items-start gap-3 text-sm text-muted-foreground">
-                  <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={onboardingEmailOptIn}
-                    onChange={(event) => setOnboardingEmailOptIn(event.target.checked)} />
-                  <span>Send me the 10-email RentalWaivers getting-started series through Emailit. Optional; unsubscribe anytime.</span>
-                </label>
+                <p className="text-sm text-muted-foreground">New business owners receive our 10-email getting-started series through Emailit. You can unsubscribe anytime; this does not sign you up for our newsletter.</p>
               )}
               <Button onClick={handleSave} disabled={saving || !orgName.trim()} className="gap-2">
                 <Save className="h-4 w-4" /> {saving ? "Saving..." : hasOrg ? "Save Changes" : "Create Organization"}

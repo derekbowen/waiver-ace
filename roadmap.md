@@ -220,7 +220,9 @@
 - [ ] End-to-end: Zapier sends waiver → owner signs → exactly one completion event (needs owner)
 
 ## Account onboarding emails (Dec 11, 2026)
+- [x] Dec 12: automatic new-business enrollment and retry recovery deployed; unsubscribe/suppression, no old-account backfill and membership-only shared-contact addition retained. 26 tests and desktop/375px automatic-series notice checks passed.
+- [ ] Dec 12: test signup created at rentalwaivers-onboarding-test-20261212@poolrentalnearme.com; complete test-business setup and verify first Emailit delivery after the owner opens its email-confirmation link.
 - [x] Expand and activate the existing Emailit registered-user series to ten emails (Emailit running; zero historical enrollments).
-- [x] Connect verified new operator setup to the series with optional consent, duplicate protection and no old-account backfill; account-onboarding and setup-org deployed.
+- [x] Connect verified new operator setup to the series with duplicate protection and no old-account backfill; account-onboarding and setup-org deployed. Owner chose automatic enrollment Dec 12, replacing the optional checkbox.
 - [x] Eight retained tests passed; live unauthorized/arbitrary-recipient/old-owner checks passed; desktop/375px setup field checked without saving.
-- [ ] Publish the updated signup choice (awaits owner publishing); a real new account opting in and its first inbox delivery remain unverified (requires an actual new account/inbox).
+- [ ] Publish the updated automatic-series notice and metadata-independent browser retry (awaits owner publishing).

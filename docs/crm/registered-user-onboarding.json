@@ -1,6 +1,6 @@
 {
   "name": "RW-02 | Registered User Onboarding",
-  "description": "Owner-approved ten-email onboarding for verified new RentalWaivers operators who opt in during business setup. Days 0, 4, 11, 25, 39, 53, 60, 67, 74, 81. Stops on unsubscribe; no automatic newsletter transfer or historical backfill.",
+  "description": "Owner-approved automatic ten-email onboarding for verified new RentalWaivers business owners. Days 0, 4, 11, 25, 39, 53, 60, 67, 74, 81. Stops on unsubscribe; no automatic newsletter transfer or historical backfill.",
   "settings": {
     "allow_reentry": false,
     "exit_on_audience_removal": true,

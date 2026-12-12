@@ -1,12 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { z } from "npm:zod@3.25.76";
-import { ONBOARDING_START } from "../_shared/account-onboarding.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { businessOnboardingEnrollment } from "../_shared/account-onboarding.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -23,12 +19,13 @@ serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: authData } = await anonClient.auth.getUser(token);
     const user = authData.user;
-    if (!user) throw new Error("Not authenticated");
+    if (!user || user.is_anonymous) throw new Error("Not authenticated");
 
-    const { name, retention_years, referral_code, platform, onboarding_email_opt_in } = z.object({
+    const { name, retention_years, referral_code, platform } = z.object({
       name: z.string().trim().min(1).max(255), retention_years: z.number().int().min(1).max(99).optional(),
       referral_code: z.string().max(100).optional(), platform: z.string().max(30).optional(),
-      onboarding_email_opt_in: z.boolean().default(false),
+      // Accepted for older published clients; owner-approved onboarding is automatic.
+      onboarding_email_opt_in: z.boolean().optional(),
     }).strict().parse(await req.json());
     if (!name?.trim()) throw new Error("Organization name is required");
 
@@ -56,25 +53,41 @@ serve(async (req) => {
     });
     if (orgErr) throw orgErr;
     if (!org?.id) throw new Error("Organization initialization failed");
+    let onboardingOutcome = "ineligible";
+    // Re-read service-owned enrollment so retries never reset completed state.
+    // Verify the operator's role with their session before writing any preference.
+    const caller = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const role = await caller.from("user_roles").select("role").eq("user_id", user.id).eq("org_id", org.id).eq("role", "admin").maybeSingle();
+    if (!role.error && role.data) {
+      const fresh = await adminClient.auth.admin.getUserById(user.id);
+      const current = fresh.data?.user;
+      const enrollment = current && businessOnboardingEnrollment({ createdAt: current.created_at,
+        verified: Boolean(current.email_confirmed_at), email: current.email, orgId: org.id,
+        consent: current.app_metadata?.rw_onboarding }, new Date().toISOString());
+      if (enrollment?.completed_at) onboardingOutcome = enrollment.outcome ?? "already_enrolled";
+      else if (current && enrollment) {
+        onboardingOutcome = "pending";
+        const saved = await adminClient.auth.admin.updateUserById(user.id, { app_metadata: {
+          ...current.app_metadata, rw_onboarding: enrollment,
+        } });
+        if (!saved.error) {
+          try {
+            const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/account-onboarding`, {
+              method: "POST", headers: { "Content-Type": "application/json", Authorization: authHeader,
+                apikey: Deno.env.get("SUPABASE_ANON_KEY")! }, body: "{}",
+            });
+            if (!response.ok) console.error("Account onboarding is pending", response.status);
+            else onboardingOutcome = (await response.json()).outcome ?? "pending";
+          } catch { console.error("Account onboarding is pending"); }
+        } else console.error("Unable to save onboarding enrollment");
+      }
+    }
     if (profile?.org_id) {
-      return new Response(JSON.stringify({ org }), {
+      return new Response(JSON.stringify({ org, onboarding_outcome: onboardingOutcome }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
       });
-    }
-
-    // Never infer marketing permission from account creation or a client-supplied email.
-    if (onboarding_email_opt_in && user.email_confirmed_at && Date.parse(user.created_at) >= Date.parse(ONBOARDING_START)) {
-      const saved = await adminClient.auth.admin.updateUserById(user.id, { app_metadata: {
-        ...user.app_metadata, rw_onboarding: { org_id: org.id, accepted_at: new Date().toISOString() },
-      } });
-      if (!saved.error) {
-        try {
-          const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/account-onboarding`, {
-            method: "POST", headers: { "Content-Type": "application/json", Authorization: authHeader }, body: "{}",
-          });
-          if (!response.ok) console.error("Account onboarding is pending", response.status);
-        } catch { console.error("Account onboarding is pending"); }
-      } else console.error("Unable to save onboarding email preference");
     }
 
     // Track referral if a referral_code was provided
@@ -122,7 +135,7 @@ serve(async (req) => {
       console.error("Failed to send welcome email:", welcomeErr);
     }
 
-    return new Response(JSON.stringify({ org }), {
+    return new Response(JSON.stringify({ org, onboarding_outcome: onboardingOutcome }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
     });

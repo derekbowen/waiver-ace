@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback 
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import { getCreditStatus, type CreditStatus } from "@/lib/credit-packages";
+import { ONBOARDING_START } from "../../supabase/functions/_shared/account-onboarding";
 
 interface WalletState {
   credits: number;
@@ -112,10 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .single();
     if (!error) {
       setProfile(data);
-      // The server checks verified identity, service-owned consent and administrator
-      // membership. No recipient is accepted; pending first-setup enrollments retry.
+      // The server verifies identity and administrator membership. Retry even when
+      // first setup created the business but failed before recording enrollment.
       supabase.auth.getUser().then(({ data: auth }) => {
-        if (auth.user?.app_metadata?.rw_onboarding?.accepted_at && !auth.user.app_metadata.rw_onboarding.completed_at) {
+        if (data?.org_id && auth.user && Date.parse(auth.user.created_at) >= Date.parse(ONBOARDING_START) &&
+          !auth.user.app_metadata?.rw_onboarding?.completed_at) {
           supabase.functions.invoke("account-onboarding", { body: {} }).catch(() => {});
         }
       });

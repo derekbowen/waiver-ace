@@ -1,10 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { enrollOnboarding, ONBOARDING_AUDIENCE, onboardingEligible } from "../../supabase/functions/_shared/account-onboarding";
+import { businessOnboardingEnrollment, enrollOnboarding, ONBOARDING_AUDIENCE, onboardingEligible } from "../../supabase/functions/_shared/account-onboarding";
 
 const identity = { createdAt: "2026-12-12T00:00:00Z", verified: true, email: "Operator@business.test", orgId: "org-1",
   consent: { org_id: "org-1", accepted_at: "2026-12-12T01:00:00Z" } };
 describe("account onboarding", () => {
+  it("automatically prepares the series for new verified business owners without a checkbox", () => {
+    const consent = businessOnboardingEnrollment({ ...identity, consent: undefined }, "2026-12-12T01:00:00Z");
+    expect(consent).toEqual({ org_id: "org-1", requested_at: "2026-12-12T01:00:00Z", basis: "account_onboarding" });
+    expect(onboardingEligible({ ...identity, consent })).toBe(true);
+  });
+  it("never prepares automatic enrollment for old, unverified or nonbusiness accounts", () => {
+    for (const change of [{ createdAt: "2026-12-01T00:00:00Z" }, { verified: false }, { orgId: undefined }, { email: undefined }]) {
+      expect(businessOnboardingEnrollment({ ...identity, ...change }, "2026-12-12T01:00:00Z")).toBeUndefined();
+    }
+  });
+  it("preserves successful and suppressed enrollment on setup retries", () => {
+    for (const outcome of ["enrolled", "suppressed", "unsubscribed"]) {
+      const consent = { ...identity.consent, completed_at: "2026-12-12T01:00:00Z", outcome };
+      expect(businessOnboardingEnrollment({ ...identity, consent }, "2026-12-12T02:00:00Z")).toEqual(consent);
+      expect(onboardingEligible({ ...identity, consent })).toBe(false);
+    }
+  });
   it("sends ten connected emails on the defined days and ends without adding a newsletter", () => {
     const config = JSON.parse(readFileSync("docs/crm/registered-user-onboarding.json", "utf8"));
     const steps = new Map<string, any>(config.steps.map((step: any) => [step.key, step]));
@@ -37,10 +54,10 @@ describe("account onboarding", () => {
     expect(provider).not.toHaveBeenCalled();
   });
   it("creates only the registered-user membership, without overwriting shared contact fields", async () => {
-    const provider = vi.fn().mockResolvedValue({ status: 201, body: { id: "con_new" } });
+    const provider = vi.fn().mockResolvedValue({ status: 201, body: { id: "con_new", audiences: [{ id: ONBOARDING_AUDIENCE, subscribed: true }] } });
     expect(await enrollOnboarding(identity, false, provider)).toBe("enrolled");
     expect(provider).toHaveBeenCalledExactlyOnceWith("/contacts", "POST", {
-      email: "operator@business.test", audiences: [ONBOARDING_AUDIENCE], tags: ["rw-registered", "rw-onboarding-opt-in"],
+      email: "operator@business.test", audiences: [ONBOARDING_AUDIENCE], tags: ["rw-registered"],
     });
   });
   it("treats a repeat creation as already enrolled without a second membership write", async () => {
@@ -59,5 +76,22 @@ describe("account onboarding", () => {
   });
   it("leaves provider failures retryable rather than claiming a signup was sent", async () => {
     await expect(enrollOnboarding(identity, false, vi.fn().mockResolvedValue({ status: 503, body: {} }))).rejects.toThrow("503");
+  });
+  it("does not call a contact creation success enrollment when the audience was skipped", async () => {
+    await expect(enrollOnboarding(identity, false, vi.fn().mockResolvedValue({ status: 201, body: { id: "con_new", audiences: [] } }))).rejects.toThrow();
+  });
+  it("adds only the onboarding membership for an existing verified contact without overwriting other lists", async () => {
+    const provider = vi.fn()
+      .mockResolvedValueOnce({ status: 409, body: { existing: { id: "con_existing", email: "operator@business.test", unsubscribed: false, audiences: [{ id: "prnm", subscribed: true }] } } })
+      .mockResolvedValueOnce({ status: 200, body: { processed: 1 } })
+      .mockResolvedValueOnce({ status: 200, body: { audiences: [{ id: "prnm", subscribed: true }, { id: ONBOARDING_AUDIENCE, subscriber: { subscribed: true } }] } });
+    expect(await enrollOnboarding(identity, false, provider)).toBe("enrolled");
+    expect(provider).toHaveBeenNthCalledWith(2, "/contacts/bulk", "POST", { action: "add_to_audience", ids: ["con_existing"], audience_id: ONBOARDING_AUDIENCE });
+    expect(provider).toHaveBeenNthCalledWith(3, "/contacts/con_existing", "GET");
+  });
+  it("does not resubscribe an existing onboarding opt-out", async () => {
+    const provider = vi.fn().mockResolvedValue({ status: 409, body: { existing: { id: "con_existing", email: "operator@business.test", audiences: [{ id: ONBOARDING_AUDIENCE, subscribed: false }] } } });
+    expect(await enrollOnboarding(identity, false, provider)).toBe("unsubscribed");
+    expect(provider).toHaveBeenCalledTimes(1);
   });
 });
