@@ -1,5 +1,11 @@
 # Roadmap
 
+## E-Signatures on the test account and ready-made signing page (Dec 12, 2026)
+- [x] Owner approved the E-Signatures switch for the test business "lovabkle" (rentalwaivers-onboarding-test account); switched on. Two businesses now have it: the owner's and this test one. To undo: set its esign_settings row to off.
+- [x] Ready-made "Agreement signature page (1 signer)" listed under Templates for every business with E-Signatures (built in code, cannot be deleted). Wording is a drafted general page, not attorney-reviewed.
+- [ ] There is no "activation approval email"; none was sent. A real send and signature from the test account has not been exercised.
+- [ ] Owner-only fix for the dashboard marketing report (shows to any business admin): needs the owner's database-change approval.
+
 ## Template picker categories (Dec 11, 2026)
 - [x] Added the owner's 10 categories with 5 editable starter agreements each (50) to the template picker, beside the existing rental waivers, with category filters. Each asks for business name, state, address and the deal's specifics, then opens as editable text. 4 rule tests pass; walked through signed in at desktop and 375px without saving a template.
 - [ ] Wording is drafted starting-point text, not attorney-reviewed. Only one person signs each document through the waiver flow; two-sided signing stays in E-Signatures.

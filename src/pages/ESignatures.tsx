@@ -107,14 +107,14 @@ export default function ESignatures() {
                   {templates.data!.templates.map((t) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                       <div className="min-w-0 flex-1 basis-56">
-                        <p className="truncate font-medium">{t.name}</p>
+                        <p className="truncate font-medium">{t.name}{t.builtin && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Ready-made</span>}</p>
                         <p className="text-xs text-muted-foreground">{t.page_count} page{t.page_count === 1 ? "" : "s"} · {t.signers} signer{t.signers === 1 ? "" : "s"} · {t.field_count} fields ready</p>
                       </div>
                       <Button className="min-h-10" disabled={startTemplate.isLoading} onClick={() => startTemplate.mutate(t.id)}>Use template</Button>
-                      <Button variant="ghost" size="icon" className="h-10 w-10" aria-label={`Delete template ${t.name}`} disabled={removeTemplate.isLoading}
+                      {!t.builtin && <Button variant="ghost" size="icon" className="h-10 w-10" aria-label={`Delete template ${t.name}`} disabled={removeTemplate.isLoading}
                         onClick={() => { if (window.confirm(`Delete the template "${t.name}"? Requests already sent are not affected.`)) removeTemplate.mutate(t.id); }}>
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </Button>}
                     </li>
                   ))}
                 </ul>

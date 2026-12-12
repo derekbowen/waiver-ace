@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { ESIGN_BUCKET } from './policy.ts';
+import { STARTER_TEMPLATE_ID, STARTER_TEMPLATE_NAME, starterFields, starterPdf, starterSummary } from './starter.ts';
 
 // Reusable layouts live beside the organization's signing files in the private bucket: a copy of the PDF and one
 // small description file per template. Nothing here is reachable without the server.
@@ -28,8 +29,9 @@ export function createTemplateStore(db: SupabaseClient) {
     if (error) throw error;
     const ids = (data ?? []).filter(f => f.name.endsWith('.json')).map(f => f.name.slice(0, -5));
     const all = (await Promise.all(ids.map(id => read(org, id)))).filter((t): t is EsignTemplate => !!t);
-    return all.sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map(t => ({ id: t.id, name: t.name, created_at: t.created_at, page_count: t.source.pages.length, signers: t.signers, field_count: t.fields.length }));
+    const saved = all.sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(t => ({ id: t.id, name: t.name, created_at: t.created_at, page_count: t.source.pages.length, signers: t.signers, field_count: t.fields.length, builtin: false }));
+    return [...saved, starterSummary()];
   }
   /** One template per request (same id), so saving twice never makes a second copy. */
   async function save(row: any, name: string): Promise<{ outcome: string; template?: { id: string; name: string } }> {
@@ -55,13 +57,25 @@ export function createTemplateStore(db: SupabaseClient) {
     return { outcome: 'saved', template: { id: template.id, name: template.name } };
   }
   async function remove(org: string, id: string): Promise<boolean> {
-    if (!UUID.test(id) || !await read(org, id)) return false;
+    if (id === STARTER_TEMPLATE_ID || !UUID.test(id) || !await read(org, id)) return false;
     const { error } = await bucket().remove([`${dir(org)}/${id}.json`, `${dir(org)}/${id}.pdf`]);
     if (error) throw error;
     return true;
   }
   /** Copies the template's PDF into a new request's own folder and returns what the draft needs. */
   async function instantiate(org: string, id: string, requestId: string) {
+    if (id === STARTER_TEMPLATE_ID) {
+      // The ready-made page is drawn fresh into the new request's own folder; nothing is shared between accounts.
+      const bytes = await starterPdf();
+      const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const pages = [{ width: 612, height: 792, rotation: 0 }];
+      const key = `${org}/${requestId}/source-${sha256}.pdf`;
+      const up = await bucket().upload(key, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+      if (up.error && !exists(up.error)) throw up.error;
+      const template: EsignTemplate = { id, name: STARTER_TEMPLATE_NAME, created_at: starterSummary().created_at, source: { sha256, size: bytes.length, pages },
+        signing_order: 'parallel', message: null, expires_in_days: 14, signers: 1, fields: starterFields() };
+      return { template, source: { storage_key: key, sha256, size: bytes.length, pages } };
+    }
     const template = await read(org, id);
     if (!template) return null;
     const key = `${org}/${requestId}/source-${template.source.sha256}.pdf`;

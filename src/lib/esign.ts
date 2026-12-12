@@ -189,7 +189,7 @@ export const REMINDER_OUTCOME: Record<string, string> = {
 export const remindRecipient = (id: string, recipientId: string) =>
   call<{ results: { recipient_id: string; email: string; outcome: string }[] }>({ action: "remind", request_id: id, recipient_id: recipientId });
 
-export interface EsignTemplateSummary { id: string; name: string; created_at: string; page_count: number; signers: number; field_count: number }
+export interface EsignTemplateSummary { id: string; name: string; created_at: string; page_count: number; signers: number; field_count: number; builtin?: boolean }
 export interface EsignTemplate {
   id: string; name: string; signers: number; signing_order: "parallel" | "sequential"; message: string | null; expires_in_days: number;
   fields: { signer: number; page: number; type: EsignFieldType; x: number; y: number; w: number; h: number; required: boolean; label: string | null }[];
